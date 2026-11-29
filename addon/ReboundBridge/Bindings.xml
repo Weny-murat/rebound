@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="REBOUND_TOGGLE_GUIDE" header="REBOUND">
+    if ReboundGuide then ReboundGuide:Toggle() end
+  </Binding>
+</Bindings>

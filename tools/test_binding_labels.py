@@ -91,3 +91,18 @@ registry[newcomer]=nil; api:Discover(); assert(not newcomer.label.shown)
 slots[1]=nil; api:Refresh(); assert(not spell.label.shown)
 ''')
 print('ElvUI binding labels: matching, updates, overrides, combat and toggle passed.')
+
+lua.execute('''
+macroRemoved=false
+function GetMacroInfo(id) if id==2 then return 'Burst' elseif id==3 then return 'ImmPet' end end
+function GetSpellInfo(id) if id==348 then return 'Immolate' end end
+local burst=newButton('macro',2)
+local immolateMacro=newButton('action',4); slots[4]={'macro',3}
+local immolateSpell=newButton('spell',348)
+bindings['SHIFT-Q']='MACRO Burst'; bindings.R='MACRO ImmPet'
+ReboundBindingLabels:Discover(); ReboundBindingLabels:Refresh()
+assert(burst.label.text=='S-Q'); assert(immolateMacro.label.text=='R')
+assert(not immolateSpell.label.shown)
+assert(burst.HotKey.text=='native' and immolateMacro.HotKey.text=='native')
+''')
+print('ElvUI custom macros: burst and spell macros label the exact macro, without advertising a plain spell binding.')

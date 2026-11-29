@@ -1,3 +1,5 @@
+import 'legion_catalog.dart';
+
 // PvE heuristics, not a rotation simulator. Lower values get easier keys first.
 const combatPriority = <int, int>{
   // Warlock rotation and active rotational talents.
@@ -22,6 +24,7 @@ const combatPriority = <int, int>{
 
 const petNames = {
   'felhunter': 'Felhunter',
+  'felguard': 'Felguard',
   'imp': 'Imp',
   'voidwalker': 'Voidwalker',
   'succubus': 'Succubus',
@@ -34,6 +37,7 @@ const serviceSpells = {
   'voidwalker': 111895,
   'succubus': 111896,
   'felhunter': 111897,
+  'felguard': 111898,
 };
 
 class Recommendation {
@@ -99,7 +103,7 @@ Recommendation recommendAbility(
       );
     }
   }
-  if (id == 20707 || id == 61999) {
+  if (id == 20707 || id == 61999 || id == 20484) {
     return const Recommendation(
       29,
       'Combat resurrection: urgent in-combat access; a nearby Shift key is recommended.',
@@ -131,6 +135,10 @@ Recommendation recommendAbility(
       );
     }
     return switch (pet) {
+      'felguard' => const Recommendation(
+        40,
+        'Felguard: Felstorm area damage; not an interrupt.',
+      ),
       'felhunter' => const Recommendation(
         25,
         'Felhunter: Spell Lock interrupt; quick access.',
@@ -210,6 +218,25 @@ Recommendation recommendAbility(
   }
   if (id == 195292) {
     return const Recommendation(38, 'Ranged pull for Blood.');
+  }
+  if (id == 187837 && spec == 'Shaman · Enhancement') {
+    return Recommendation(
+      talents.contains(210727) ? 18 : null,
+      'Lightning Bolt: core with Overcharge; otherwise optional ranged utility.',
+    );
+  }
+  final expanded = legionActionRules[spec]?[id];
+  if (expanded != null && expanded.containsKey('priority')) {
+    if (expanded['role'] == 'Control') {
+      return Recommendation(
+        pveMode == 'dungeon' ? 34 : null,
+        'Situational control: suggested in Dungeon / Mythic+, optional in raids.',
+      );
+    }
+    return Recommendation(
+      expanded['priority'] as int?,
+      '${expanded['role']}: Legion source-reviewed binding heuristic; verify availability and form/pet requirements in your client.',
+    );
   }
   final priority = combatPriority[id];
   if (priority != null) {

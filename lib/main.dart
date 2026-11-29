@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:file_selector/file_selector.dart';
 
@@ -11,6 +12,9 @@ import 'model.dart';
 import 'keyboard_board.dart';
 import 'profile_setup.dart';
 import 'binding_editor.dart';
+import 'macro_editor.dart';
+import 'wow_connection.dart';
+import 'character_snapshot.dart';
 
 void main() => runApp(const ReboundApp());
 
@@ -46,7 +50,15 @@ class _WorkshopState extends State<Workshop> {
   int selected = catalogs.values.first.first.id;
 
   String notice = '';
+  int workspaceTab = 0;
+  bool readingMacros = false;
   String? openedProfilePath;
+  late String savedProfile;
+  late final AppLifecycleListener lifecycle;
+  bool changingProfile = false;
+  bool saving = false;
+  int specSelectionRevision = 0;
+  bool get hasUnsavedChanges => profile.toJson() != savedProfile;
   static const profileType = XTypeGroup(
     label: 'Rebound profile',
     extensions: ['json'],
@@ -59,17 +71,77 @@ class _WorkshopState extends State<Workshop> {
   @override
   void initState() {
     super.initState();
+    savedProfile = profile.toJson();
+    lifecycle = AppLifecycleListener(
+      onExitRequested: () async {
+        if (changingProfile || saving) return AppExitResponse.cancel;
+        changingProfile = true;
+        try {
+          return await _confirmUnsaved('close Rebound')
+              ? AppExitResponse.exit
+              : AppExitResponse.cancel;
+        } finally {
+          changingProfile = false;
+        }
+      },
+    );
     _load();
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _confirmUnsaved(String action) async {
+    if (!hasUnsavedChanges) return true;
+    final choice = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Unsaved changes'),
+        content: Text(
+          'Save your changes before you $action?\n\n'
+          'Save writes to: ${currentProfileFile.path}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'cancel'),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: const Text('Continue without saving'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return false;
+    if (choice == 'discard') return true;
+    if (choice != 'save') return false;
+    return await _save() && mounted && !hasUnsavedChanges;
   }
 
   Future<void> _load([File? source]) async {
     final file = source ?? profileFile;
+    final before = profile.toJson();
     try {
       if (await file.exists()) {
-        final p = Profile.fromJson(await file.readAsString());
+        final sourceText = await file.readAsString();
+        final p = Profile.fromJson(sourceText);
+        // A delayed startup read must never replace edits made meanwhile.
+        if (source == null && (profile.toJson() != before || changingProfile)) {
+          return;
+        }
         if (mounted) {
           setState(() {
             profile = p;
+            savedProfile = p.recommendationMigrated ? '' : p.toJson();
             openedProfilePath = file.path;
             selected = p.abilities.first.id;
             notice = p.recommendationMigrated
@@ -89,15 +161,25 @@ class _WorkshopState extends State<Workshop> {
   }
 
   Future<void> _openProfile() async {
+    if (changingProfile || saving) return;
+    changingProfile = true;
     try {
       final file = await openFile(acceptedTypeGroups: [profileType]);
-      if (file != null) await _load(File(file.path));
+      if (file != null &&
+          mounted &&
+          await _confirmUnsaved('open another profile')) {
+        await _load(File(file.path));
+      }
     } catch (e) {
       if (mounted) setState(() => notice = 'Could not open file: $e');
+    } finally {
+      changingProfile = false;
     }
   }
 
   Future<void> _saveAs() async {
+    if (changingProfile || saving) return;
+    changingProfile = true;
     try {
       final location = await getSaveLocation(
         suggestedName: 'rebound-profile.json',
@@ -106,26 +188,36 @@ class _WorkshopState extends State<Workshop> {
       if (location != null) await _save(File(location.path));
     } catch (e) {
       if (mounted) setState(() => notice = 'Could not select file: $e');
+    } finally {
+      changingProfile = false;
     }
   }
 
-  Future<void> _save([File? destination]) async {
+  Future<bool> _save([File? destination]) async {
+    if (saving) return false;
+    saving = true;
     final file = destination ?? currentProfileFile;
+    final snapshot = profile.toJson();
     try {
       await file.parent.create(recursive: true);
       final pending = File('${file.path}.tmp');
-      await pending.writeAsString(profile.toJson(), flush: true);
+      await pending.writeAsString(snapshot, flush: true);
       await pending.rename(file.path);
       if (mounted) {
         setState(() {
           openedProfilePath = file.path;
+          savedProfile = snapshot;
           notice = 'Profile saved: ${file.path}';
         });
       }
+      return true;
     } catch (e) {
       if (mounted) {
         setState(() => notice = 'Save failed: $e');
       }
+      return false;
+    } finally {
+      saving = false;
     }
   }
 
@@ -142,7 +234,7 @@ class _WorkshopState extends State<Workshop> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Copy the latest ReboundBridge folder into Interface/AddOns and restart WoW. Open /rebound and paste this text. The addon checks learned spells and existing bindings, then asks you to confirm before applying.\n\nFor mouseover combat resurrection, first create the macro in game using the name shown in the app. The addon validates its text and binds the key to it. Other spells receive direct bindings; action bar slots stay unchanged.\n\nNot yet verified in the 7.3.5 game client.',
+                  'Install the latest ReboundBridge folder in Interface/AddOns, then open /rebound. Preview and review every change before applying. Custom macros require Bridge 0.6 or later: keep the exact macro name and text in WoW. Bridge 0.8 can create missing custom macros: Load desktop, then Create macros twice to review and confirm. It never edits existing macros or executes their text. Mouseover combat resurrection also requires the exact macro shown in the app. Ordinary spells receive direct bindings; action bar slots stay unchanged. New features require real-client verification.',
                 ),
                 const SizedBox(height: 16),
                 SelectableText(
@@ -172,6 +264,48 @@ class _WorkshopState extends State<Workshop> {
         ],
       ),
     );
+  }
+
+  Future<bool> _useCharacter(CharacterSnapshot snapshot) async {
+    if (changingProfile || saving) return false;
+    changingProfile = true;
+    try {
+      if (!await _confirmUnsaved('load ${snapshot.name} from WoW') ||
+          !mounted) {
+        return false;
+      }
+      final next = snapshot.buildProfile(profile);
+      setState(() {
+        profile = next;
+        selected = next.abilities.first.id;
+        specSelectionRevision++;
+        notice =
+            'Loaded ${snapshot.name} — ${snapshot.realm}: spec, talents and learned artifact. Save this profile to keep it.';
+        workspaceTab = 0;
+      });
+      return true;
+    } finally {
+      changingProfile = false;
+    }
+  }
+
+  Future<void> _readWoWMacros() async {
+    if (readingMacros) return;
+    readingMacros = true;
+    try {
+      final error = await openWowLibrary(
+        context: context,
+        profile: profile,
+        onLoad: _useCharacter,
+        onChanged: () => setState(() {}),
+      );
+      if (mounted && error != null) {
+        setState(() => notice = error);
+      }
+    } finally {
+      readingMacros = false;
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> _customSpell() async {
@@ -260,105 +394,44 @@ class _WorkshopState extends State<Workshop> {
   Widget build(BuildContext context) {
     final errors = profile.errors;
     final warnings = profile.warnings;
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
+    final pages = <Widget>[
+      ListView(
+        key: const PageStorageKey('character-page'),
+        padding: const EdgeInsets.all(20),
+        children: [
+          panel(
+            'Character & equipment',
             Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 24,
-              runSpacing: 12,
+              runSpacing: 16,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.keyboard_alt_outlined,
-                      color: Color(0xff77e0c4),
-                      size: 32,
+                SizedBox(
+                  width: 280,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('${profile.spec}:$specSelectionRevision'),
+                    isExpanded: true,
+                    initialValue: profile.spec,
+                    decoration: const InputDecoration(
+                      labelText: 'Class / specialization',
+                      border: OutlineInputBorder(),
                     ),
-                    SizedBox(width: 12),
-                    Text(
-                      'REBOUND',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 3,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  'LEGION 7.3.5   /   PvE   /   ${keyboardLayouts[profile.keyboardLayout]}',
-                  style: const TextStyle(
-                    color: Color(0xff9baec4),
-                    letterSpacing: 1,
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _save,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Save profile'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _openProfile,
-                  icon: const Icon(Icons.folder_open),
-                  label: const Text('Load profile'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _saveAs,
-                  icon: const Icon(Icons.save_as),
-                  label: const Text('Save as'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-            SelectableText('Profile file: ${currentProfileFile.path}'),
-            Text(
-              'Make your keys work for you.',
-              style: Theme.of(context).textTheme.headlineLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Arrange your spells. Resolve conflicts. Build muscle memory.',
-              style: TextStyle(color: Color(0xffa9b6c9), fontSize: 16),
-            ),
-            if (notice.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  notice,
-                  style: const TextStyle(color: Color(0xff77e0c4)),
-                ),
-              ),
-            const SizedBox(height: 24),
-            panel(
-              '01 / Character and equipment',
-              Wrap(
-                spacing: 24,
-                runSpacing: 16,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 280,
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: profile.spec,
-                      key: ValueKey(profile.spec),
-                      decoration: const InputDecoration(
-                        labelText: 'Class / specialization',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: catalogs.keys
-                          .map(
-                            (s) => DropdownMenuItem(value: s, child: Text(s)),
-                          )
-                          .toList(),
-                      onChanged: (s) {
-                        if (s != null) {
+                    items: catalogs.keys
+                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                        .toList(),
+                    onChanged: (s) async {
+                      // Keep the field on the actual spec while confirmation is pending.
+                      setState(() => specSelectionRevision++);
+                      if (s != null &&
+                          s != profile.spec &&
+                          !changingProfile &&
+                          !saving) {
+                        changingProfile = true;
+                        try {
+                          if (!await _confirmUnsaved('switch specialization') ||
+                              !mounted) {
+                            return;
+                          }
                           setState(() {
                             final previousMovement = Map<String, String>.of(
                               profile.movement,
@@ -382,122 +455,142 @@ class _WorkshopState extends State<Workshop> {
                             profile.suggest();
                             selected = profile.abilities.first.id;
                           });
+                        } finally {
+                          changingProfile = false;
                         }
-                      },
+                      }
+                    },
+                  ),
+                ),
+                FilterChip(
+                  selected: profile.sideButtons,
+                  label: const Text('Two-side-button mouse'),
+                  onSelected: (v) => setState(() => profile.sideButtons = v),
+                ),
+                SizedBox(
+                  width: 240,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('pve-mode-${profile.pveMode}'),
+                    initialValue: profile.pveMode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'PvE recommendations',
                     ),
+                    items: pveModes.entries
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (mode) {
+                      if (mode != null) {
+                        setState(() => profile.setPveMode(mode));
+                      }
+                    },
                   ),
-                  FilterChip(
-                    selected: profile.sideButtons,
-                    label: const Text('Two-side-button mouse'),
-                    onSelected: (v) => setState(() => profile.sideButtons = v),
+                ),
+                FilterChip(
+                  selected: profile.artifactAbilityEnabled,
+                  label: Text(
+                    'Artifact unlocked: ${profile.abilities.firstWhere((a) => a.id == artifactAbilities[profile.spec]).name}',
                   ),
-                  SizedBox(
-                    width: 240,
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey('pve-mode-${profile.pveMode}'),
-                      initialValue: profile.pveMode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'PvE recommendations',
+                  onSelected: (value) =>
+                      setState(() => profile.setArtifactAbilityEnabled(value)),
+                ),
+                SizedBox(
+                  width: 220,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('layout-${profile.keyboardLayout}'),
+                    isExpanded: true,
+                    initialValue: profile.keyboardLayout,
+                    decoration: const InputDecoration(
+                      labelText: 'Keyboard layout',
+                    ),
+                    items: keyboardLayouts.entries
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => profile.keyboardLayout = value);
+                      }
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 220,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('appearance-${profile.keyboardAppearance}'),
+                    isExpanded: true,
+                    initialValue: profile.keyboardAppearance,
+                    decoration: const InputDecoration(
+                      labelText: 'Keyboard appearance',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'classic',
+                        child: Text('Classic keyboard'),
                       ),
-                      items: pveModes.entries
-                          .map(
-                            (e) => DropdownMenuItem(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (mode) {
-                        if (mode != null) {
-                          setState(() => profile.setPveMode(mode));
-                        }
-                      },
-                    ),
-                  ),
-                  FilterChip(
-                    selected: profile.artifactAbilityEnabled,
-                    label: Text(
-                      'Artifact unlocked: ${profile.abilities.firstWhere((a) => a.id == artifactAbilities[profile.spec]).name}',
-                    ),
-                    onSelected: (value) => setState(
-                      () => profile.setArtifactAbilityEnabled(value),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 220,
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey('layout-${profile.keyboardLayout}'),
-                      isExpanded: true,
-                      initialValue: profile.keyboardLayout,
-                      decoration: const InputDecoration(
-                        labelText: 'Keyboard layout',
+                      DropdownMenuItem(
+                        value: 'simple',
+                        child: Text('Simple keys'),
                       ),
-                      items: keyboardLayouts.entries
-                          .map(
-                            (e) => DropdownMenuItem(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => profile.keyboardLayout = value);
-                        }
-                      },
-                    ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => profile.keyboardAppearance = value);
+                      }
+                    },
                   ),
-                  SizedBox(
-                    width: 220,
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey('appearance-${profile.keyboardAppearance}'),
-                      isExpanded: true,
-                      initialValue: profile.keyboardAppearance,
-                      decoration: const InputDecoration(
-                        labelText: 'Keyboard appearance',
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'classic',
-                          child: Text('Classic keyboard'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'simple',
-                          child: Text('Simple keys'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => profile.keyboardAppearance = value);
-                        }
-                      },
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        editMovement(context, profile, () => setState(() {})),
-                    icon: const Icon(Icons.open_with),
-                    label: const Text('Edit movement keys'),
-                  ),
-                ],
-              ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      editMovement(context, profile, () => setState(() {})),
+                  icon: const Icon(Icons.open_with),
+                  label: const Text('Edit movement keys'),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TalentPanel(
-              profile: profile,
-              onChanged: () => setState(() {
-                if (!profile.available.any((a) => a.id == selected)) {
-                  selected = profile.available.first.id;
-                }
-              }),
-            ),
-            const SizedBox(height: 12),
-            BindingEditor(
-              profile: profile,
-              onChanged: () => setState(() {}),
-              onAddSpell: _customSpell,
-            ),
+          ),
+          const SizedBox(height: 12),
+          TalentPanel(
+            profile: profile,
+            onChanged: () => setState(() {
+              if (!profile.available.any((a) => a.id == selected)) {
+                selected = profile.available.first.id;
+              }
+            }),
+          ),
+        ],
+      ),
+      ListView(
+        key: const PageStorageKey('bindings-page'),
+        padding: const EdgeInsets.all(20),
+        children: [
+          BindingEditor(
+            profile: profile,
+            onChanged: () => setState(() {}),
+            onAddSpell: _customSpell,
+          ),
+        ],
+      ),
+      ListView(
+        key: const PageStorageKey('macros-page'),
+        padding: const EdgeInsets.all(20),
+        children: [
+          MacroPanel(
+            profile: profile,
+            onChanged: () => setState(() {}),
+            onReadWoW: _readWoWMacros,
+          ),
+          const SizedBox(height: 12),
+          if (profile.available.any((a) => combatRezMacros.containsKey(a.id)))
             panel(
               'Combat resurrection · mouseover macro',
               Column(
@@ -541,61 +634,277 @@ class _WorkshopState extends State<Workshop> {
                 ],
               ),
             ),
-            panel(
-              '04 / Checks and export',
-              Column(
+        ],
+      ),
+      ListView(
+        key: const PageStorageKey('transfer-page'),
+        padding: const EdgeInsets.all(20),
+        children: [
+          panel(
+            'Ready for Azeroth',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (errors.isEmpty)
+                  const Text(
+                    '✓ In-app layout checks passed.',
+                    style: TextStyle(color: Color(0xff77e0c4)),
+                  ),
+                ...errors.map(
+                  (e) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      '• $e',
+                      style: const TextStyle(color: Colors.redAccent),
+                    ),
+                  ),
+                ),
+                ...warnings.map(
+                  (e) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      '• $e',
+                      style: const TextStyle(color: Colors.amber),
+                    ),
+                  ),
+                ),
+                const Text(
+                  'Existing in-game bindings are unknown here. The addon checks conflicts during import preview.',
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: errors.isEmpty
+                          ? () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => Trainer(profile: profile),
+                              ),
+                            )
+                          : null,
+                      icon: const Icon(Icons.bolt),
+                      label: const Text('Start practice'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: errors.isEmpty ? _export : null,
+                      icon: const Icon(Icons.file_upload_outlined),
+                      label: const Text('Export to WoW'),
+                    ),
+                  ],
+                ),
+                WowConnection(
+                  profile: profile,
+                  onLoad: _useCharacter,
+                  onChanged: () => setState(() {}),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ];
+    const tabs = ['Character', 'Keybinds', 'Macros', 'WoW sync'];
+    const icons = [
+      Icons.person_outline,
+      Icons.keyboard_alt_outlined,
+      Icons.code,
+      Icons.sync,
+    ];
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              decoration: const BoxDecoration(
+                color: Color(0xff171e29),
+                border: Border(bottom: BorderSide(color: Color(0xff2b3545))),
+              ),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (errors.isEmpty)
-                    const Text(
-                      '✓ In-app layout checks passed.',
-                      style: TextStyle(color: Color(0xff77e0c4)),
-                    ),
-                  ...errors.map(
-                    (e) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '• $e',
-                        style: const TextStyle(color: Colors.redAccent),
-                      ),
-                    ),
-                  ),
-                  ...warnings.map(
-                    (e) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '• $e',
-                        style: const TextStyle(color: Colors.amber),
-                      ),
-                    ),
-                  ),
-                  const Text(
-                    'Existing in-game bindings are unknown here. The addon checks conflicts during import preview.',
-                  ),
-                  const SizedBox(height: 16),
                   Wrap(
-                    spacing: 12,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 24,
                     runSpacing: 12,
                     children: [
-                      FilledButton.icon(
-                        onPressed: errors.isEmpty
-                            ? () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => Trainer(profile: profile),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xff243f3c),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.keyboard_alt_outlined,
+                              color: Color(0xff77e0c4),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'REBOUND',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 2,
                                 ),
-                              )
-                            : null,
-                        icon: const Icon(Icons.bolt),
-                        label: const Text('Start practice'),
+                              ),
+                              Text(
+                                'LEGION 7.3.5  /  KEYBIND WORKSHOP',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Color(0xff9baec4),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      OutlinedButton.icon(
-                        onPressed: errors.isEmpty ? _export : null,
-                        icon: const Icon(Icons.file_upload_outlined),
-                        label: const Text('Export to WoW'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _openProfile,
+                            icon: const Icon(Icons.folder_open, size: 18),
+                            label: const Text('Load profile'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _saveAs,
+                            icon: const Icon(Icons.save_as_outlined, size: 18),
+                            label: const Text('Save as'),
+                          ),
+                          FilledButton.icon(
+                            onPressed: _save,
+                            icon: const Icon(Icons.save_outlined, size: 18),
+                            label: const Text('Save profile'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        profile.spec,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Tooltip(
+                        message: currentProfileFile.path,
+                        child: Text(
+                          hasUnsavedChanges ? '● Unsaved changes' : '✓ Saved',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: hasUnsavedChanges
+                                ? const Color(0xffedbd73)
+                                : const Color(0xff77e0c4),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${profile.active.length} actions · ${profile.selectedTalents.length}/7 talents',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xff9baec4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          key: ValueKey('workspace-tab-$i'),
+                          selected: workspaceTab == i,
+                          showCheckmark: false,
+                          avatar: Icon(icons[i], size: 18),
+                          label: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            child: Text(tabs[i]),
+                          ),
+                          onSelected: (_) => setState(() {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            workspaceTab = i;
+                          }),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (notice.isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xff1d3433),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      size: 16,
+                      color: Color(0xff77e0c4),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        notice,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Dismiss notice',
+                      onPressed: () => setState(() => notice = ''),
+                      icon: const Icon(Icons.close, size: 16),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: workspaceTab,
+                children: [
+                  for (var i = 0; i < pages.length; i++)
+                    ExcludeFocus(excluding: workspaceTab != i, child: pages[i]),
                 ],
               ),
             ),

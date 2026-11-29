@@ -365,7 +365,7 @@ class _BindingEditorState extends State<BindingEditor> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final list = panel(
-            '02 / Spells and items',
+            'Spell library and items',
             Column(
               children: [
                 const Text(
@@ -419,7 +419,7 @@ class _BindingEditorState extends State<BindingEditor> {
                       decoration: const InputDecoration(
                         labelText: 'Grimoire of Service pet (separate)',
                       ),
-                      items: serviceSpells.keys
+                      items: p.availableServicePets.keys
                           .map(
                             (pet) => DropdownMenuItem(
                               value: pet,
@@ -436,7 +436,7 @@ class _BindingEditorState extends State<BindingEditor> {
                     ),
                   ),
                 ExpansionTile(
-                  initiallyExpanded: true,
+                  initiallyExpanded: false,
                   tilePadding: EdgeInsets.zero,
                   title: const Text('Movement actions'),
                   children: [
@@ -561,7 +561,7 @@ class _BindingEditorState extends State<BindingEditor> {
             ),
           );
           final board = panel(
-            '03 / Layout',
+            'Keyboard layout',
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -621,7 +621,7 @@ class _BindingEditorState extends State<BindingEditor> {
                   },
                 ),
                 const Text(
-                  'Rotation uses Normal; defensives, interrupts and combat cooldowns use Shift. Nearby letters precede numbers; Shift+E/Q/R/F precede number combinations. Freed movement keys join the pool. Talent changes preserve bindings; regenerate recommendations to apply a new order.',
+                  'Drag spells onto keys or click a key to assign. Generate rebuilds the layout using your priorities.',
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(

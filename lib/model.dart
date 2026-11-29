@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'talent_data.dart';
+import 'legion_catalog.dart';
+import 'custom_macro.dart';
+export 'custom_macro.dart';
 import 'recommendation_rules.dart';
 export 'recommendation_rules.dart' show petNames, serviceSpells;
 
@@ -10,7 +13,13 @@ class Talent {
       name = data['name'] as String,
       description = data['description'] as String,
       grants = (data['grants'] as List)
-          .map((a) => Ability(a['id'] as int, a['name'] as String, 'Talent'))
+          .map(
+            (a) => Ability(
+              a['id'] as int,
+              a['name'] as String,
+              a['role'] as String? ?? 'Talent',
+            ),
+          )
           .toList(),
       replaces = (data['replaces'] as List).cast<int>();
   final int id;
@@ -19,18 +28,23 @@ class Talent {
   final List<int> replaces;
 }
 
-final talentTrees = (jsonDecode(talentJson) as Map<String, dynamic>).map(
-  (spec, rows) => MapEntry(
-    spec,
-    (rows as List)
-        .map(
-          (row) => (row as List)
-              .map((t) => Talent(t as Map<String, dynamic>))
-              .toList(),
-        )
-        .toList(),
-  ),
-);
+final talentTrees =
+    <String, dynamic>{
+      ...jsonDecode(talentJson) as Map<String, dynamic>,
+      for (final entry in legionSpecs.entries)
+        if (entry.value['talents'] != null) entry.key: entry.value['talents'],
+    }.map(
+      (spec, rows) => MapEntry(
+        spec,
+        (rows as List)
+            .map(
+              (row) => (row as List)
+                  .map((t) => Talent(t as Map<String, dynamic>))
+                  .toList(),
+            )
+            .toList(),
+      ),
+    );
 
 const movementLabels = {
   'MOVEFORWARD': 'Forward',
@@ -50,14 +64,25 @@ const defaultMovement = {
 };
 
 class Ability {
-  const Ability(this.id, this.name, this.role) : isItem = false;
+  const Ability(this.id, this.name, this.role)
+    : isItem = false,
+      isMacro = false,
+      macroIcon = null;
   const Ability.item(int itemId, this.name, this.role)
     : id = -itemId,
-      isItem = true;
+      isItem = true,
+      isMacro = false,
+      macroIcon = null;
+  const Ability.macro(this.id, this.name, this.macroIcon)
+    : role = 'Custom macro',
+      isItem = false,
+      isMacro = true;
   final int id;
   final bool isItem;
+  final bool isMacro;
+  final int? macroIcon;
   int get gameId => isItem ? -id : id;
-  int get iconId => isItem && gameId == 5512 ? 6201 : gameId;
+  int get iconId => macroIcon ?? (isItem && gameId == 5512 ? 6201 : gameId);
   final String name;
   final String role;
 }
@@ -98,7 +123,7 @@ const deathKnightCommon = [
   Ability(212552, 'Wraith Walk', 'Movement'),
   Ability(45524, 'Chains of Ice', 'Control'),
 ];
-const catalogs = <String, List<Ability>>{
+final catalogs = <String, List<Ability>>{
   'Warlock · Destruction': [
     Ability(29722, 'Incinerate', 'Frequent use'),
     Ability(348, 'Immolate', 'Frequent use'),
@@ -151,6 +176,13 @@ const catalogs = <String, List<Ability>>{
     Ability(108199, "Gorefiend's Grasp", 'Control'),
     ...deathKnightCommon,
   ],
+  for (final entry in legionSpecs.entries)
+    if (entry.value['abilities'] != null)
+      entry.key: [
+        for (final a in entry.value['abilities'] as List)
+          Ability(a['id'] as int, a['name'] as String, a['role'] as String),
+        const Ability.item(5512, 'Use Healthstone', 'Healing'),
+      ],
 };
 
 const keyboardRows = [
@@ -161,15 +193,22 @@ const keyboardRows = [
 ];
 const keyboardLayouts = {'tr': 'Turkish Q', 'en': 'English Q'};
 const pveModes = {'raid': 'Raid', 'dungeon': 'Dungeon / Mythic+'};
-const artifactAbilities = {
-  'Warlock · Destruction': 196586,
-  'Warlock · Affliction': 216698,
-  'Death Knight · Frost': 190778,
-  'Death Knight · Blood': 205223,
+final artifactAbilities = {
+  for (final entry in legionSpecs.entries)
+    entry.key: entry.value['artifact'] as int,
 };
-const combatRezMacros = {20707: 'ReboundSoulstone', 61999: 'ReboundRaiseAlly'};
+const combatRezMacros = {
+  20707: 'ReboundSoulstone',
+  61999: 'ReboundRaiseAlly',
+  20484: 'ReboundRebirth',
+};
+const combatRezNames = {
+  20707: 'Soulstone',
+  61999: 'Raise Ally',
+  20484: 'Rebirth',
+};
 String combatRezMacroText(int id) =>
-    '#showtooltip ${id == 20707 ? 'Soulstone' : 'Raise Ally'}\n/cast [@mouseover,help,dead][help,dead] ${id == 20707 ? 'Soulstone' : 'Raise Ally'}';
+    '#showtooltip ${combatRezNames[id]}\n/cast [@mouseover,help,dead][help,dead] ${combatRezNames[id]}';
 const englishKeyboardRows = [
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']'],
@@ -218,6 +257,10 @@ const systemKeys = {
 
 class Profile {
   Profile(this.spec) : abilities = List.of(catalogs[spec]!), enabled = {} {
+    if (spec == 'Warlock · Demonology') {
+      activePet = 'felguard';
+      servicePet = 'felguard';
+    }
     enabled.addAll(
       available.where((a) => recommendation(a.id).automatic).map((a) => a.id),
     );
@@ -225,6 +268,53 @@ class Profile {
   final String spec;
   final List<Ability> abilities;
   final Set<int> enabled;
+  final List<CustomMacro> macros = [];
+  CustomMacro? macroFor(int id) => macros.where((m) => m.id == id).firstOrNull;
+  int get nextMacroId =>
+      macros.fold(-999999, (value, m) => m.id < value ? m.id : value) - 1;
+  bool _macroIncluded(CustomMacro m) =>
+      recommendationOverrides[m.id] ?? m.priority != null;
+
+  void upsertMacro(CustomMacro macro) {
+    final previous = macroFor(macro.id);
+    if (macros.any(
+      (m) =>
+          m.id != macro.id &&
+          (m.macroName == macro.macroName ||
+              (macro.replacesSpellId != null &&
+                  m.replacesSpellId == macro.replacesSpellId)),
+    )) {
+      throw const FormatException(
+        'Each macro name and replacement spell must be unique.',
+      );
+    }
+    if (previous == null && macros.length >= 32) {
+      throw const FormatException('A profile supports up to 32 custom macros.');
+    }
+    final inherited = bindings[macro.id] ?? bindings[macro.replacesSpellId];
+    macros.removeWhere((m) => m.id == macro.id);
+    macros.add(macro);
+    if (_macroIncluded(macro) && inherited != null) {
+      bindings[macro.id] = inherited;
+    }
+    suggest(preserveBindings: true);
+  }
+
+  void removeMacro(int id) {
+    final macro = macroFor(id);
+    if (macro == null) return;
+    final key = bindings.remove(id);
+    macros.removeWhere((m) => m.id == id);
+    enabled.remove(id);
+    recommendationOverrides.remove(id);
+    if (macro.replacesSpellId != null &&
+        key != null &&
+        !bindings.containsValue(key)) {
+      bindings[macro.replacesSpellId!] = key;
+    }
+    suggest(preserveBindings: true);
+  }
+
   final Map<int, String> bindings = {};
   final Map<String, String> movement = Map.of(defaultMovement);
   final Map<int, int> selectedTalents = {};
@@ -245,12 +335,20 @@ class Profile {
   String pveMode = 'raid';
   Map<String, String> get availablePets => {
     for (final entry in petNames.entries)
-      if (!['doomguard', 'infernal'].contains(entry.key) ||
-          selectedTalents.containsValue(152107))
+      if ((entry.key != 'felguard' || spec == 'Warlock · Demonology') &&
+          (!['doomguard', 'infernal'].contains(entry.key) ||
+              selectedTalents.containsValue(152107)))
         entry.key: entry.value,
   };
+  Map<String, int> get availableServicePets => {
+    for (final entry in serviceSpells.entries)
+      if (entry.key != 'felguard' || spec == 'Warlock · Demonology')
+        entry.key: entry.value,
+  };
+  List<int> get talentLevels =>
+      (legionSpecs[spec]!['talentLevels'] as List).cast<int>();
   void setServicePet(String pet) {
-    if (!serviceSpells.containsKey(pet)) {
+    if (!availableServicePets.containsKey(pet)) {
       throw ArgumentError('Invalid Service pet.');
     }
     servicePet = pet;
@@ -265,14 +363,24 @@ class Profile {
 
   final Map<int, bool> recommendationOverrides = {};
   bool recommendationMigrated = false;
-  Recommendation recommendation(int id) => recommendAbility(
-    id,
-    spec,
-    selectedTalents.values.toSet(),
-    activePet,
-    servicePet: servicePet,
-    pveMode: pveMode,
-  );
+  Recommendation recommendation(int id) {
+    final macro = macroFor(id);
+    if (macro != null) {
+      return Recommendation(
+        macro.priority,
+        'Macro: ${macro.macroName} · ${macro.priority == null ? 'manual inclusion' : 'priority ${macro.priority}'}',
+      );
+    }
+    return recommendAbility(
+      id,
+      spec,
+      selectedTalents.values.toSet(),
+      activePet,
+      servicePet: servicePet,
+      pveMode: pveMode,
+    );
+  }
+
   String recommendationReason(int id) =>
       '${recommendationOverrides[id] == true
           ? 'Manually included · '
@@ -287,6 +395,7 @@ class Profile {
       enabled.remove(id);
       bindings.remove(id);
     }
+    if (macroFor(id) != null) suggest(preserveBindings: true);
   }
 
   void setActivePet(String pet) {
@@ -336,15 +445,33 @@ class Profile {
   Iterable<Talent> get chosenTalents => talentRows
       .expand((r) => r)
       .where((t) => selectedTalents.containsValue(t.id));
-  Set<int> get hiddenAbilities => {
+  Set<int> get _hiddenSpells => {
     ...chosenTalents.expand((t) => t.replaces),
     if (!artifactAbilityEnabled) artifactAbilities[spec]!,
+  };
+  Set<int> get hiddenAbilities => {
+    ..._hiddenSpells,
+    for (final macro in macros)
+      if (_macroIncluded(macro) && macro.replacesSpellId != null)
+        macro.replacesSpellId!,
   };
   List<Ability> get available {
     final granted = chosenTalents.expand((t) => t.grants).toList();
     final all = <int, Ability>{};
     for (final a in [...abilities, ...granted]) {
-      if (!hiddenAbilities.contains(a.id)) all[a.id] = a;
+      if (!_hiddenSpells.contains(a.id)) all[a.id] = a;
+    }
+    final eligible = macros
+        .where(
+          (m) =>
+              m.replacesSpellId == null || all.containsKey(m.replacesSpellId),
+        )
+        .toList();
+    for (final m in eligible) {
+      if (_macroIncluded(m) && m.replacesSpellId != null) {
+        all.remove(m.replacesSpellId);
+      }
+      all[m.id] = Ability.macro(m.id, m.label, m.replacesSpellId);
     }
     return all.values.toList();
   }
@@ -479,7 +606,8 @@ class Profile {
       final rank = recommendation(a.id).priority ?? 90;
       final petInterrupt =
           a.id == 119898 && ['felhunter', 'doomguard'].contains(activePet);
-      final mouse = a.id == 47528 || petInterrupt
+      final interrupt = a.id == 47528 || petInterrupt || a.role == 'Interrupt';
+      final mouse = interrupt
           ? 'BUTTON4'
           : a.role == 'Defensive'
           ? 'BUTTON5'
@@ -493,7 +621,7 @@ class Profile {
       }
       final isRotation = rank <= 22;
       final isOptional = !recommendation(a.id).automatic;
-      final preferredShift = a.id == 47528 || petInterrupt
+      final preferredShift = interrupt
           ? 'SHIFT-R'
           : a.role == 'Defensive' ||
                 [108416, 194679, 219809, 206977].contains(a.id)
@@ -568,6 +696,11 @@ class Profile {
       seen[key] = a.name;
     }
     if (active.isEmpty) result.add('Select at least one spell.');
+    if (active.length + movement.length > 80) {
+      result.add(
+        'The addon accepts at most 80 spell, macro, item and movement assignments.',
+      );
+    }
     return result;
   }
 
@@ -584,7 +717,9 @@ class Profile {
       throw StateError('Resolve layout errors first.');
     }
     return [
-      active.any((a) => a.isItem)
+      active.any((a) => a.isMacro)
+          ? 'REBOUND:5:70305'
+          : active.any((a) => a.isItem)
           ? 'REBOUND:4:70305'
           : mouseoverCombatRez
           ? 'REBOUND:3:70305'
@@ -593,18 +728,20 @@ class Profile {
         (action) => 'MOVE:$action=${movement[action] ?? 'NONE'}',
       ),
       ...active.map(
-        (a) =>
-            '${a.isItem
-                ? 'ITEM:'
-                : mouseoverCombatRez && combatRezMacros.containsKey(a.id)
-                ? 'MACRO:'
-                : ''}${a.gameId}=${bindings[a.id]}',
+        (a) => a.isMacro
+            ? macroFor(a.id)!.export(bindings[a.id]!)
+            : '${a.isItem
+                  ? 'ITEM:'
+                  : mouseoverCombatRez && combatRezMacros.containsKey(a.id)
+                  ? 'MACRO:'
+                  : ''}${a.gameId}=${bindings[a.id]}',
       ),
     ].join('\n');
   }
 
   String toJson() => jsonEncode({
     'spec': spec,
+    'customMacros': macros.map((m) => m.toJson()).toList(),
     'recommendationVersion': 3,
     'activePet': activePet,
     'servicePet': servicePet,
@@ -637,6 +774,20 @@ class Profile {
   static Profile fromJson(String source) {
     final data = jsonDecode(source) as Map<String, dynamic>;
     final p = Profile(data['spec'] as String);
+    for (final raw in data['customMacros'] as List? ?? []) {
+      final macro = CustomMacro.fromJson(raw as Map<String, dynamic>);
+      if (p.macros.length >= 32 ||
+          p.macros.any(
+            (m) =>
+                m.id == macro.id ||
+                m.macroName == macro.macroName ||
+                (macro.replacesSpellId != null &&
+                    macro.replacesSpellId == m.replacesSpellId),
+          )) {
+        throw const FormatException('Duplicate or excessive custom macros.');
+      }
+      p.macros.add(macro);
+    }
     p.sideButtons = data['sideButtons'] as bool;
     p.mouseoverCombatRez = data['mouseoverCombatRez'] as bool? ?? false;
     p.artifactAbilityEnabled = data['artifactAbilityEnabled'] as bool? ?? true;
@@ -706,6 +857,9 @@ class Profile {
       });
     }
     if (!p.availablePets.containsKey(p.activePet)) p.activePet = 'felhunter';
+    if (!p.availableServicePets.containsKey(p.servicePet)) {
+      p.servicePet = 'felhunter';
+    }
     if (data['recommendationVersion'] != 3) {
       p.suggest();
       p.recommendationMigrated = true;

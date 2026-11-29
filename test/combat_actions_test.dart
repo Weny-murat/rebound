@@ -17,10 +17,13 @@ void main() {
       final exported = p.export();
       expect(exported, startsWith('REBOUND:4:70305'));
       expect(exported, contains('ITEM:5512='));
-      expect(
-        exported,
-        contains('MACRO:${spec.startsWith('Warlock') ? 20707 : 61999}='),
+      final resurrections = p.active.where(
+        (a) => combatRezMacros.containsKey(a.id),
       );
+      for (final ability in resurrections) {
+        expect(exported, contains('MACRO:${ability.id}='));
+      }
+      if (resurrections.isEmpty) expect(exported, isNot(contains('MACRO:')));
       final loaded = Profile.fromJson(p.toJson());
       expect(loaded.export(), exported);
       expect(loaded.active.singleWhere((a) => a.isItem).id, -5512);

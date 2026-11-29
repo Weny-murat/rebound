@@ -1,6 +1,7 @@
 """Run with python tools/test_bridge.py after installing lupa into build/test_deps."""
 import pathlib
 import sys
+import json
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'build/test_deps'))
 from lupa.lua51 import LuaRuntime
@@ -48,6 +49,8 @@ function SaveBindings() saves=(saves or 0)+1 end
 function print() end
 function click(label) local b=buttons[label]; assert(not rawget(b,'disabled'),'Button is disabled: '..label); b.OnClick() end
 ''')
+lua.execute((ROOT/'addon/ReboundBridge/SpecCatalog.lua').read_text(encoding='utf-8'))
+lua.execute((ROOT/'addon/ReboundBridge/CustomMacros.lua').read_text(encoding='utf-8'))
 lua.execute((ROOT/'addon/ReboundBridge/ReboundBridge.lua').read_text(encoding='utf-8'))
 profile = '\n'.join(['REBOUND:2:70305','MOVE:MOVEFORWARD=UP','MOVE:MOVEBACKWARD=NONE','MOVE:TURNLEFT=A','MOVE:TURNRIGHT=D','MOVE:STRAFELEFT=Q','MOVE:STRAFERIGHT=E','29722=S'])
 lua.globals().payload = profile
@@ -106,10 +109,12 @@ function GetItemCount() return stones or 0 end
 function SetBindingItem(key,name) if failItem then return false end; bindings[key]='ITEM '..name; return true end
 itemPayload=payload:gsub('REBOUND:2','REBOUND:4')..'\\nITEM:5512=SHIFT-F'
 input:SetText(itemPayload); click('1. Preview'); click('2. Apply changes')
-assert(bindings['SHIFT-F']=='ITEM Healthstone'); assert(bindings.S=='SPELL Incinerate')
+assert(bindings['SHIFT-F']=='ITEM item:5512'); assert(bindings.S=='SPELL Incinerate')
 click('Restore last import'); assert(bindings['SHIFT-F']==nil)
--- No cached item data, unknown items and duplicate item keys are rejected.
-missingItem=true; input:SetText(itemPayload); click('1. Preview'); assert(buttons['2. Apply changes'].disabled); missingItem=false
+-- Uncached item data still permits reservation and restore; no item is required.
+missingItem=true; input:SetText(itemPayload); click('1. Preview'); assert(not buttons['2. Apply changes'].disabled)
+assert(output:GetText():find('none in bags',1,true)); click('2. Apply changes')
+assert(bindings['SHIFT-F']=='ITEM item:5512'); click('Restore last import'); assert(bindings['SHIFT-F']==nil); missingItem=false
 input:SetText(itemPayload:gsub('ITEM:5512','ITEM:123')); click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
 input:SetText(itemPayload..'\\nITEM:5512=SHIFT-R'); click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
 input:SetText(itemPayload:gsub('ITEM:5512=SHIFT%-F','ITEM:5512=S')); click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
@@ -118,12 +123,12 @@ input:SetText(itemPayload:gsub('REBOUND:4','REBOUND:2')); click('1. Preview'); a
 local previousS=bindings.S; local previousW=bindings.W
 input:SetText(itemPayload); click('1. Preview'); failItem=true; click('2. Apply changes'); failItem=false
 assert(bindings['SHIFT-F']==nil); assert(bindings.S==previousS); assert(bindings.W==previousW)
--- Cached data changes invalidate an already previewed import.
+-- Cache availability changes do not invalidate stable item-ID bindings.
 input:SetText(itemPayload); click('1. Preview'); missingItem=true; click('2. Apply changes'); missingItem=false
-assert(bindings['SHIFT-F']==nil)
+assert(bindings['SHIFT-F']=='ITEM item:5512'); click('Restore last import')
 -- Macro and item rows coexist in V4.
 input:SetText(rezPayload:gsub('REBOUND:3','REBOUND:4')..'\\nITEM:5512=SHIFT-F')
-click('1. Preview'); click('2. Apply changes'); assert(bindings['SHIFT-E']=='MACRO ReboundSoulstone'); assert(bindings['SHIFT-F']=='ITEM Healthstone')
+click('1. Preview'); click('2. Apply changes'); assert(bindings['SHIFT-E']=='MACRO ReboundSoulstone'); assert(bindings['SHIFT-F']=='ITEM item:5512')
 click('Restore last import')
 local savedCount=saves; local oldS=bindings.S
 function UnitExists(unit) return unit=='pet' and false end
@@ -156,3 +161,205 @@ SlashCmdList.REBOUNDBRIDGE(); assert(ReboundBridgeFrame:IsShown()); assert(input
 input.OnEscapePressed(input); assert(not ReboundBridgeFrame:IsShown()); assert(not input.focused)
 ''')
 print('Single-command menu checks passed: report/help navigation, preserved draft, scrollable preview, stale apply prevention, close/reopen.')
+
+# Generated diagnostics must cover every spec, not just the original four probes.
+catalog = json.loads((ROOT/'assets/data/legion_catalog.json').read_text(encoding='utf-8'))
+lua.execute('''
+function GetSpecialization() return 1 end
+function GetSpecializationInfo() return currentSpec,'Test spec' end
+function UnitClass() return 'Druid','DRUID' end
+function GetTalentInfo(row,column,group) return 123,'Selected test talent',nil,column==2 end
+function GetNumSpellTabs() return 1 end
+function GetSpellTabInfo() return 'General',nil,0,2 end
+function GetSpellBookItemInfo(slot,book) if slot==1 then return 'SPELL',999999 else return 'FLYOUT',888888 end end
+''')
+for label, spec in catalog.items():
+    lua.globals().currentSpec = spec['id']
+    lua.globals().artifactId = spec['artifact']
+    lua.execute('''
+local draft=input:GetText(); local saved=saves; local previous={}
+for key,value in pairs(bindings) do previous[key]=value end
+click('Client report')
+local text=output:GetText()
+assert(text:find('Spec: '..currentSpec,1,true))
+assert(text:find(tostring(artifactId)..' ',1,true))
+assert(text:find('Talent row 7: 123 Selected test talent',1,true))
+assert(text:find('999999 ',1,true)); assert(not text:find('888888 ',1,true))
+assert(not text:find('Tester',1,true)); assert(not text:find('TestRealm',1,true))
+assert(input:GetText()==draft); assert(saves==saved)
+for key,value in pairs(previous) do assert(bindings[key]==value) end
+for key,value in pairs(bindings) do assert(previous[key]==value) end
+''')
+
+lua.execute('''
+function GetSpellInfo(id) if id==20484 then return 'Rebirth' end end
+function IsPlayerSpell(id) return id==20484 end
+function GetMacroIndexByName(name) return name=='ReboundRebirth' and 1 or 0 end
+function GetMacroInfo() return 'ReboundRebirth',nil,macroBody end
+macroBody='#showtooltip Rebirth\\n/cast [@mouseover,help,dead][help,dead] Rebirth'
+input:SetText('REBOUND:3:70305\\nMOVE:MOVEFORWARD=W\\nMOVE:MOVEBACKWARD=S\\nMOVE:TURNLEFT=A\\nMOVE:TURNRIGHT=D\\nMOVE:STRAFELEFT=Q\\nMOVE:STRAFERIGHT=E\\nMACRO:20484=SHIFT-E')
+local old=bindings['SHIFT-E']
+click('1. Preview'); click('2. Apply changes')
+assert(bindings['SHIFT-E']=='MACRO ReboundRebirth')
+click('Restore last import'); assert(bindings['SHIFT-E']==old)
+''')
+print('All 36 spec reports passed: artifacts, talents, spellbook, read-only state; Druid Rebirth apply/restore passed.')
+
+# V5: bind an existing macro only after exact text/name validation. Never execute
+# or rewrite its commands, and reject ambiguity across character/account scopes.
+name = 'Burst'
+body = '#showtooltip\n/use [combat] 13\n/use 14'
+lua.globals().customRow = f'CUSTOM:{name.encode().hex()}:{body.encode().hex()}=S'
+lua.globals().customBody = body
+lua.execute('''
+macroSlots={[1]={'Burst',customBody}}
+function GetMacroInfo(index)
+  local m=macroSlots[index]; if m then return m[1],nil,m[2] end
+end
+function CreateMacro() error('Importer created a macro') end
+function EditMacro() error('Importer edited a macro') end
+function RunMacroText() error('Importer executed macro text') end
+function GetSpellInfo(id) if id==29722 then return 'Incinerate' elseif id==20707 then return 'Soulstone' end end
+function IsPlayerSpell(id) return id==29722 or id==20707 end
+customPayload=payload:gsub('REBOUND:2','REBOUND:5'):gsub('29722=S',customRow)..'\\nITEM:5512=SHIFT-F'
+local oldS,oldStone=bindings.S,bindings['SHIFT-F']
+input:SetText(customPayload); click('1. Preview')
+assert(output:GetText():find('S -> MACRO Burst',1,true))
+assert(output:GetText():find(customBody,1,true))
+click('2. Apply changes'); assert(bindings.S=='MACRO Burst'); assert(bindings['SHIFT-F']=='ITEM item:5512')
+assert(macroSlots[1][2]==customBody)
+click('Restore last import'); assert(bindings.S==oldS and bindings['SHIFT-F']==oldStone)
+-- Preview rejects an absent, different, duplicate or malformed macro.
+macroSlots[1]=nil; input:SetText(customPayload); click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+macroSlots[1]={'Burst','/use 14'}; click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+macroSlots[1]={'Burst',customBody}; macroSlots[121]={'Burst',customBody}
+click('1. Preview'); assert(buttons['2. Apply changes'].disabled); macroSlots[121]=nil
+input:SetText(customPayload..'\\n'..customRow:gsub('=S$','=SHIFT-R'))
+click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+input:SetText(customPayload:gsub('CUSTOM:','CUSTOM:F',1)); click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+input:SetText(customPayload:gsub('REBOUND:5','REBOUND:4')); click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+-- Recheck body, slot and uniqueness immediately before Apply.
+input:SetText(customPayload); click('1. Preview'); macroSlots[1][2]='/use 14'
+click('2. Apply changes'); assert(bindings.S==oldS); macroSlots[1][2]=customBody
+click('1. Preview'); macroSlots[121]=macroSlots[1]; macroSlots[1]=nil
+click('2. Apply changes'); assert(bindings.S==oldS)
+click('1. Preview'); failMacro=true; click('2. Apply changes'); failMacro=false
+assert(bindings.S==oldS and bindings['SHIFT-F']==oldStone)
+-- Character macros are supported when the name is unique; CRLF is normalized.
+macroSlots[121][2]=customBody:gsub('\\n','\\r\\n')
+click('1. Preview'); click('2. Apply changes'); assert(bindings.S=='MACRO Burst')
+click('Restore last import'); assert(bindings.S==oldS)
+''')
+print('Custom macro V5 checks passed: exact text, duplicates, missing/edited macros, scope, stale preview, apply and rollback; no macro writes/execution.')
+
+# File handoff is explicit, spec-bound and always requires Preview/Apply.
+lua.execute("""
+local oldDraft=input:GetText()
+ReboundDesktopImport=nil
+click('Load desktop'); assert(input:GetText()==oldDraft and buttons['2. Apply changes'].disabled)
+local activeSpec=267
+function GetSpecialization() return 1 end
+function GetSpecializationInfo() return activeSpec, 'Test spec' end
+ReboundDesktopImport={specId=266,payload=customPayload}
+click('Load desktop'); assert(input:GetText()==oldDraft)
+ReboundDesktopImport.specId=267
+local before=bindings.S
+click('Load desktop'); assert(input:GetText()==customPayload and bindings.S==before)
+assert(buttons['2. Apply changes'].disabled)
+activeSpec=266
+click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+activeSpec=267
+click('1. Preview'); assert(not buttons['2. Apply changes'].disabled)
+activeSpec=266
+click('2. Apply changes'); assert(bindings.S==before)
+activeSpec=267
+click('1. Preview'); click('2. Apply changes'); assert(bindings.S=='MACRO Burst')
+click('Restore last import'); assert(bindings.S==before)
+""")
+print('Desktop handoff passed: missing data, wrong spec, no auto apply, spec changes, apply/restore.')
+
+# Creation is a separate reviewed action; no existing macro edits or execution.
+lua.execute("""
+macroSlots={}; createdCalls=0
+function GetNumMacros() local n=0; for _ in pairs(macroSlots) do n=n+1 end; return 0,n end
+function CreateMacro(name,icon,body,character)
+ assert(character==true); createdCalls=createdCalls+1
+ if failCreate then error('full') end
+ local i=121; while macroSlots[i] do i=i+1 end
+ macroSlots[i]={name,body}; return i
+end
+input:SetText(customPayload)
+click('Create macros'); assert(createdCalls==0 and output:GetText():find('Burst',1,true))
+click('Create macros'); assert(createdCalls==1 and macroSlots[121][1]=='Burst')
+click('Create macros'); assert(createdCalls==1)
+macroSlots[121][2]='different'; click('Create macros'); assert(createdCalls==1)
+macroSlots={}; combat=true; click('Create macros'); assert(createdCalls==1); combat=false
+function GetNumMacros() return 0,18 end
+click('Create macros'); assert(createdCalls==1)
+function GetNumMacros() return 0,0 end
+failCreate=true; local count,err=ReboundCustomMacros:CreateMissing(customPayload)
+assert(not count and err:find('Creation stopped',1,true)); failCreate=false
+""")
+print('New macro creation passed: explicit review, character scope, idempotence, body conflict, combat, full slots and API failure.')
+
+lua.execute("""
+function UnitClass() return 'Warlock','WARLOCK' end
+function GetInventoryItemLink(unit,slot) if slot==16 then return '[Scepter]' end end
+function GetTalentInfo(row,col) if row==1 and col==1 then return 999,'Backdraft',nil,true,true,196406 end end
+function GetSpecializationInfo() return 267,'Destruction' end
+function time() return 1700000000 end
+function GetBuildInfo() return '7.3.5' end
+macroSlots={[131]={'RBImm','#showtooltip\\n/petattack [harm]\\n/cast Immolate'}}
+""")
+lua.execute((ROOT/'addon/ReboundBridge/CharacterSync.lua').read_text(encoding='utf-8'))
+lua.execute('ReboundCaptureCharacter()')
+snapshot=bytes.fromhex(lua.globals().ReboundCharacterSnapshot).decode('utf-8')
+assert 'SPEC:267' in snapshot and 'TALENT:1:196406' in snapshot
+assert 'TALENT:1:999' not in snapshot and 'MACRO:131:' in snapshot
+assert 'EQUIP:16:' in snapshot
+print('Character snapshot passed: spec, talent spell ID (not talent ID), equipment and character macro export.')
+
+# Verified on the real 7.3.5 client: MD Banish cache body 79 bytes, API body 80.
+lua.execute("""
+macroSlots={[122]={'MD Banish','#showtooltip Banish\\n/cast [@mouseover,harm,nodead][@focus,harm,nodead][] Banish\\n'}}
+local body='#showtooltip Banish\\n/cast [@mouseover,harm,nodead][@focus,harm,nodead][] Banish'
+assert(#body==79 and #macroSlots[122][2]==80)
+assert(ReboundCustomMacros:Check('MD Banish',body)==122)
+assert(ReboundCustomMacros:Check('MD Banish',body..'\\r\\n')==122)
+assert(ReboundCustomMacros:Check('MD Banish',body:gsub('nodead','dead'))==nil)
+assert(ReboundCustomMacros:Check('MD Banish',body..'\\n/petattack')==nil)
+assert(ReboundCustomMacros:Normalize('/run print(1)\\n/run print(2)\\n')=='/run print(1)\\n/run print(2)')
+""")
+print('Live-client regression passed: terminal LF/CRLF ignored, changed conditions and extra commands rejected.')
+
+lua.execute("""
+local toggle=ReboundReserveSpellsToggle
+assert(ReboundSettings.reserveUnlearned==true)
+function toggle:GetChecked() return self.checked end
+function GetSpecialization() return 1 end
+function GetSpecializationInfo() return 267 end
+function GetSpellInfo(id) if id==29722 then return 'Incinerate' elseif id==999999 then return 'Foreign' end end
+function IsPlayerSpell() return false end
+input:SetText('REBOUND:1:70305\\n29722=R')
+toggle.checked=false; click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+toggle.checked=true; click('1. Preview'); assert(not buttons['2. Apply changes'].disabled)
+assert(output:GetText():find('RESERVED',1,true))
+local previous=GetBindingAction('R')
+click('2. Apply changes'); assert(bindings.R=='SPELL Incinerate')
+-- Learning does not require a new import: the saved spell command stays the same.
+function IsPlayerSpell(id) return id==29722 end
+assert(bindings.R=='SPELL Incinerate')
+click('Restore last import'); assert(GetBindingAction('R')==previous)
+function IsPlayerSpell() return false end
+input:SetText('REBOUND:1:70305\\n999999=R'); click('1. Preview')
+assert(buttons['2. Apply changes'].disabled)
+input:SetText('REBOUND:1:70305\\n29722=R'); click('1. Preview')
+toggle.checked=false; toggle.OnClick(toggle); assert(buttons['2. Apply changes'].disabled)
+assert(ReboundSettings.reserveUnlearned==false)
+toggle.checked=true
+function GetSpecialization() return nil end
+click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
+function GetSpecialization() return 1 end
+click('1. Preview'); assert(not buttons['2. Apply changes'].disabled)
+""")
+print('Reserved spell checks passed: opt-in, active-spec catalog, saved command, restore and toggle invalidation.')

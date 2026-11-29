@@ -52,10 +52,25 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         });
         await tester.pumpAndSettle();
+        // File operations must finish in real async time, including on busy CI.
+        for (var i = 0; i < 50; i++) {
+          final finished = label == 'Load profile'
+              ? find.textContaining('Profile loaded:').evaluate().isNotEmpty ||
+                    find
+                        .textContaining('The current layout was preserved.')
+                        .evaluate()
+                        .isNotEmpty
+              : find.textContaining('Profile saved:').evaluate().isNotEmpty;
+          if (finished) break;
+          await tester.runAsync(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          });
+          await tester.pumpAndSettle();
+        }
       }
 
       await press('Load profile');
-      expect(find.text('Profile file: ${source.path}'), findsOneWidget);
+      expect(find.byTooltip(source.path), findsOneWidget);
       await press('Save as');
       expect(destination.existsSync(), isTrue);
       final saved = Profile.fromJson(destination.readAsStringSync());
@@ -65,14 +80,14 @@ void main() {
       expect(saved.keyboardAppearance, 'simple');
       expect(saved.mouseoverCombatRez, isTrue);
       expect(saved.export(), contains('MACRO:61999='));
-      expect(find.text('Profile file: ${destination.path}'), findsOneWidget);
+      expect(find.byTooltip(destination.path), findsOneWidget);
       source.writeAsStringSync('{broken');
       await press('Load profile');
       expect(
         find.textContaining('The current layout was preserved.'),
         findsOneWidget,
       );
-      expect(find.text('Profile file: ${destination.path}'), findsOneWidget);
+      expect(find.byTooltip(destination.path), findsOneWidget);
       await press('Save profile');
       expect(
         Profile.fromJson(destination.readAsStringSync()).bindings,

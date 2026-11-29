@@ -23,3 +23,11 @@ Talent positions and names: TauriShoot `?talent-frag&c=9` (Warlock) and
 `?talent-frag&c=6` (Death Knight), retrieved 2026-11-27. Individual talent descriptions
 and granted-spell icons are from the spell pages listed in the JSON sources.
 `tools/build_talents.py` imports the four selected trees and explicit grant mappings.
+
+All 12 class snapshots are now checked in. The ten additional classes were
+retrieved 2026-11-28 using the same `?talent-frag&c=CLASS_ID` endpoint.
+`data/legion_sources.json` records URLs, dates, SHA-256 hashes and spec IDs.
+`data/legion_spell_metadata.json` records individual spell page descriptions and
+icon provenance. `tools/legion_rules.py` separates castable actions from triggered
+effects; `tools/build_legion_data.py` builds the 32 additional talent trees and
+catalogs. Source coverage does not certify behavior on a particular game server.

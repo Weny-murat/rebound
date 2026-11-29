@@ -13,9 +13,7 @@ class TalentPanel extends StatelessWidget {
   final VoidCallback onChanged;
   @override
   Widget build(BuildContext context) {
-    final levels = profile.spec.startsWith('Death Knight')
-        ? [56, 57, 58, 60, 75, 90, 100]
-        : [15, 30, 45, 60, 75, 90, 100];
+    final levels = profile.talentLevels;
     return Card(
       child: ExpansionTile(
         title: Text('Talents · ${profile.selectedTalents.length}/7'),
@@ -51,7 +49,7 @@ class TalentPanel extends StatelessWidget {
                           child: Tooltip(
                             message: talent.grants.isEmpty
                                 ? 'Passive effect; no separate binding.'
-                                : 'Grants: ${talent.grants.map((a) => a.name).join(', ')}${talent.replaces.isNotEmpty ? '\nReplaces Empower Rune Weapon.' : ''}',
+                                : 'Grants: ${talent.grants.map((a) => a.name).join(', ')}${talent.replaces.isNotEmpty ? '\nReplaces: ${talent.replaces.map((id) => profile.abilities.where((a) => a.id == id).firstOrNull?.name ?? 'spell $id').join(', ')}' : ''}',
                             child: OutlinedButton(
                               key: ValueKey('talent-${talent.id}'),
                               style: OutlinedButton.styleFrom(

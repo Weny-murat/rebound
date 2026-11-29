@@ -1,0 +1,173 @@
+"""Native ElvUI placement, rollback and restore tests under Lua 5.1."""
+import pathlib, sys
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(ROOT/'build/test_deps'))
+from lupa.lua51 import LuaRuntime
+lua=LuaRuntime()
+lua.execute('''
+SlashCmdList={}
+function CreateFrame() return {RegisterEvent=function() end,SetScript=function() end} end
+bindings={E='SPELL Known',Q='SPELL Future',['SHIFT-E']='MACRO Burst',W='MOVEFORWARD',F8='TOGGLEBAG1'}
+macros={[131]={name='Burst',body='/petattack\\n/use 13'}}
+slots={[49]={kind='spell',id=99}}
+function GetBindingAction(k) return bindings[k] or '' end
+function GetBindingKey(c) for k,v in pairs(bindings) do if c==v then return k end end end
+function SetBinding(k,c) if failKey==k then failKey=nil; return false end; bindings[k]=c; return true end
+function SaveBindings() end
+function GetCurrentBindingSet() return 2 end
+function GetSpecialization() return 1 end
+function UnitName() return 'Tester' end
+function GetRealmName() return 'Realm' end
+function InCombatLockdown() return combat end
+function GetSpellInfo(v)
+  local names={[10]='Known',[20]='Future',[99]='Old'}
+  for id,name in pairs(names) do if v==id or v==name then return name,nil,'icon',nil,nil,nil,id end end
+end
+function IsPlayerSpell(id) return id~=20 or futureLearned end
+function GetItemInfo() end
+function GetMacroInfo(id) local m=macros[id]; if m then return m.name,'icon',m.body end end
+function GetMacroIndexByName(name) for id,m in pairs(macros) do if m.name==name then return id end end; return 0 end
+function GetNumMacros() if full then return 120,18 end; local a,c=0,0; for id in pairs(macros) do if id>120 then c=c+1 else a=a+1 end end; return a,c end
+function CreateMacro(name,icon,body,character)
+ for id=character and 121 or 1,character and 138 or 120 do if not macros[id] then macros[id]={name=name,body=body}; return id end end
+end
+function EditMacro(id,name,icon,body) macros[id].icon=icon end
+function ClearCursor() cursor=nil end
+function GetCursorInfo() if cursor then return cursor.kind,cursor.id end end
+function PickupSpell(id) if IsPlayerSpell(id) then cursor={kind='spell',id=id} end end
+function PickupItem() end
+function PickupMacro(id) assert(macros[id]); cursor={kind='macro',id=id} end
+function PickupAction(slot) cursor=slots[slot]; slots[slot]=nil end
+function PlaceAction(slot) slots[slot],cursor=cursor,slots[slot] end
+function GetActionInfo(slot) local a=slots[slot]; if a then return a.kind,a.id end end
+function print() end
+local function copy(t) local o={}; for k,v in pairs(t) do o[k]=type(v)=='table' and copy(v) or v end; return o end
+profiles={Original={actionbar={stanceBar={}}}}; current='Original'
+for i=1,6 do profiles.Original.actionbar['bar'..i]={alpha=.7}; _G['ElvUI_Bar'..i]={SetAlpha=function(self,v) self.alpha=v end} end
+local data={profile=profiles.Original}
+function data:GetCurrentProfile() return current end
+function data:GetProfiles() local t={}; for k in pairs(profiles) do t[#t+1]=k end; return t end
+function data:SetProfile(n) current=n; profiles[n]=profiles[n] or {}; self.profile=profiles[n] end
+function data:CopyProfile(n) profiles[current]=copy(profiles[n]); self.profile=profiles[current] end
+ElvUI={{initialized=true,data=data,UpdateAll=function() end}}
+local region={SetAllPoints=function() end,SetColorTexture=function() end,SetPoint=function() end,SetText=function() end,SetTextColor=function() end,SetShown=function(self,v) self.shown=v end}
+ElvUI_Bar2Button6={GetAction=function() return 'action',54 end,
+CreateTexture=function(self) self.shade=setmetatable({},{__index=region}); return self.shade end,
+CreateFontString=function(self) self.label=setmetatable({},{__index=region}); return self.label end}
+
+''')
+for file in ['CustomMacros.lua','LearningGuide.lua']:
+ lua.execute((ROOT/'addon/ReboundBridge'/file).read_text(encoding='utf-8'))
+lua.execute('''
+local originalBody=macros[131].body
+-- Capacity and combat failure must not mutate bindings or slots.
+full=true; assert(not pcall(ReboundGuide.Setup,ReboundGuide)); full=false
+assert(bindings.Q=='SPELL Future' and slots[49].id==99 and current=='Original')
+combat=true; assert(not pcall(ReboundGuide.Setup,ReboundGuide)); combat=false
+-- Failed binding must restore an overwritten slot and all keys.
+failKey='E'; assert(not pcall(ReboundGuide.Setup,ReboundGuide))
+assert(slots[49].id==99 and slots[50]==nil and bindings.Q=='SPELL Future')
+-- Successful placement uses native slots and native commands.
+ReboundGuide:Setup()
+assert(current=='Rebound' and profiles.Original.actionbar.bar2.alpha==.7)
+assert(slots[54].kind=='macro' and slots[55].id==10 and slots[67].id==131)
+assert(macros[slots[54].id].body=='#showtooltip Future\\n/cast Future')
+assert(macros[131].body==originalBody)
+assert(bindings.Q=='MULTIACTIONBAR2BUTTON6' and bindings.E=='MULTIACTIONBAR2BUTTON7')
+assert(bindings['SHIFT-E']=='MULTIACTIONBAR1BUTTON7' and bindings.W=='MOVEFORWARD')
+assert(bindings.F8=='REBOUND_TOGGLE_GUIDE')
+assert(not profiles.Rebound.actionbar.bar6.enabled and profiles.Rebound.actionbar.bar6.buttons==12)
+assert(not profiles.Rebound.actionbar.bar5.enabled and profiles.Rebound.actionbar.stanceBar.enabled)
+assert(not ReboundGuideState.nativeBars[6])
+assert(ReboundGuide:IsUnlearned(54) and not ReboundGuide:IsUnlearned(55) and not ReboundGuide:IsUnlearned(67))
+assert(ElvUI_Bar2Button6.shade.shown and ElvUI_Bar2Button6.label.shown)
+futureLearned=true; ReboundGuide:RefreshAvailability()
+assert(not ReboundGuide:IsUnlearned(54) and not ElvUI_Bar2Button6.shade.shown and not ElvUI_Bar2Button6.label.shown)
+futureLearned=false; ReboundGuide:RefreshAvailability(); assert(ElvUI_Bar2Button6.label.shown)
+slots[13]={kind='spell',id=99}
+profiles.Rebound.movers.ElvAB_6='user position'
+assert(profiles.Rebound.actionbar.bar2.buttons==12 and not profiles.Rebound.actionbar.bar2.mouseover)
+ReboundGuide:Toggle(); assert(ElvUI_Bar2.alpha==0)
+combat=true; ReboundGuide:Toggle(); assert(ElvUI_Bar2.alpha==1); combat=false
+-- Manual actions in unassigned positions survive imports; collisions stop safely.
+slots[63]={kind='spell',id=99}
+ReboundGuide:Setup(); assert(slots[63].id==99)
+bindings['SHIFT-3']='SPELL Known'
+assert(not pcall(ReboundGuide.Setup,ReboundGuide)); assert(slots[63].id==99)
+bindings['SHIFT-3']=nil
+-- Adding/removing primary assignments cannot move existing keys or leave ghosts.
+bindings['1']='SPELL Old'; ReboundGuide:Setup()
+assert(slots[49].id==99 and slots[54].kind=='macro' and bindings.E=='MULTIACTIONBAR2BUTTON7')
+bindings['1']=nil; ReboundGuide:Setup()
+assert(slots[49]==nil and slots[54].kind=='macro')
+-- Extra-key positions persist as other extras are added or removed.
+bindings.Z='SPELL Old'; ReboundGuide:Setup(); local z=bindings.Z
+bindings['ALT-Z']='SPELL Known'; ReboundGuide:Setup(); assert(bindings.Z==z)
+bindings.Z=nil; ReboundGuide:Setup(); assert(slots[1]==nil and slots[2].id==10)
+bindings.Z='SPELL Old'; ReboundGuide:Setup(); assert(bindings.Z==z and slots[1].id==99)
+bindings.Z=nil; bindings['ALT-Z']=nil; ReboundGuide:Setup()
+assert(slots[1]==nil and slots[2]==nil and slots[13].id==99)
+-- Capacity failure leaves the current layout intact.
+local overflow={}
+for i=1,13 do overflow[i]={key='EXTRA'..i,kind='spell',id=10} end
+assert(not pcall(ReboundGuide.Plan,ReboundGuide,overflow))
+assert(bindings.E=='MULTIACTIONBAR2BUTTON7' and slots[55].id==10 and slots[13].id==99)
+-- Repeat setup must retain the original snapshot and not create more macros.
+local a,c=GetNumMacros(); ReboundGuide:Setup(); local a2,c2=GetNumMacros(); assert(a==a2 and c==c2)
+assert(slots[13].id==99 and profiles.Rebound.movers.ElvAB_6=='user position')
+ReboundGuide:Restore()
+assert(current=='Original' and bindings.F8=='TOGGLEBAG1')
+assert(slots[49].id==99 and slots[50]==nil and slots[61]==nil)
+assert(bindings.Q=='SPELL Future' and bindings['SHIFT-E']=='MACRO Burst')
+''')
+print('PASS: native placement, macro fallback, capacity preflight, rollback, repeat setup, F8 and restore')
+
+lua.execute(r"""
+local oldInfo=GetSpellInfo
+local names={[17]='Shield',[585]='Smite',[589]='Pain',[9484]='Shackle',[61999]='Raise Ally',[20707]='Soulstone',[47540]='Penance',[32375]='Mass Dispel',[29722]='Incinerate',[116858]='Chaos Bolt',[15407]='Mind Flay',[5740]='Rain of Fire'}
+function GetSpellInfo(v)
+  for id,name in pairs(names) do if v==id or v==name then return name,nil,'icon',nil,nil,nil,id end end
+  return oldInfo(v)
+end
+function IsPlayerSpell() return true end
+assert(ReboundGuide:SpellMacroBody(17)=='#showtooltip Shield\n/cast [@mouseover,help,nodead][help,nodead][@player] Shield')
+assert(ReboundGuide:SpellMacroBody(589)=='#showtooltip Pain\n/cast [@mouseover,harm,nodead][harm,nodead] Pain')
+assert(ReboundGuide:SpellMacroBody(61999)=='#showtooltip Raise Ally\n/cast [@mouseover,help,dead][help,dead] Raise Ally')
+assert(ReboundGuide:SpellMacroBody(20707)=='#showtooltip Soulstone\n/cast [@mouseover,help][help][@player] Soulstone')
+assert(ReboundGuide:SpellMacroBody(47540)=='#showtooltip Penance\n/cast [@mouseover,help,nodead][@mouseover,harm,nodead][help,nodead][harm,nodead][@player] Penance')
+assert(ReboundGuide:SpellMacroBody(585)=='#showtooltip Smite\n/cast [@mouseover,harm,nodead][harm,nodead] Smite')
+assert(ReboundGuide:SpellMacroBody(32375)=='#showtooltip Mass Dispel\n/cast Mass Dispel')
+for _,id in ipairs({29722,116858,15407}) do
+ assert(ReboundGuide:SpellMacroBody(id):find('[@mouseover,harm,nodead][harm,nodead]',1,true))
+end
+assert(ReboundGuide:SpellMacroBody(5740)=='#showtooltip Rain of Fire\n/cast Rain of Fire')
+-- Legacy generated unlearned macro migrates; user macro body stays untouched.
+local legacy=CreateMacro('RB_S9484','icon','#showtooltip Shackle\n/cast Shackle',false)
+bindings={Q='SPELL Shield',E='SPELL Smite',R='SPELL Pain',S='SPELL Penance',F='MACRO Burst',['ALT-Q']='MACRO RB_S9484',['SHIFT-Q']='SPELL Raise Ally'}
+local userBody=macros[131].body
+ReboundGuide:Setup()
+assert(slots[54].kind=='macro' and macros[slots[54].id].name=='RB_M17')
+assert(slots[55].kind=='macro' and macros[slots[55].id].name=='RB_M585')
+assert(macros[slots[56].id].name=='RB_M589')
+assert(macros[slots[42].id].name=='RB_M9484')
+assert(macros[legacy].body=='#showtooltip Shackle\n/cast Shackle')
+assert(macros[131].body==userBody and slots[58].id==131)
+local a,c=GetNumMacros(); ReboundGuide:Setup(); local a2,c2=GetNumMacros(); assert(a==a2 and c==c2)
+""")
+print('PASS: friendly, hostile, hybrid, resurrection targeting; direct/ground spells; legacy migration and custom macro preservation')
+
+lua.execute(r"""
+-- Spec changes replace WoW action slots while saved ownership can still refer to
+-- the old spec. Converting the exact action already bound to Q is authorized.
+slots[54]={kind='spell',id=585}
+bindings.Q='MULTIACTIONBAR2BUTTON6'
+ReboundGuideState.managedSlots[54]={kind='macro',id=999,name='PreviousSpec',body='/cast Old'}
+ReboundGuide:Setup()
+assert(slots[54].kind=='macro' and macros[slots[54].id].name=='RB_M585')
+-- A direct import may not replace an unrelated manually placed action.
+slots[54]={kind='spell',id=99}
+bindings.Q='SPELL Shield'
+assert(not pcall(ReboundGuide.Setup,ReboundGuide))
+assert(slots[54].kind=='spell' and slots[54].id==99)
+""")
+print('PASS: stale spec ownership permits bound-action conversion; unrelated manual actions remain protected')

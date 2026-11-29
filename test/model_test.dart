@@ -176,8 +176,8 @@ void main() {
       expect(Profile.fromJson(p.toJson()).toJson(), p.toJson());
     },
   );
-  test('All four talent trees contain seven exclusive three-option rows', () {
-    expect(talentTrees.length, 4);
+  test('All 36 talent trees contain seven exclusive three-option rows', () {
+    expect(talentTrees.length, 36);
     for (final tree in talentTrees.values) {
       expect(tree.length, 7);
       for (final row in tree) {

@@ -1,0 +1,146 @@
+[
+  {
+    "classId": 1,
+    "className": "Warrior",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=1",
+    "retrieved": "2026-11-28",
+    "sha256": "98c95525e9940ac9bcd8eb894d2b38e7f33224d37f73b90180eb27749560b5d2",
+    "specs": [
+      71,
+      72,
+      73
+    ]
+  },
+  {
+    "classId": 2,
+    "className": "Paladin",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=2",
+    "retrieved": "2026-11-28",
+    "sha256": "143828868808d2406cd918c096414c333bcb274ea4d772aaf07980d35cfad6db",
+    "specs": [
+      65,
+      66,
+      70
+    ]
+  },
+  {
+    "classId": 3,
+    "className": "Hunter",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=3",
+    "retrieved": "2026-11-28",
+    "sha256": "b837532888a70bee72db042ce480de26a021e0787a830b38ef829047ee922225",
+    "specs": [
+      253,
+      254,
+      255
+    ]
+  },
+  {
+    "classId": 4,
+    "className": "Rogue",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=4",
+    "retrieved": "2026-11-28",
+    "sha256": "e7284fece64c337b6ef4c7474a6c0f89072fee00ad5bc7ef6ee1ae9ee3734fd8",
+    "specs": [
+      259,
+      260,
+      261
+    ]
+  },
+  {
+    "classId": 5,
+    "className": "Priest",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=5",
+    "retrieved": "2026-11-28",
+    "sha256": "dc2473094e1022b663e9371a916b3f76c9467d87cdbe8e52a2a59ab61575f117",
+    "specs": [
+      256,
+      257,
+      258
+    ]
+  },
+  {
+    "classId": 6,
+    "className": "Death Knight",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=6",
+    "retrieved": "2026-11-27",
+    "sha256": "8ec8c28f461276cbd3b9932368db0f03a2894a42a69fc0151fbc40ea31854730",
+    "specs": [
+      250,
+      251,
+      252
+    ]
+  },
+  {
+    "classId": 7,
+    "className": "Shaman",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=7",
+    "retrieved": "2026-11-28",
+    "sha256": "16c6565067050a13fb1dc3b375840ce238b0299d4c2eec6dfde54f04c92185f8",
+    "specs": [
+      262,
+      263,
+      264
+    ]
+  },
+  {
+    "classId": 8,
+    "className": "Mage",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=8",
+    "retrieved": "2026-11-28",
+    "sha256": "c78af96e87092a6844d1af77fc896fbcf718a4e1913b7309b463cff5ca104ba1",
+    "specs": [
+      62,
+      63,
+      64
+    ]
+  },
+  {
+    "classId": 9,
+    "className": "Warlock",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=9",
+    "retrieved": "2026-11-27",
+    "sha256": "a03263c11f541516d73836c90b75285409729bafedeb8a652687a70758549975",
+    "specs": [
+      265,
+      266,
+      267
+    ]
+  },
+  {
+    "classId": 10,
+    "className": "Monk",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=10",
+    "retrieved": "2026-11-28",
+    "sha256": "42d5be07ab50a39aac2fff930fe0b10112c7ce5b578cf2d5a36ee365e8c6a06e",
+    "specs": [
+      268,
+      269,
+      270
+    ]
+  },
+  {
+    "classId": 11,
+    "className": "Druid",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=11",
+    "retrieved": "2026-11-28",
+    "sha256": "b8ef5796fc244eaeb540f7a724107696c341e3ff7e07135c1dab7e3941126dd6",
+    "specs": [
+      102,
+      103,
+      104,
+      105
+    ]
+  },
+  {
+    "classId": 12,
+    "className": "Demon Hunter",
+    "source": "https://legion-shoot.tauri.hu/?talent-frag&c=12",
+    "retrieved": "2026-11-28",
+    "sha256": "5e640805ba3d45c3ed37985ef61d7dea41b4595750df755c96754575d8c82924",
+    "specs": [
+      577,
+      581
+    ]
+  }
+]

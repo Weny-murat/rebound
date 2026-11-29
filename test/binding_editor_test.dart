@@ -46,6 +46,8 @@ void main() {
       for (final text in ['NORMAL', 'CTRL', 'ALT', 'SHIFT']) {
         expect(find.text(text), findsOneWidget);
       }
+      await tester.tap(find.text('Movement actions'));
+      await tester.pumpAndSettle();
       expect(find.text('Strafe Left'), findsOneWidget);
       expect(find.text('Strafe Right'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Life Tap');
@@ -115,6 +117,8 @@ void main() {
     'Lock and suggest preserves movement and disables key menu mutations',
     (tester) async {
       final p = await setup(tester);
+      await tester.tap(find.text('Movement actions'));
+      await tester.pumpAndSettle();
       final before = Map.of(p.movement);
       await tester.tap(find.byKey(const ValueKey('lock-and-suggest')));
       await tester.pumpAndSettle();
