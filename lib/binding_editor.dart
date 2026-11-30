@@ -6,6 +6,7 @@ import 'binding_input.dart';
 import 'keyboard_board.dart';
 import 'model.dart';
 import 'layout_preferences.dart';
+import 'elvui_bar_editor.dart';
 
 class BindingEditor extends StatefulWidget {
   const BindingEditor({
@@ -87,6 +88,13 @@ class _BindingEditorState extends State<BindingEditor> {
 
   void assign(int id, String key) {
     if (!p.available.any((a) => a.id == id)) return;
+    if (p.available.any((a) => a.id == id && a.isFlyout)) {
+      setState(
+        () => feedback =
+            'Place Portal / Teleport on Bar 6 to open the native travel menu.',
+      );
+      return;
+    }
     if (p.isKeyExcluded(key)) {
       setState(
         () => feedback =
@@ -99,6 +107,11 @@ class _BindingEditorState extends State<BindingEditor> {
         () => feedback =
             '$key is a locked movement key. Unlock movement to assign it.',
       );
+      return;
+    }
+    if ((p.lockedBindings.contains(id) && p.bindings[id] != key) ||
+        (p.isSpellKeyLocked(key) && p.bindings[id] != key)) {
+      setState(() => feedback = 'Unlock the affected spell binding first.');
       return;
     }
     final movements = p.movement.entries
@@ -204,11 +217,13 @@ class _BindingEditorState extends State<BindingEditor> {
                           enabled:
                               !p.movementLocked &&
                               !p.isKeyExcluded(binding) &&
+                              !p.isSpellKeyLocked(binding) &&
                               !binding.contains('-') &&
                               safeKeys.contains(binding),
                           onTap:
                               !p.movementLocked &&
                                   !p.isKeyExcluded(binding) &&
+                                  !p.isSpellKeyLocked(binding) &&
                                   !binding.contains('-') &&
                                   safeKeys.contains(binding)
                               ? () {
@@ -222,7 +237,8 @@ class _BindingEditorState extends State<BindingEditor> {
                               : null,
                         ),
                       for (final ability in p.available.where(
-                        (a) => a.name.toLowerCase().contains(query),
+                        (a) =>
+                            '${a.name} ${a.id}'.toLowerCase().contains(query),
                       ))
                         ListTile(
                           key: ValueKey('pick-${ability.id}'),
@@ -250,8 +266,39 @@ class _BindingEditorState extends State<BindingEditor> {
             ),
           ),
           actions: [
+            if (p.bindings.containsValue(binding))
+              TextButton.icon(
+                icon: Icon(
+                  p.isSpellKeyLocked(binding) ? Icons.lock_open : Icons.lock,
+                ),
+                label: Text(
+                  p.isSpellKeyLocked(binding)
+                      ? 'Unlock binding'
+                      : 'Lock binding',
+                ),
+                onPressed: () {
+                  final owners = p.bindings.entries
+                      .where((e) => e.value == binding)
+                      .map((e) => e.key)
+                      .toList();
+                  final unlock = p.isSpellKeyLocked(binding);
+                  setState(() {
+                    for (final id in owners) {
+                      if (unlock) {
+                        p.lockedBindings.remove(id);
+                      } else {
+                        p.toggleBindingLock(id);
+                      }
+                    }
+                  });
+                  widget.onChanged();
+                  refresh(() {});
+                },
+              ),
+
             TextButton(
-              onPressed: p.isMovementKeyLocked(binding)
+              onPressed:
+                  p.isMovementKeyLocked(binding) || p.isSpellKeyLocked(binding)
                   ? null
                   : () {
                       setState(() {
@@ -301,12 +348,14 @@ class _BindingEditorState extends State<BindingEditor> {
     selectedTileColor: const Color(0xff283c40),
     leading: Checkbox(
       value: p.enabled.contains(a.id),
-      onChanged: (value) {
-        setState(() {
-          p.setSpellIncluded(a.id, value == true);
-        });
-        widget.onChanged();
-      },
+      onChanged: (a.isFlyout || p.lockedBindings.contains(a.id))
+          ? null
+          : (value) {
+              setState(() {
+                p.setSpellIncluded(a.id, value == true);
+              });
+              widget.onChanged();
+            },
     ),
     title: Row(
       children: [
@@ -320,9 +369,31 @@ class _BindingEditorState extends State<BindingEditor> {
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
     ),
-    trailing: Text(
-      p.bindings[a.id] ?? '—',
-      style: const TextStyle(color: Color(0xff77e0c4)),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          p.utilitySlots.containsValue(a.id)
+              ? 'Click only'
+              : p.bindings[a.id] ?? '—',
+          style: const TextStyle(color: Color(0xff77e0c4)),
+        ),
+        if (p.bindings[a.id] != null)
+          IconButton(
+            key: ValueKey('lock-${a.id}'),
+            tooltip: p.lockedBindings.contains(a.id)
+                ? 'Unlock binding'
+                : 'Lock binding',
+            icon: Icon(
+              p.lockedBindings.contains(a.id) ? Icons.lock : Icons.lock_open,
+              size: 18,
+            ),
+            onPressed: () {
+              setState(() => p.toggleBindingLock(a.id));
+              widget.onChanged();
+            },
+          ),
+      ],
     ),
     onTap: () => setState(() => selected = a.id),
   );
@@ -532,7 +603,7 @@ class _BindingEditorState extends State<BindingEditor> {
                 ),
                 if (p.spec.startsWith('Warlock'))
                   const Text(
-                    'Find Doomguard and Infernal under All or Optional; search by spell name.',
+                    'Search Use Healthstone to use a stone from your bags; Create Healthstone only creates it. Mounts, potions and equipment: Macros → Items & utility. Summons: All or Optional.',
                     style: TextStyle(fontSize: 12, color: Colors.white60),
                   ),
                 SizedBox(
@@ -542,7 +613,9 @@ class _BindingEditorState extends State<BindingEditor> {
                       ...p.available
                           .where(
                             (a) =>
-                                a.name.toLowerCase().contains(spellQuery) &&
+                                '${a.name} ${a.id}'.toLowerCase().contains(
+                                  spellQuery,
+                                ) &&
                                 (spellFilter == 'all' ||
                                     (spellFilter == 'auto'
                                         ? p.recommendation(a.id).automatic
@@ -621,7 +694,17 @@ class _BindingEditorState extends State<BindingEditor> {
                   },
                 ),
                 const Text(
-                  'Drag spells onto keys or click a key to assign. Generate rebuilds the layout using your priorities.',
+                  'Drag spells onto keys or click a key to assign. Lock assignments in the spell list; Generate preserves locks and click-only slots.',
+                ),
+                const SizedBox(height: 12),
+                ElvuiBarEditor(
+                  profile: p,
+                  onChanged: () {
+                    setState(() {});
+                    widget.onChanged();
+                  },
+                  onAssign: assign,
+                  onPick: pickSpell,
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(

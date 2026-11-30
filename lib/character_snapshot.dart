@@ -171,7 +171,6 @@ class CharacterSnapshot {
       }
       p.selectedTalents[entry.key] = entry.value;
     }
-    p.artifactAbilityEnabled = known.contains(artifactAbilities[p.spec]);
     p.suggest(preserveBindings: true);
     return p;
   }

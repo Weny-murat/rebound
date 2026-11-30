@@ -1,5 +1,7 @@
 # Combat action review — implementation checkpoint 2
 
+> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for Bridge 0.15.2.
+
 Reviewed 2026-11-27 against the supplied Tauri Legion data. Recommendations are
 heuristics; numerical tooltip placeholders are not used as simulation inputs.
 
@@ -52,6 +54,6 @@ Sacrifice commands cannot be proved from incomplete source labels. Their current
 catalog behavior is preserved instead of guessing an incompatible replacement.
 
 All real-client acceptance steps are in [client verification](client-verification.md).
-**/rebound → Client report** provides read-only evidence. Full catalog certification for every
+**/rb → Client report** provides read-only evidence. Full catalog certification for every
 spec remains open until that evidence is collected; no mock test is labeled a
 real-client pass.

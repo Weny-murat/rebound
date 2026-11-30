@@ -14,6 +14,9 @@ function GetBindingAction(k) return bindings[k] or '' end
 function GetBindingKey(c) for k,v in pairs(bindings) do if c==v then return k end end end
 function SetBinding(k,c) if failKey==k then failKey=nil; return false end; bindings[k]=c; return true end
 function SaveBindings() end
+function RegisterStateDriver(frame,attribute,condition)
+ assert(not InCombatLockdown()); frame.visibility=condition; frame.shown=condition~='hide'
+end
 function GetCurrentBindingSet() return 2 end
 function GetSpecialization() return 1 end
 function UnitName() return 'Tester' end
@@ -44,7 +47,7 @@ function print() end
 local function copy(t) local o={}; for k,v in pairs(t) do o[k]=type(v)=='table' and copy(v) or v end; return o end
 profiles={Original={actionbar={stanceBar={}}}}; current='Original'
 for i=1,6 do profiles.Original.actionbar['bar'..i]={alpha=.7}; _G['ElvUI_Bar'..i]={SetAlpha=function(self,v) self.alpha=v end} end
-local data={profile=profiles.Original}
+local data={profile=profiles.Original,profiles=profiles}
 function data:GetCurrentProfile() return current end
 function data:GetProfiles() local t={}; for k in pairs(profiles) do t[#t+1]=k end; return t end
 function data:SetProfile(n) current=n; profiles[n]=profiles[n] or {}; self.profile=profiles[n] end
@@ -78,7 +81,7 @@ assert(bindings['SHIFT-E']=='MULTIACTIONBAR1BUTTON7' and bindings.W=='MOVEFORWAR
 assert(bindings.F8=='REBOUND_TOGGLE_GUIDE')
 assert(not profiles.Rebound.actionbar.bar6.enabled and profiles.Rebound.actionbar.bar6.buttons==12)
 assert(not profiles.Rebound.actionbar.bar5.enabled and profiles.Rebound.actionbar.stanceBar.enabled)
-assert(not ReboundGuideState.nativeBars[6])
+assert(not ReboundGuide:GetState().nativeBars[6])
 assert(ReboundGuide:IsUnlearned(54) and not ReboundGuide:IsUnlearned(55) and not ReboundGuide:IsUnlearned(67))
 assert(ElvUI_Bar2Button6.shade.shown and ElvUI_Bar2Button6.label.shown)
 futureLearned=true; ReboundGuide:RefreshAvailability()
@@ -86,12 +89,17 @@ assert(not ReboundGuide:IsUnlearned(54) and not ElvUI_Bar2Button6.shade.shown an
 futureLearned=false; ReboundGuide:RefreshAvailability(); assert(ElvUI_Bar2Button6.label.shown)
 slots[13]={kind='spell',id=99}
 profiles.Rebound.movers.ElvAB_6='user position'
-assert(profiles.Rebound.actionbar.bar2.buttons==12 and not profiles.Rebound.actionbar.bar2.mouseover)
-ReboundGuide:Toggle(); assert(ElvUI_Bar2.alpha==0)
-combat=true; ReboundGuide:Toggle(); assert(ElvUI_Bar2.alpha==1); combat=false
--- Manual actions in unassigned positions survive imports; collisions stop safely.
+assert(profiles.Rebound.actionbar.bar2.buttons==7 and not profiles.Rebound.actionbar.bar2.mouseover)
+assert(not profiles.Rebound.actionbar.bar4.enabled and not profiles.Rebound.actionbar.bar1.enabled)
+assert(profiles.Rebound.actionbar.bar2.buttonsize==40 and not profiles.Rebound.actionbar.bar2.showGrid)
+ReboundGuide:Toggle(); assert(not ElvUI_Bar2.shown and ElvUI_Bar2.alpha==1)
+combat=true; ReboundGuide:Toggle(); assert(not ElvUI_Bar2.shown); combat=false
+ReboundGuide:Refresh(); assert(ElvUI_Bar2.shown)
+-- Obsolete unbound slots are backed up; occupied destinations still stop safely.
 slots[63]={kind='spell',id=99}
-ReboundGuide:Setup(); assert(slots[63].id==99)
+ReboundGuide:Setup(); assert(slots[63]==nil)
+assert(ReboundGuide:GetState().nativeBackup.slots[63].id==99)
+slots[63]={kind='spell',id=99}
 bindings['SHIFT-3']='SPELL Known'
 assert(not pcall(ReboundGuide.Setup,ReboundGuide)); assert(slots[63].id==99)
 bindings['SHIFT-3']=nil
@@ -161,7 +169,7 @@ lua.execute(r"""
 -- the old spec. Converting the exact action already bound to Q is authorized.
 slots[54]={kind='spell',id=585}
 bindings.Q='MULTIACTIONBAR2BUTTON6'
-ReboundGuideState.managedSlots[54]={kind='macro',id=999,name='PreviousSpec',body='/cast Old'}
+ReboundGuide:GetState().managedSlots[54]={kind='macro',id=999,name='PreviousSpec',body='/cast Old'}
 ReboundGuide:Setup()
 assert(slots[54].kind=='macro' and macros[slots[54].id].name=='RB_M585')
 -- A direct import may not replace an unrelated manually placed action.
@@ -171,3 +179,61 @@ assert(not pcall(ReboundGuide.Setup,ReboundGuide))
 assert(slots[54].kind=='spell' and slots[54].id==99)
 """)
 print('PASS: stale spec ownership permits bound-action conversion; unrelated manual actions remain protected')
+
+lua.execute("""
+local oldBindings,oldSlots,oldState=bindings,slots,ReboundGuideState
+ReboundGuideState={}; slots={}
+for _,value in ipairs({'Healthstone','5512','item:5512'}) do
+ bindings={['SHIFT-S']='ITEM '..value}
+ local rows=ReboundGuide:Collect()
+ assert(#rows==1 and rows[1].id==5512 and rows[1].kind=='item')
+ local plan=ReboundGuide:Plan(rows)
+ assert(plan.rows[1].kind=='macro' and plan.rows[1].body=='#showtooltip item:5512\\n/use item:5512')
+end
+bindings,slots,ReboundGuideState=oldBindings,oldSlots,oldState
+""")
+print('PASS: uncached Healthstone name and numeric bindings resolve to an item-ID fallback macro')
+
+lua.execute(r"""
+local oldBindings,oldSlots,oldState=bindings,slots,ReboundGuideState
+local oldPlace=PlaceAction
+ReboundGuideState={}; bindings={S='SPELL Shield'}; slots={[60]={kind='summonmount',id=83}}
+local display={999,83}
+C_MountJournal={GetNumDisplayedMounts=function() return #display end,
+ Pickup=function(index) cursor={kind='mount',id=index==0 and 268435455 or display[index]} end}
+function PlaceAction(slot)
+ if cursor and cursor.kind=='mount' then cursor.kind='summonmount' end
+ oldPlace(slot)
+end
+local plan=ReboundGuide:Plan()
+assert(plan.backup.slots[60].kind=='summonmount' and plan.backup.slots[60].id==83)
+assert(slots[60].id==83 and not cursor)
+ReboundGuide:Setup()
+assert(slots[60].kind~='summonmount')
+display={83,999} -- Journal order can change before restoring.
+ReboundGuide:Restore()
+assert(slots[60].kind=='summonmount' and slots[60].id==83)
+ReboundGuideState={}; display={999}
+local ok,err=pcall(ReboundGuide.Plan,ReboundGuide)
+assert(not ok and tostring(err):find('Clear mount journal search/filters',1,true))
+assert(slots[60].id==83 and bindings.S=='SPELL Shield' and not cursor)
+PlaceAction=oldPlace; C_MountJournal=nil
+bindings,slots,ReboundGuideState=oldBindings,oldSlots,oldState
+""")
+print('PASS: mount backup/restore survives journal reordering; filtered mounts fail before mutation')
+
+lua.execute(r"""
+local oldBindings,oldSlots,oldState=bindings,slots,ReboundGuideState
+local oldPickup,oldInfo=PickupSpell,GetSpellInfo
+function GetSpellInfo(id) if id==48018 then return 'Demonic Circle' end; return oldInfo(id) end
+function PickupSpell(id) if id~=48018 then oldPickup(id) end end
+ReboundGuideState={}; bindings={S='SPELL Shield'}; slots={[60]={kind='spell',id=48018}}
+ReboundGuide:Setup()
+ReboundGuide:Restore()
+assert(slots[60].kind=='macro')
+assert(macros[slots[60].id].body=='#showtooltip Demonic Circle\n/cast Demonic Circle')
+assert(bindings.S=='SPELL Shield')
+PickupSpell,GetSpellInfo=oldPickup,oldInfo
+bindings,slots,ReboundGuideState=oldBindings,oldSlots,oldState
+""")
+print('PASS: old unlearned talent slot restores through a cast macro without changing the original backup')

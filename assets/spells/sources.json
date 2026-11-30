@@ -7985,5 +7985,334 @@
     "source": "https://legion-shoot.tauri.hu/?spell=5308",
     "image": "https://legion-static.tauri.hu/images/icons/large/inv_sword_48.png",
     "sha256": "bf7edbb9558582f5201684447ef49d286b66c7954bad313fdc32ae891d182826"
+  },
+  {
+    "spellId": 3561,
+    "icon": "spell_arcane_teleportstormwind",
+    "source": "https://legion-shoot.tauri.hu/?spell=3561",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportstormwind.png",
+    "sha256": "d0beff6c6b7c23032529d1d04de8b6bbafe9bdd6bd9f5efcdae7036b10428a59"
+  },
+  {
+    "spellId": 3562,
+    "icon": "spell_arcane_teleportironforge",
+    "source": "https://legion-shoot.tauri.hu/?spell=3562",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportironforge.png",
+    "sha256": "2c60741322c7ce3760874ecc9bdb447add89868b1072c49260155e5a6028fdde"
+  },
+  {
+    "spellId": 3563,
+    "icon": "spell_arcane_teleportundercity",
+    "source": "https://legion-shoot.tauri.hu/?spell=3563",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportundercity.png",
+    "sha256": "d0108c5ddf89f90f4f1026cac86d6907533d463c82c58ab2ff5de7185db61ae0"
+  },
+  {
+    "spellId": 3565,
+    "icon": "spell_arcane_teleportdarnassus",
+    "source": "https://legion-shoot.tauri.hu/?spell=3565",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdarnassus.png",
+    "sha256": "a07e5017517726d5f78bf1c949e258a3b6e2bea3ed8d1d5d95b3c4d59fb0e5c9"
+  },
+  {
+    "spellId": 3566,
+    "icon": "spell_arcane_teleportthunderbluff",
+    "source": "https://legion-shoot.tauri.hu/?spell=3566",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportthunderbluff.png",
+    "sha256": "5aff8a63f072ab50db82b74bb75663d1c52a04de2deec477daa5f08766855e70"
+  },
+  {
+    "spellId": 3567,
+    "icon": "spell_arcane_teleportorgrimmar",
+    "source": "https://legion-shoot.tauri.hu/?spell=3567",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportorgrimmar.png",
+    "sha256": "bc27ee2d548979551bacf40e5046988d7668dd6e479a2a459eebf84abc9f9ccb"
+  },
+  {
+    "spellId": 5225,
+    "icon": "ability_tracking",
+    "source": "https://legion-shoot.tauri.hu/?spell=5225",
+    "image": "https://legion-static.tauri.hu/images/icons/large/ability_tracking.png",
+    "sha256": "8611596a782fb47ff77d59ea6dbf347ff30bf266bebe559a96f896d4982ad990"
+  },
+  {
+    "spellId": 10059,
+    "icon": "spell_arcane_portalstormwind",
+    "source": "https://legion-shoot.tauri.hu/?spell=10059",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalstormwind.png",
+    "sha256": "46fab181ad15b38dbab4a8c34767cfef478f585cbefd35f9a284776696290880"
+  },
+  {
+    "spellId": 11416,
+    "icon": "spell_arcane_portalironforge",
+    "source": "https://legion-shoot.tauri.hu/?spell=11416",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalironforge.png",
+    "sha256": "5a2d7977c49ccd94feb06c17b60ea6cf6bd03e578022410c77d3ae127f16a517"
+  },
+  {
+    "spellId": 11417,
+    "icon": "spell_arcane_portalorgrimmar",
+    "source": "https://legion-shoot.tauri.hu/?spell=11417",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalorgrimmar.png",
+    "sha256": "e312eba945de9ea64b144fce933799723d20b57803319a6f9a6576ba9f9409a4"
+  },
+  {
+    "spellId": 11418,
+    "icon": "spell_arcane_portalundercity",
+    "source": "https://legion-shoot.tauri.hu/?spell=11418",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalundercity.png",
+    "sha256": "8bb6cfd4671d1f04b956a304cc41e62b92da3edbbfecc2cb5c2e3b0c11f555c7"
+  },
+  {
+    "spellId": 11419,
+    "icon": "spell_arcane_portaldarnassus",
+    "source": "https://legion-shoot.tauri.hu/?spell=11419",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldarnassus.png",
+    "sha256": "2934f246ac20f7f257d975c4010516746214b6a2ab0e9155930cb8945d1384b3"
+  },
+  {
+    "spellId": 11420,
+    "icon": "spell_arcane_portalthunderbluff",
+    "source": "https://legion-shoot.tauri.hu/?spell=11420",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalthunderbluff.png",
+    "sha256": "f6d00cb92212186a75f3db02bb071ae40c6cd48582454e4739e1bb5e4834af6a"
+  },
+  {
+    "spellId": 32266,
+    "icon": "spell_arcane_portalexodar",
+    "source": "https://legion-shoot.tauri.hu/?spell=32266",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalexodar.png",
+    "sha256": "0e2ccb4d99d31b74211e5685f19dfabb86b82c70f72a4c9c2e64d81d8e1617e1"
+  },
+  {
+    "spellId": 32267,
+    "icon": "spell_arcane_portalsilvermoon",
+    "source": "https://legion-shoot.tauri.hu/?spell=32267",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalsilvermoon.png",
+    "sha256": "df739dd17be66a339774996533a35ff04247e6ab0b7fa9bb1b669621417777a6"
+  },
+  {
+    "spellId": 32271,
+    "icon": "spell_arcane_teleportexodar",
+    "source": "https://legion-shoot.tauri.hu/?spell=32271",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportexodar.png",
+    "sha256": "3130590d9dc6160ad527289abccd6f5b9d0c3b1ddfdc8d95a9b4c5742c342ea8"
+  },
+  {
+    "spellId": 32272,
+    "icon": "spell_arcane_teleportsilvermoon",
+    "source": "https://legion-shoot.tauri.hu/?spell=32272",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportsilvermoon.png",
+    "sha256": "fa20a4acf4a23c2c917ab5802a93589dfffae53ce2cc85ea4d6ec4f5b2b34324"
+  },
+  {
+    "spellId": 33690,
+    "icon": "spell_arcane_teleportshattrath",
+    "source": "https://legion-shoot.tauri.hu/?spell=33690",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportshattrath.png",
+    "sha256": "1b215b9f878b96c89336391d81ef0bbcf1bbce114bc27fbcbf5e39719db6c790"
+  },
+  {
+    "spellId": 33691,
+    "icon": "spell_arcane_portalshattrath",
+    "source": "https://legion-shoot.tauri.hu/?spell=33691",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalshattrath.png",
+    "sha256": "4b4aace0edade024876b13deea70985bcfe8c4ccb3599af1ee8fe2b9f2930ce1"
+  },
+  {
+    "spellId": 49358,
+    "icon": "spell_arcane_teleportstonard",
+    "source": "https://legion-shoot.tauri.hu/?spell=49358",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportstonard.png",
+    "sha256": "6f4c781917e87cefdab1624231110a8013a460e7101339eef773ea9651748a01"
+  },
+  {
+    "spellId": 49359,
+    "icon": "spell_arcane_teleporttheramore",
+    "source": "https://legion-shoot.tauri.hu/?spell=49359",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleporttheramore.png",
+    "sha256": "4495b41ca8a99a7571947773c3966714a74f0025696ea7f66fa821b2212260d0"
+  },
+  {
+    "spellId": 49360,
+    "icon": "spell_arcane_portaltheramore",
+    "source": "https://legion-shoot.tauri.hu/?spell=49360",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaltheramore.png",
+    "sha256": "dbe2a91cc874fd886a37b984e8a1ce55fb7097cce7207b85be51ae8c8d85620d"
+  },
+  {
+    "spellId": 49361,
+    "icon": "spell_arcane_portalstonard",
+    "source": "https://legion-shoot.tauri.hu/?spell=49361",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalstonard.png",
+    "sha256": "4872607041ac91bd0b7372ea1a86767029a7a0319fe9b0a30387eca23e034be7"
+  },
+  {
+    "spellId": 53140,
+    "icon": "spell_arcane_teleportdalaran",
+    "source": "https://legion-shoot.tauri.hu/?spell=53140",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdalaran.png",
+    "sha256": "12d186aae3d694b9c0b4e64f1d818873136da9907056014339ba2193c86b79a4"
+  },
+  {
+    "spellId": 53142,
+    "icon": "spell_arcane_portaldalaran",
+    "source": "https://legion-shoot.tauri.hu/?spell=53142",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldalaran.png",
+    "sha256": "a44e137a96a427f7edc4f6f295c8fd2d16a3aafa34578d4d264f03e8fb8d1aa6"
+  },
+  {
+    "spellId": 88342,
+    "icon": "spell_arcane_teleporttolbarad",
+    "source": "https://legion-shoot.tauri.hu/?spell=88342",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleporttolbarad.png",
+    "sha256": "c556acf259644490687bdf5430ad2ac96580524d93c313399cef81c5615b01a4"
+  },
+  {
+    "spellId": 88345,
+    "icon": "spell_arcane_portaltolbarad",
+    "source": "https://legion-shoot.tauri.hu/?spell=88345",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaltolbarad.png",
+    "sha256": "c0f105ab2021034433a0c01688ac6544fea5cdeea1335df69a1e3a2ae951ffbb"
+  },
+  {
+    "spellId": 120145,
+    "icon": "spell_arcane_teleportdalarancrater",
+    "source": "https://legion-shoot.tauri.hu/?spell=120145",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdalarancrater.png",
+    "sha256": "f5f76a845d22455ac9fc0063bba56b1d8b2e8fdffdf21054feab8b87e4eca81f"
+  },
+  {
+    "spellId": 120146,
+    "icon": "spell_arcane_portaldalarancrater",
+    "source": "https://legion-shoot.tauri.hu/?spell=120146",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldalarancrater.png",
+    "sha256": "7875eafbb6e727f628e0faa273f37cd4aabf4a206fbc1f5fd321177b1f9ce1f7"
+  },
+  {
+    "spellId": 125050,
+    "icon": "inv_misc_bone_01",
+    "source": "https://legion-shoot.tauri.hu/?spell=125050",
+    "image": "https://legion-static.tauri.hu/images/icons/large/inv_misc_bone_01.png",
+    "sha256": "c8654467a5aea6be43fee0cb5e2ec0cf39ddfc418a053229977cd3b9c4834cef"
+  },
+  {
+    "spellId": 132621,
+    "icon": "spell_arcane_valeofblossoms",
+    "source": "https://legion-shoot.tauri.hu/?spell=132621",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_valeofblossoms.png",
+    "sha256": "c82691e2b4842d4ad1fa11cb99dcc5be865a2a9873e83b312ac54f8354060beb"
+  },
+  {
+    "spellId": 132626,
+    "icon": "spell_arcane_portal_valeofblossoms",
+    "source": "https://legion-shoot.tauri.hu/?spell=132626",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portal_valeofblossoms.png",
+    "sha256": "d4ae26c27c7bae4363f04cd84aad308f126b380966d80543cd35ea8b299b2523"
+  },
+  {
+    "spellId": 176242,
+    "icon": "spell_arcane_teleportwarspear",
+    "source": "https://legion-shoot.tauri.hu/?spell=176242",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportwarspear.png",
+    "sha256": "cdaf73598e98ffd9d1a3c600b78ca6ee2aed2de9647c3b60aaf868cb6c9acbbf"
+  },
+  {
+    "spellId": 176244,
+    "icon": "spell_arcane_portalwarspear",
+    "source": "https://legion-shoot.tauri.hu/?spell=176244",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalwarspear.png",
+    "sha256": "c72705c501f31e3888ccfacf8022af55608145d9ac2ed9b8d402cd3cfa63eb4f"
+  },
+  {
+    "spellId": 176246,
+    "icon": "spell_arcane_portalstormshield",
+    "source": "https://legion-shoot.tauri.hu/?spell=176246",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalstormshield.png",
+    "sha256": "1d444ba187152e055bb0d6340c53e3f2ac15a92c6ddb8b4a5a4dcc4a516cd7dc"
+  },
+  {
+    "spellId": 176248,
+    "icon": "spell_arcane_teleportstormshield",
+    "source": "https://legion-shoot.tauri.hu/?spell=176248",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportstormshield.png",
+    "sha256": "87262687cfa40010b19f27053e6faf34605f8fccd85c98c6d2716c9899e0da67"
+  },
+  {
+    "spellId": 209997,
+    "icon": "inv_misc_pelt_bear_03",
+    "source": "https://legion-shoot.tauri.hu/?spell=209997",
+    "image": "https://legion-static.tauri.hu/images/icons/large/inv_misc_pelt_bear_03.png",
+    "sha256": "6ab77abf75e3047b8242f38de2142e4c48f4d3082970833ead5d58b8906bfc6b"
+  },
+  {
+    "spellId": 210000,
+    "icon": "warrior_disruptingshout",
+    "source": "https://legion-shoot.tauri.hu/?spell=210000",
+    "image": "https://legion-static.tauri.hu/images/icons/large/warrior_disruptingshout.png",
+    "sha256": "4fd0a78ed8373fdd9197347d2a9759c5539ecacfc221bb32c7412afc33f34c03"
+  },
+  {
+    "spellId": 210065,
+    "icon": "ability_tracking",
+    "source": "https://legion-shoot.tauri.hu/?spell=210065",
+    "image": "https://legion-static.tauri.hu/images/icons/large/ability_tracking.png",
+    "sha256": "8611596a782fb47ff77d59ea6dbf347ff30bf266bebe559a96f896d4982ad990"
+  },
+  {
+    "spellId": 224869,
+    "icon": "spell_arcane_teleportdalaranbrokenisles",
+    "source": "https://legion-shoot.tauri.hu/?spell=224869",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdalaranbrokenisles.png",
+    "sha256": "3232e62baf5aeeba51e0fe699c0e9345fe02323172bdd49de26fdfd6f93ef3e8"
+  },
+  {
+    "spellId": 224871,
+    "icon": "spell_arcane_portaldalaranbrokenisles",
+    "source": "https://legion-shoot.tauri.hu/?spell=224871",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldalaranbrokenisles.png",
+    "sha256": "bceaf0a315f107a08db9304d2b3194ae979f2976fa1d4691ef47452ebcef364a"
+  },
+  {
+    "spellId": 35715,
+    "icon": "spell_arcane_teleportshattrath",
+    "source": "https://legion-shoot.tauri.hu/?spell=35715",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportshattrath.png",
+    "sha256": "1b215b9f878b96c89336391d81ef0bbcf1bbce114bc27fbcbf5e39719db6c790"
+  },
+  {
+    "spellId": 35717,
+    "icon": "spell_arcane_portalshattrath",
+    "source": "https://legion-shoot.tauri.hu/?spell=35717",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalshattrath.png",
+    "sha256": "4b4aace0edade024876b13deea70985bcfe8c4ccb3599af1ee8fe2b9f2930ce1"
+  },
+  {
+    "spellId": 88344,
+    "icon": "spell_arcane_teleporttolbarad",
+    "source": "https://legion-shoot.tauri.hu/?spell=88344",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleporttolbarad.png",
+    "sha256": "c556acf259644490687bdf5430ad2ac96580524d93c313399cef81c5615b01a4"
+  },
+  {
+    "spellId": 88346,
+    "icon": "spell_arcane_portaltolbarad",
+    "source": "https://legion-shoot.tauri.hu/?spell=88346",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaltolbarad.png",
+    "sha256": "c0f105ab2021034433a0c01688ac6544fea5cdeea1335df69a1e3a2ae951ffbb"
+  },
+  {
+    "spellId": 132620,
+    "icon": "spell_arcane_portal_valeofblossoms",
+    "source": "https://legion-shoot.tauri.hu/?spell=132620",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portal_valeofblossoms.png",
+    "sha256": "d4ae26c27c7bae4363f04cd84aad308f126b380966d80543cd35ea8b299b2523"
+  },
+  {
+    "spellId": 132627,
+    "icon": "spell_arcane_valeofblossoms",
+    "source": "https://legion-shoot.tauri.hu/?spell=132627",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_valeofblossoms.png",
+    "sha256": "c82691e2b4842d4ad1fa11cb99dcc5be865a2a9873e83b312ac54f8354060beb"
   }
 ]

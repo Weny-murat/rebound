@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'model.dart';
+import 'utility_macro.dart';
 
 class MacroPanel extends StatelessWidget {
   const MacroPanel({
@@ -44,6 +45,19 @@ class MacroPanel extends StatelessWidget {
                 icon: const Icon(Icons.add),
                 label: const Text('Add macro'),
               ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final preset = await showDialog<CustomMacro>(
+                    context: context,
+                    builder: (_) => UtilityMacroDialog(id: profile.nextMacroId),
+                  );
+                  if (preset != null && context.mounted) {
+                    await edit(context, preset);
+                  }
+                },
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Items & utility'),
+              ),
               if (onReadWoW != null)
                 OutlinedButton.icon(
                   onPressed: onReadWoW,
@@ -53,8 +67,10 @@ class MacroPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Add macro opens a blank editor. Choose from WoW lists saved game macros with their exact names and text. Macros already in this profile are hidden from that list.',
+          Text(
+            onReadWoW == null
+                ? 'Add a named macro or paste its exact in-game text. The addon verifies or creates it when applying your saved set.'
+                : 'Add macro opens a blank editor. Choose from WoW lists saved game macros with their exact names and text. Macros already in this profile are hidden from that list.',
           ),
           for (final macro in profile.macros)
             ListTile(

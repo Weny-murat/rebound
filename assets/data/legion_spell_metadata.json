@@ -831,6 +831,54 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/ability_poisonsting.png",
     "sha256": "12a93ded9a6b2b8347540d4f57a5760f48075764ebd53dd080bf3d31e33537fe"
   },
+  "3561": {
+    "name": "Teleport: Stormwind",
+    "description": "Teleport: Stormwind 3% of base mana 10 sec cast Teleports you to Stormwind.",
+    "source": "https://legion-shoot.tauri.hu/?spell=3561",
+    "icon": "spell_arcane_teleportstormwind",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportstormwind.png",
+    "sha256": "d0beff6c6b7c23032529d1d04de8b6bbafe9bdd6bd9f5efcdae7036b10428a59"
+  },
+  "3562": {
+    "name": "Teleport: Ironforge",
+    "description": "Teleport: Ironforge 3% of base mana 10 sec cast Teleports you to Ironforge.",
+    "source": "https://legion-shoot.tauri.hu/?spell=3562",
+    "icon": "spell_arcane_teleportironforge",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportironforge.png",
+    "sha256": "2c60741322c7ce3760874ecc9bdb447add89868b1072c49260155e5a6028fdde"
+  },
+  "3563": {
+    "name": "Teleport: Undercity",
+    "description": "Teleport: Undercity 3% of base mana 10 sec cast Teleports you to Undercity.",
+    "source": "https://legion-shoot.tauri.hu/?spell=3563",
+    "icon": "spell_arcane_teleportundercity",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportundercity.png",
+    "sha256": "d0108c5ddf89f90f4f1026cac86d6907533d463c82c58ab2ff5de7185db61ae0"
+  },
+  "3565": {
+    "name": "Teleport: Darnassus",
+    "description": "Teleport: Darnassus 3% of base mana 10 sec cast Teleports you to Darnassus.",
+    "source": "https://legion-shoot.tauri.hu/?spell=3565",
+    "icon": "spell_arcane_teleportdarnassus",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdarnassus.png",
+    "sha256": "a07e5017517726d5f78bf1c949e258a3b6e2bea3ed8d1d5d95b3c4d59fb0e5c9"
+  },
+  "3566": {
+    "name": "Teleport: Thunder Bluff",
+    "description": "Teleport: Thunder Bluff 3% of base mana 10 sec cast Teleports you to Thunder Bluff.",
+    "source": "https://legion-shoot.tauri.hu/?spell=3566",
+    "icon": "spell_arcane_teleportthunderbluff",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportthunderbluff.png",
+    "sha256": "5aff8a63f072ab50db82b74bb75663d1c52a04de2deec477daa5f08766855e70"
+  },
+  "3567": {
+    "name": "Teleport: Orgrimmar",
+    "description": "Teleport: Orgrimmar 3% of base mana 10 sec cast Teleports you to Orgrimmar.",
+    "source": "https://legion-shoot.tauri.hu/?spell=3567",
+    "icon": "spell_arcane_teleportorgrimmar",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportorgrimmar.png",
+    "sha256": "bc27ee2d548979551bacf40e5046988d7668dd6e479a2a459eebf84abc9f9ccb"
+  },
   "3714": {
     "name": "Path of Frost",
     "description": "Path of Frost 1 Runes Instant Activates a freezing aura for 10 min that creates ice beneath your feet, allowing party or raid members within 50 yards to walk on water. Usable while mounted, but being attacked or damaged will cancel the effect.",
@@ -910,6 +958,14 @@
     "icon": "spell_shadow_vampiricaura",
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_shadow_vampiricaura.png",
     "sha256": "02df1263e9410513a9c80ef5f4a7ff5a5ce0721596b8d347428a252e0d2797be"
+  },
+  "5225": {
+    "name": "Track Humanoids",
+    "description": "Track Humanoids Instant Shows the location of all nearby humanoids on the minimap.",
+    "source": "https://legion-shoot.tauri.hu/?spell=5225",
+    "icon": "ability_tracking",
+    "image": "https://legion-static.tauri.hu/images/icons/large/ability_tracking.png",
+    "sha256": "8611596a782fb47ff77d59ea6dbf347ff30bf266bebe559a96f896d4982ad990"
   },
   "5246": {
     "name": "Intimidating Shout",
@@ -1175,6 +1231,14 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_nature_slow.png",
     "sha256": "f3ab60c1cc28cdd9ade1d0cd3d9168794b56968e0c43d2ed0e4c57f65f03f91c"
   },
+  "10059": {
+    "name": "Portal: Stormwind",
+    "description": "Portal: Stormwind 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Stormwind.",
+    "source": "https://legion-shoot.tauri.hu/?spell=10059",
+    "icon": "spell_arcane_portalstormwind",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalstormwind.png",
+    "sha256": "46fab181ad15b38dbab4a8c34767cfef478f585cbefd35f9a284776696290880"
+  },
   "10060": {
     "name": "Power Infusion",
     "description": "Power Infusion Instant 2 min cooldown Infuses you with power for 20 sec, increasing haste by 25% and reducing the mana cost of all spells by -25%.",
@@ -1190,6 +1254,46 @@
     "icon": "spell_fire_fireball02",
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_fire_fireball02.png",
     "sha256": "8d804e3df3663cb546066d835d4a70bfd66b44db869af199f4f11b26cbbfa425"
+  },
+  "11416": {
+    "name": "Portal: Ironforge",
+    "description": "Portal: Ironforge 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Ironforge.",
+    "source": "https://legion-shoot.tauri.hu/?spell=11416",
+    "icon": "spell_arcane_portalironforge",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalironforge.png",
+    "sha256": "5a2d7977c49ccd94feb06c17b60ea6cf6bd03e578022410c77d3ae127f16a517"
+  },
+  "11417": {
+    "name": "Portal: Orgrimmar",
+    "description": "Portal: Orgrimmar 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Orgrimmar.",
+    "source": "https://legion-shoot.tauri.hu/?spell=11417",
+    "icon": "spell_arcane_portalorgrimmar",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalorgrimmar.png",
+    "sha256": "e312eba945de9ea64b144fce933799723d20b57803319a6f9a6576ba9f9409a4"
+  },
+  "11418": {
+    "name": "Portal: Undercity",
+    "description": "Portal: Undercity 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Undercity.",
+    "source": "https://legion-shoot.tauri.hu/?spell=11418",
+    "icon": "spell_arcane_portalundercity",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalundercity.png",
+    "sha256": "8bb6cfd4671d1f04b956a304cc41e62b92da3edbbfecc2cb5c2e3b0c11f555c7"
+  },
+  "11419": {
+    "name": "Portal: Darnassus",
+    "description": "Portal: Darnassus 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Darnassus.",
+    "source": "https://legion-shoot.tauri.hu/?spell=11419",
+    "icon": "spell_arcane_portaldarnassus",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldarnassus.png",
+    "sha256": "2934f246ac20f7f257d975c4010516746214b6a2ab0e9155930cb8945d1384b3"
+  },
+  "11420": {
+    "name": "Portal: Thunder Bluff",
+    "description": "Portal: Thunder Bluff 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Thunder Bluff.",
+    "source": "https://legion-shoot.tauri.hu/?spell=11420",
+    "icon": "spell_arcane_portalthunderbluff",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalthunderbluff.png",
+    "sha256": "f6d00cb92212186a75f3db02bb071ae40c6cd48582454e4739e1bb5e4834af6a"
   },
   "11426": {
     "name": "Ice Barrier",
@@ -1711,6 +1815,38 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/ability_shaman_heroism.png",
     "sha256": "491677463ab29733895b6c046246b7d4fd1feb90425f97b28ce579365ecb63f6"
   },
+  "32266": {
+    "name": "Portal: Exodar",
+    "description": "Portal: Exodar 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Exodar.",
+    "source": "https://legion-shoot.tauri.hu/?spell=32266",
+    "icon": "spell_arcane_portalexodar",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalexodar.png",
+    "sha256": "0e2ccb4d99d31b74211e5685f19dfabb86b82c70f72a4c9c2e64d81d8e1617e1"
+  },
+  "32267": {
+    "name": "Portal: Silvermoon",
+    "description": "Portal: Silvermoon 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Silvermoon.",
+    "source": "https://legion-shoot.tauri.hu/?spell=32267",
+    "icon": "spell_arcane_portalsilvermoon",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalsilvermoon.png",
+    "sha256": "df739dd17be66a339774996533a35ff04247e6ab0b7fa9bb1b669621417777a6"
+  },
+  "32271": {
+    "name": "Teleport: Exodar",
+    "description": "Teleport: Exodar 3% of base mana 10 sec cast Teleports you to Exodar.",
+    "source": "https://legion-shoot.tauri.hu/?spell=32271",
+    "icon": "spell_arcane_teleportexodar",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportexodar.png",
+    "sha256": "3130590d9dc6160ad527289abccd6f5b9d0c3b1ddfdc8d95a9b4c5742c342ea8"
+  },
+  "32272": {
+    "name": "Teleport: Silvermoon",
+    "description": "Teleport: Silvermoon 3% of base mana 10 sec cast Teleports you to Silvermoon.",
+    "source": "https://legion-shoot.tauri.hu/?spell=32272",
+    "icon": "spell_arcane_teleportsilvermoon",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportsilvermoon.png",
+    "sha256": "fa20a4acf4a23c2c917ab5802a93589dfffae53ce2cc85ea4d6ec4f5b2b34324"
+  },
   "32375": {
     "name": "Mass Dispel",
     "description": "Mass Dispel 8% of base mana 30 yd range 1.5 sec cast 15 sec cooldown Dispels magic in a 15 yard radius, removing all harmful Magic from friendly targets and 1 beneficial Magic effects from enemy targets. Potent enough to remove Magic that is normally undispellable.",
@@ -1758,6 +1894,22 @@
     "icon": "spell_holy_painsupression",
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_holy_painsupression.png",
     "sha256": "a3128e2be30d87c33eaa3bea2d53796622e197d3d8c93d33408a4957d76f5dc8"
+  },
+  "33690": {
+    "name": "Teleport: Shattrath",
+    "description": "Teleport: Shattrath 3% of base mana 10 sec cast Teleports you to Shattrath.",
+    "source": "https://legion-shoot.tauri.hu/?spell=33690",
+    "icon": "spell_arcane_teleportshattrath",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportshattrath.png",
+    "sha256": "1b215b9f878b96c89336391d81ef0bbcf1bbce114bc27fbcbf5e39719db6c790"
+  },
+  "33691": {
+    "name": "Portal: Shattrath",
+    "description": "Portal: Shattrath 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Shattrath.",
+    "source": "https://legion-shoot.tauri.hu/?spell=33691",
+    "icon": "spell_arcane_portalshattrath",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalshattrath.png",
+    "sha256": "4b4aace0edade024876b13deea70985bcfe8c4ccb3599af1ee8fe2b9f2930ce1"
   },
   "33763": {
     "name": "Lifebloom",
@@ -1838,6 +1990,22 @@
     "icon": "spell_holy_crusaderstrike",
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_holy_crusaderstrike.png",
     "sha256": "8b3c60636d32baa939b7231bd1ede1e7e9576168f202e4ad05febcd537cdae3d"
+  },
+  "35715": {
+    "name": "Teleport: Shattrath",
+    "description": "Teleport: Shattrath 3% of base mana 10 sec cast Teleports you to Shattrath.",
+    "source": "https://legion-shoot.tauri.hu/?spell=35715",
+    "icon": "spell_arcane_teleportshattrath",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportshattrath.png",
+    "sha256": "1b215b9f878b96c89336391d81ef0bbcf1bbce114bc27fbcbf5e39719db6c790"
+  },
+  "35717": {
+    "name": "Portal: Shattrath",
+    "description": "Portal: Shattrath 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Shattrath.",
+    "source": "https://legion-shoot.tauri.hu/?spell=35717",
+    "icon": "spell_arcane_portalshattrath",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalshattrath.png",
+    "sha256": "4b4aace0edade024876b13deea70985bcfe8c4ccb3599af1ee8fe2b9f2930ce1"
   },
   "36554": {
     "name": "Shadowstep",
@@ -2023,6 +2191,38 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/ability_deathknight_summongargoyle.png",
     "sha256": "30ef32341298f986d6f8ee6febefa2af4fc649ee3b01dd225f40c5b0187bcb6b"
   },
+  "49358": {
+    "name": "Teleport: Stonard",
+    "description": "Teleport: Stonard 3% of base mana 10 sec cast Teleports you to Stonard.",
+    "source": "https://legion-shoot.tauri.hu/?spell=49358",
+    "icon": "spell_arcane_teleportstonard",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportstonard.png",
+    "sha256": "6f4c781917e87cefdab1624231110a8013a460e7101339eef773ea9651748a01"
+  },
+  "49359": {
+    "name": "Teleport: Theramore",
+    "description": "Teleport: Theramore 3% of base mana 10 sec cast Teleports you to Theramore.",
+    "source": "https://legion-shoot.tauri.hu/?spell=49359",
+    "icon": "spell_arcane_teleporttheramore",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleporttheramore.png",
+    "sha256": "4495b41ca8a99a7571947773c3966714a74f0025696ea7f66fa821b2212260d0"
+  },
+  "49360": {
+    "name": "Portal: Theramore",
+    "description": "Portal: Theramore 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Theramore.",
+    "source": "https://legion-shoot.tauri.hu/?spell=49360",
+    "icon": "spell_arcane_portaltheramore",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaltheramore.png",
+    "sha256": "dbe2a91cc874fd886a37b984e8a1ce55fb7097cce7207b85be51ae8c8d85620d"
+  },
+  "49361": {
+    "name": "Portal: Stonard",
+    "description": "Portal: Stonard 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Stonard.",
+    "source": "https://legion-shoot.tauri.hu/?spell=49361",
+    "icon": "spell_arcane_portalstonard",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalstonard.png",
+    "sha256": "4872607041ac91bd0b7372ea1a86767029a7a0319fe9b0a30387eca23e034be7"
+  },
   "49576": {
     "name": "Death Grip",
     "description": "Death Grip 30 yd range Instant Harnesses the energy that surrounds and binds all matter, drawing the target toward you.",
@@ -2126,6 +2326,22 @@
     "icon": "ability_druid_skinteeth",
     "image": "https://legion-static.tauri.hu/images/icons/large/ability_druid_skinteeth.png",
     "sha256": "b6a8aee52e775622f5941336621813449b3dd0323e0ff7cbc7e8275990467c89"
+  },
+  "53140": {
+    "name": "Teleport: Dalaran - Northrend",
+    "description": "Teleport: Dalaran - Northrend 3% of base mana 10 sec cast Teleports you to Dalaran in Northrend.",
+    "source": "https://legion-shoot.tauri.hu/?spell=53140",
+    "icon": "spell_arcane_teleportdalaran",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdalaran.png",
+    "sha256": "12d186aae3d694b9c0b4e64f1d818873136da9907056014339ba2193c86b79a4"
+  },
+  "53142": {
+    "name": "Portal: Dalaran - Northrend",
+    "description": "Portal: Dalaran - Northrend 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Dalaran.",
+    "source": "https://legion-shoot.tauri.hu/?spell=53142",
+    "icon": "spell_arcane_portaldalaran",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldalaran.png",
+    "sha256": "a44e137a96a427f7edc4f6f295c8fd2d16a3aafa34578d4d264f03e8fb8d1aa6"
   },
   "53209": {
     "name": "Chimaera Shot",
@@ -2558,6 +2774,38 @@
     "icon": "ability_hunter_serpentswiftness",
     "image": "https://legion-static.tauri.hu/images/icons/large/ability_hunter_serpentswiftness.png",
     "sha256": "4f483bf9596a0e26429fbab24e7cfd3beec027f2a3bb02f80d4478085a438a6d"
+  },
+  "88342": {
+    "name": "Teleport: Tol Barad",
+    "description": "Teleport: Tol Barad 3% of base mana 10 sec cast Teleports you to Tol Barad.",
+    "source": "https://legion-shoot.tauri.hu/?spell=88342",
+    "icon": "spell_arcane_teleporttolbarad",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleporttolbarad.png",
+    "sha256": "c556acf259644490687bdf5430ad2ac96580524d93c313399cef81c5615b01a4"
+  },
+  "88344": {
+    "name": "Teleport: Tol Barad",
+    "description": "Teleport: Tol Barad 3% of base mana 10 sec cast Teleports you to Tol Barad.",
+    "source": "https://legion-shoot.tauri.hu/?spell=88344",
+    "icon": "spell_arcane_teleporttolbarad",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleporttolbarad.png",
+    "sha256": "c556acf259644490687bdf5430ad2ac96580524d93c313399cef81c5615b01a4"
+  },
+  "88345": {
+    "name": "Portal: Tol Barad",
+    "description": "Portal: Tol Barad 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting level 85+ group members that use it to Tol Barad.",
+    "source": "https://legion-shoot.tauri.hu/?spell=88345",
+    "icon": "spell_arcane_portaltolbarad",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaltolbarad.png",
+    "sha256": "c0f105ab2021034433a0c01688ac6544fea5cdeea1335df69a1e3a2ae951ffbb"
+  },
+  "88346": {
+    "name": "Portal: Tol Barad",
+    "description": "Portal: Tol Barad 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting level 85+ group members that use it to Tol Barad.",
+    "source": "https://legion-shoot.tauri.hu/?spell=88346",
+    "icon": "spell_arcane_portaltolbarad",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaltolbarad.png",
+    "sha256": "c0f105ab2021034433a0c01688ac6544fea5cdeea1335df69a1e3a2ae951ffbb"
   },
   "88423": {
     "name": "Nature's Cure",
@@ -3495,6 +3743,22 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_shaman_spectraltransformation.png",
     "sha256": "d5f203fec61c540547dcbcdc5f50a3b70ea14e8c0c28bdf9cf8727601276aa63"
   },
+  "120145": {
+    "name": "Ancient Teleport: Dalaran",
+    "description": "Ancient Teleport: Dalaran 3% of base mana 10 sec cast Teleports you to Dalaran.",
+    "source": "https://legion-shoot.tauri.hu/?spell=120145",
+    "icon": "spell_arcane_teleportdalarancrater",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdalarancrater.png",
+    "sha256": "f5f76a845d22455ac9fc0063bba56b1d8b2e8fdffdf21054feab8b87e4eca81f"
+  },
+  "120146": {
+    "name": "Ancient Portal: Dalaran",
+    "description": "Ancient Portal: Dalaran 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Dalaran.",
+    "source": "https://legion-shoot.tauri.hu/?spell=120146",
+    "icon": "spell_arcane_portaldalarancrater",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldalarancrater.png",
+    "sha256": "7875eafbb6e727f628e0faa273f37cd4aabf4a206fbc1f5fd321177b1f9ce1f7"
+  },
   "120360": {
     "name": "Barrage",
     "description": "Barrage 60 Focus 40 yd range Channeled 20 sec cooldown Rapidly fires a spray of shots for 5 sec, dealing an average of (0) Physical damage to all enemies in front of you. Usable while moving.",
@@ -3623,6 +3887,14 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_monk_envelopingmist.png",
     "sha256": "e6ae3fa768d146ed7c0382ff5dfa588e9625ce3773d6b2c8cd54b53bf84d45f2"
   },
+  "125050": {
+    "name": "Fetch",
+    "description": "Fetch 50 yd range 0.1 sec cast Command your pet to retrieve the loot from a nearby corpse within 40 yards.",
+    "source": "https://legion-shoot.tauri.hu/?spell=125050",
+    "icon": "inv_misc_bone_01",
+    "image": "https://legion-static.tauri.hu/images/icons/large/inv_misc_bone_01.png",
+    "sha256": "c8654467a5aea6be43fee0cb5e2ec0cf39ddfc418a053229977cd3b9c4834cef"
+  },
   "126892": {
     "name": "Zen Pilgrimage",
     "description": "Zen Pilgrimage 10 sec cast Your spirit travels to your home temple, leaving your body behind. Use Zen Pilgrimage again to return back to near your departure point.",
@@ -3710,6 +3982,38 @@
     "icon": "spell_monk_brewmaster_spec",
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_monk_brewmaster_spec.png",
     "sha256": "7039074c0607dc960811008697e60b2ec783554cac3678e4172d1e571ddd1753"
+  },
+  "132620": {
+    "name": "Portal: Vale of Eternal Blossoms",
+    "description": "Portal: Vale of Eternal Blossoms 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Vale of Eternal Blossoms.",
+    "source": "https://legion-shoot.tauri.hu/?spell=132620",
+    "icon": "spell_arcane_portal_valeofblossoms",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portal_valeofblossoms.png",
+    "sha256": "d4ae26c27c7bae4363f04cd84aad308f126b380966d80543cd35ea8b299b2523"
+  },
+  "132621": {
+    "name": "Teleport: Vale of Eternal Blossoms",
+    "description": "Teleport: Vale of Eternal Blossoms 3% of base mana 10 sec cast Teleports you to Vale of Eternal Blossoms.",
+    "source": "https://legion-shoot.tauri.hu/?spell=132621",
+    "icon": "spell_arcane_valeofblossoms",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_valeofblossoms.png",
+    "sha256": "c82691e2b4842d4ad1fa11cb99dcc5be865a2a9873e83b312ac54f8354060beb"
+  },
+  "132626": {
+    "name": "Portal: Vale of Eternal Blossoms",
+    "description": "Portal: Vale of Eternal Blossoms 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Vale of Eternal Blossoms.",
+    "source": "https://legion-shoot.tauri.hu/?spell=132626",
+    "icon": "spell_arcane_portal_valeofblossoms",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portal_valeofblossoms.png",
+    "sha256": "d4ae26c27c7bae4363f04cd84aad308f126b380966d80543cd35ea8b299b2523"
+  },
+  "132627": {
+    "name": "Teleport: Vale of Eternal Blossoms",
+    "description": "Teleport: Vale of Eternal Blossoms 3% of base mana 10 sec cast Teleports you to Vale of Eternal Blossoms.",
+    "source": "https://legion-shoot.tauri.hu/?spell=132627",
+    "icon": "spell_arcane_valeofblossoms",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_valeofblossoms.png",
+    "sha256": "c82691e2b4842d4ad1fa11cb99dcc5be865a2a9873e83b312ac54f8354060beb"
   },
   "137619": {
     "name": "Marked for Death",
@@ -4126,6 +4430,38 @@
     "icon": "warlock_grimoireofsacrifice",
     "image": "https://legion-static.tauri.hu/images/icons/large/warlock_grimoireofsacrifice.png",
     "sha256": "c59710b467f79bfb81ab437ba1ee4549c8dc7489887f75ed03092426ada57951"
+  },
+  "176242": {
+    "name": "Teleport: Warspear",
+    "description": "Teleport: Warspear 3% of base mana 10 sec cast Teleports you to Warspear.",
+    "source": "https://legion-shoot.tauri.hu/?spell=176242",
+    "icon": "spell_arcane_teleportwarspear",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportwarspear.png",
+    "sha256": "cdaf73598e98ffd9d1a3c600b78ca6ee2aed2de9647c3b60aaf868cb6c9acbbf"
+  },
+  "176244": {
+    "name": "Portal: Warspear",
+    "description": "Portal: Warspear 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Warspear.",
+    "source": "https://legion-shoot.tauri.hu/?spell=176244",
+    "icon": "spell_arcane_portalwarspear",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalwarspear.png",
+    "sha256": "c72705c501f31e3888ccfacf8022af55608145d9ac2ed9b8d402cd3cfa63eb4f"
+  },
+  "176246": {
+    "name": "Portal: Stormshield",
+    "description": "Portal: Stormshield 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Stormshield.",
+    "source": "https://legion-shoot.tauri.hu/?spell=176246",
+    "icon": "spell_arcane_portalstormshield",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portalstormshield.png",
+    "sha256": "1d444ba187152e055bb0d6340c53e3f2ac15a92c6ddb8b4a5a4dcc4a516cd7dc"
+  },
+  "176248": {
+    "name": "Teleport: Stormshield",
+    "description": "Teleport: Stormshield 3% of base mana 10 sec cast Teleports you to Stormshield.",
+    "source": "https://legion-shoot.tauri.hu/?spell=176248",
+    "icon": "spell_arcane_teleportstormshield",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportstormshield.png",
+    "sha256": "87262687cfa40010b19f27053e6faf34605f8fccd85c98c6d2716c9899e0da67"
   },
   "178740": {
     "name": "Immolation Aura",
@@ -7863,6 +8199,30 @@
     "image": "https://legion-static.tauri.hu/images/icons/large/ability_creature_felsunder.png",
     "sha256": "753e5769d0bc7307c18889a2581c6199a06af48ce27b63b94c513d5ebb57c078"
   },
+  "209997": {
+    "name": "Play Dead",
+    "description": "Play Dead 100 yd range Instant 30 sec cooldown Playing Dead, tricking enemies into ignoring them. Lasts up to 6 min.",
+    "source": "https://legion-shoot.tauri.hu/?spell=209997",
+    "icon": "inv_misc_pelt_bear_03",
+    "image": "https://legion-static.tauri.hu/images/icons/large/inv_misc_pelt_bear_03.png",
+    "sha256": "6ab77abf75e3047b8242f38de2142e4c48f4d3082970833ead5d58b8906bfc6b"
+  },
+  "210000": {
+    "name": "Wake Up",
+    "description": "Wake Up 1000 yd range Instant 30 sec cooldown Tell your pet to wake up.",
+    "source": "https://legion-shoot.tauri.hu/?spell=210000",
+    "icon": "warrior_disruptingshout",
+    "image": "https://legion-static.tauri.hu/images/icons/large/warrior_disruptingshout.png",
+    "sha256": "4fd0a78ed8373fdd9197347d2a9759c5539ecacfc221bb32c7412afc33f34c03"
+  },
+  "210065": {
+    "name": "Track Beasts",
+    "description": "Track Beasts Instant Shows the location of all nearby beasts on the minimap.",
+    "source": "https://legion-shoot.tauri.hu/?spell=210065",
+    "icon": "ability_tracking",
+    "image": "https://legion-static.tauri.hu/images/icons/large/ability_tracking.png",
+    "sha256": "8611596a782fb47ff77d59ea6dbf347ff30bf266bebe559a96f896d4982ad990"
+  },
   "210191": {
     "name": "Word of Glory",
     "description": "Word of Glory 3 Holy Power Instant Heal yourself and up to 5 friendly targets within 15 yards for 1.",
@@ -8430,6 +8790,22 @@
     "icon": "spell_holy_divinepurpose",
     "image": "https://legion-static.tauri.hu/images/icons/large/spell_holy_divinepurpose.png",
     "sha256": "bc845aa22a7f4628522b12ff9c6b0111fbbe566611a20691a5e43cd61c9dab03"
+  },
+  "224869": {
+    "name": "Teleport: Dalaran - Broken Isles",
+    "description": "Teleport: Dalaran - Broken Isles 3% of base mana 10 sec cast Teleports you to Dalaran in the Broken Isles.",
+    "source": "https://legion-shoot.tauri.hu/?spell=224869",
+    "icon": "spell_arcane_teleportdalaranbrokenisles",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_teleportdalaranbrokenisles.png",
+    "sha256": "3232e62baf5aeeba51e0fe699c0e9345fe02323172bdd49de26fdfd6f93ef3e8"
+  },
+  "224871": {
+    "name": "Portal: Dalaran - Broken Isles",
+    "description": "Portal: Dalaran - Broken Isles 4% of base mana 10 yd range 10 sec cast 1 min cooldown Creates a portal, teleporting group members that use it to Dalaran in the Broken Isles.",
+    "source": "https://legion-shoot.tauri.hu/?spell=224871",
+    "icon": "spell_arcane_portaldalaranbrokenisles",
+    "image": "https://legion-static.tauri.hu/images/icons/large/spell_arcane_portaldalaranbrokenisles.png",
+    "sha256": "bceaf0a315f107a08db9304d2b3194ae979f2976fa1d4691ef47452ebcef364a"
   },
   "224968": {
     "name": "Mark of Aluneth",

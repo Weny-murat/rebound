@@ -1,0 +1,87 @@
+# Rebound: web kullanım kılavuzu
+
+30 Kasım 2026 · Bridge 0.15.4. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+
+## İlk düzen
+
+1. Üstten **Specialization** seçin; **Saved build** ile Raid veya M+ taslağını açın. **Set name** alanına anlamlı bir ad yazın.
+2. **Talents** panelinden talentleri seçin. Artifact yeteneği otomatik olarak düzenin parçasıdır; henüz öğrenilmediyse addon tuşu ayırır. Oyunda öğrenildiğinde ve kullanım koşulları sağlandığında çalışır.
+3. **Keyboard settings** ile Türkçe/İngilizce Q, görünüm ve mouse tercihini ayarlayın. **Edit movement keys** içinde hareketi serbestçe değiştirin; WASD zorunlu değildir. Backpedal kullanmıyorsanız S'yi spell için serbest bırakabilirsiniz.
+4. Ana klavye editöründe erişemediğiniz tuşları hariç tutun, hareket kilidini kullanın ve öneriyi oluşturun. Sürükle-bırak, tuş menüsü veya tuş yakalama ile atamaları düzeltin.
+5. **Macros** panelinde kendi makrolarınızı veya mouseover combat resurrection tercihini hazırlayın. **Practice** hız/doğruluk çalışmasıdır; rotasyon simülasyonu değildir.
+
+## Kaydetme ve yedek
+
+Değişiklikler tarayıcıda spec ve Raid/M+ başına ayrı saklanır. Bu seçimlere geri döndüğünüzde taslak yüklenir. Set adı taslağın adıdır; aynı spec/mod içinde yeni bir ad yazmak ikinci bir tarayıcı taslağı oluşturmaz. Oyundaki addon birden fazla adlandırılmış set saklayabilir.
+
+**Profile & downloads → Download JSON** açık taslağı indirir. Dosya tarayıcınızın indirme konumuna gider. Başka bilgisayarda **Import JSON** ile açın. Site verilerini silmek taslakları siler; tarayıcı kaydı bulut yedeği değildir. Kayıt hatası görünürse sayfadan ayrılmadan JSON indirin.
+
+## WoW'a ilk aktarım
+
+1. **Profile & downloads → Download addon**. ZIP içindeki `ReboundBridge` klasörünü WoW `Interface/AddOns` altına çıkarın.
+2. WoW'u yeniden başlatın; karakter ekranında Rebound Bridge'i etkinleştirin.
+3. Web'de **Copy to WoW → Copy import string**. Pano engellenirse görünen metni seçip kopyalayın.
+4. Oyunda tek komut: `/rb`. **Import text** alanına yapıştırın, **Preview** ile inceleyin.
+5. **Sets → Review / Save** ile inceleyip ikinci tıklamada kaydedin. Sonra seti **Apply** ile uygulayın.
+
+Import metni talent seçimi, makrolar ve tuş düzenini taşır. Web sitesi oyun klasörüne erişmez. Değiştirdiğiniz bir taslağı tekrar aktarmanız gerekir; canlı senkronizasyon yoktur.
+
+## Raid / M+ geçişi ve geri dönüş
+
+İki seti ayrı adlarla addona kaydedin; sonra oyun içinden ilgili seti uygulayın. Talent değişimi oyunun izin verdiği koşullarda ve savaş dışında yapılır. Setler spec'e bağlıdır; otomatik gear veya farklı spec geçişi değildir. Hata olursa addonun sonucunu inceleyin; kısmen değişmiş talentleri kontrol edin. Önceki sete dönüş ve import/native geri yükleme seçenekleri `/rb` menüsündedir.
+
+ElvUI etiketleri ve native bar yerleşimi addon tarafındadır. F8 görünürlük değişikliği savaşta ertelenebilir. İlk denemede temel spell, Healthstone, mouseover makro ve geri yüklemeyi güvenli bir alanda doğrulayın. Browser/işletim sistemi bazı tuşları yakalayabilir; son kontrolü oyunda yapın.
+
+## ElvUI bar yerleşimi ve kilitler (Bridge 0.15.4)
+
+Klavye editöründeki **ElvUI action bars**, Bridge'in oluşturacağı aksiyon barlarını gösterir. Canlı ElvUI profilinizi web'e okumaz. Normal/Shift/Alt/Ctrl yuvalarına spell bırakmak ilgili tuş atamasını değiştirir. Bar 1'deki ek tuşların kesin boş yuva konumu oyundaki mevcut duruma bağlıdır.
+
+**Bar 6 · click only** yuvalarına Demonic Gateway veya Ritual of Summoning gibi yetenekleri sürükleyin; alternatif olarak yuvaya tıklayıp spell seçin. Bu işlem spell'in tuş atamasını kaldırır ve Generate'in tekrar tuş vermesini engeller. Bar 6'da 12 yuva vardır. Oyun içinde sağda iki sütun halinde görünür; F8 bu yardımcı barı gizlemez. Yuvalar JSON ve Raid/M+ setleriyle saklanır. Yuva menüsündeki **Clear slot** yerleşimi kaldırır; yeniden tuş isterseniz klavyeye bırakın.
+
+Spell listesindeki kilit simgesine veya klavye tuşunun menüsünde **Lock binding** düğmesine basın. **Generate recommended layout** kilitli atamaları korur; kalan tuşları yeniden önerir. Kilitli bir spell başka tuşa taşınamaz, kapatılamaz veya click-only yapılamaz; önce **Unlock binding** kullanın. Kilitli fiziksel tuş hariç tutulamaz. Talent değişimiyle tamamen kaybolan spell'in kilidi de kalkar. **Reset to default** kilitleri ve click-only yerleşimini temizler; önce JSON yedeği alın.
+
+Aktarım için güncel **Bridge 0.15.4** ZIP'ini kurun. `/rb → Import text → Preview → Sets` akışında **Native bars** açık olmalıdır; click-only yuvalar varsa başlangıçta otomatik işaretlenir. Review / Save ve Apply ile uygulayın. Bar 6'daki mevcut manuel aksiyonla çakışma varsa addon durur; önce o aksiyonu taşıyın. Click-only yuvaya oyun içinde bir tuş atanmışsa da aktarım durur. Bar içeriği değişiklikleri mevcut geri yükleme sistemine dahildir.
+
+## Toplu seyahat menüleri — 0.15.4
+
+Mage listesinde yalnız **Teleport** ve **Portal** bulunur. Bar 6'ya sürükleyin
+veya yuvaya tıklayıp seçin. Bunlar click-only native flyout menüleridir; açıldığında
+WoW'un kendi öğrenilmiş hedeflerini gösterir. Hedefler için ayrı spell veya makro
+oluşturulmaz. Bu sürümde web üzerinden menülere klavye tuşu atanmaz.
+
+**Track Humanoids / Track Beasts** kaldırıldı. Eski profillerde hedeflere verilmiş
+tuşlar ve tracking yerleşimleri temizlenir; Bar 6'daki birden fazla hedef ilgili
+tek menüye birleştirilir. Diğer spell atamaları ve kilitleri korunur.
+
+Hunter **Play Dead / Wake Up / Fetch** isteğe bağlı listede kalır.
+Aktarım için **Bridge 0.15.4** gerekir. `/rb` içinde Native bars açık şekilde seti
+uygulayın. İstemcinin spellbook'unda öğrenilmiş ilgili flyout yoksa addon değişiklik
+yapmadan durur. Menü açılması ve hedef seçimi için son kontrolü oyunda yapın.
+## Mount, tüketilebilir ve ekipman kısayolları
+
+Native düzende yalnız atama bulunan tuş satırları gösterilir. İkonlar 40 piksel,
+boş yuvaların çerçeveleri gizlidir. Normal/Shift/Alt/Ctrl barlarında eski, tuşsuz
+aksiyonlar yedeklenip temizlenir; Restore native layout ile geri alınabilir.
+Tuşsuz kullanmak istediğiniz spelleri Bar 6'ya yerleştirin; bu yardımcı bar korunur.
+Güncellemeden sonra `/rb → Sets → Apply` ile seti tekrar uygulayın.
+
+Native düzen yedeğinde mount varsa Mount Journal araması/filtreleri nedeniyle
+bulunamayan mount için işlem durur; arama ve filtreleri temizleyip tekrar deneyin.
+Geri yüklenen eski bir talent spell'i artık öğrenilmemişse yuvası cast makrosuyla
+korunur; spell tekrar kullanılabilir olduğunda çalışır.
+
+**Macros → Items & utility** ile kara/uçan/su mount'u, ortama göre mount,
+flask, combat/invisibility potion veya kemer/pelerin/trinket şablonu oluşturun.
+Mount için oyunun dilindeki tam adı; tüketilebilir için tam ad veya item ID girin
+(üretim spell'i veya recipe ID değil). **Review macro → Save macro** ardından
+listeden bir klavye tuşuna atayın. Şablonlar otomatik öneriye dahil değildir;
+Generate sırasında atamanın korunmasını istiyorsanız tuşu kilitleyin.
+
+**Use Healthstone** zaten tüm spec'lerde listelenir; çantadaki taşı kullanır.
+**Create Healthstone** ayrı bir Warlock spell'idir. Aramada `Healthstone` yazın.
+
+Bu aşamada Bar 6, item ve custom macro kabul etmez; bu yardımcılar tuş üzerinden
+aktarılır. Import ve addon makro oluşturma akışı diğer custom macro'larla aynıdır.
+Mount sahipliği, uçuş izni, item miktarı ve ekipmanın kullanılabilir etkisi oyun
+tarafında belirlenir. Ortam şablonu önce yüzmeyi, sonra uçulabilir bölgeyi kontrol
+eder; uçuş iznini doğrulamaz ve mevcut mount'tan indirmez. Client denemesi bekliyor.

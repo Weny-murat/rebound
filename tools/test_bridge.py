@@ -15,6 +15,8 @@ function methods:GetText() return self.text or '' end
 function methods:SetScript(event,fn) self[event]=fn end
 function methods:Disable() self.disabled=true end
 function methods:Enable() self.disabled=false end
+function methods:GetFrameLevel() return rawget(self,"level") or 1 end
+function methods:SetFrameLevel(value) self.level=value end
 function methods:CreateFontString() return CreateFrame('Font') end
 function methods:IsShown() return self.shown end
 function methods:Show() self.shown=true end
@@ -56,6 +58,10 @@ profile = '\n'.join(['REBOUND:2:70305','MOVE:MOVEFORWARD=UP','MOVE:MOVEBACKWARD=
 lua.globals().payload = profile
 lua.execute('''
 input:SetText(payload); click('1. Preview'); click('2. Apply changes')
+assert(buttons['1. Preview']:GetFrameLevel()>input:GetFrameLevel())
+assert(buttons['2. Apply changes']:GetFrameLevel()>output:GetFrameLevel())
+assert(buttons['Learning UI']:GetFrameLevel()>output:GetFrameLevel())
+assert(buttons['Import text']:GetFrameLevel()>output:GetFrameLevel())
 assert(bindings.S=='SPELL Incinerate'); assert(bindings.UP=='MOVEFORWARD'); assert(bindings.W==nil); assert(bindings.DOWN==nil)
 assert(bindings.R=='REPLY')
 click('Restore last import')
@@ -147,9 +153,9 @@ assert(buttons['2. Apply changes'].disabled)
 ''')
 print('Item and diagnostic checks passed: V4, cache checks, duplicates, mixed macro/item, rollback, read-only report.')
 lua.execute('''
-assert(SLASH_REBOUNDBRIDGE1=='/rebound'); assert(SLASH_REBOUNDCHECK1==nil)
+assert(SLASH_REBOUNDBRIDGE1=='/rb'); assert(SLASH_REBOUNDBRIDGE2=='/rebound'); assert(SLASH_REBOUNDCHECK1==nil)
 local draft=input:GetText(); local saved=saves
-click('Help / first import'); assert(output:GetText():find('FIRST IMPORT',1,true)); assert(input:GetText()==draft)
+click('Help / first import'); assert(output:GetText():find('WEB IMPORT',1,true)); assert(output:GetText():find('/rb',1,true)); assert(input:GetText()==draft)
 click('Import text'); assert(input:GetText()==draft); assert(input.focused); assert(buttons['2. Apply changes'].disabled)
 input:SetText(payload); click('1. Preview'); assert(output:GetText():find('Incinerate',1,true)); assert(not buttons['2. Apply changes'].disabled)
 click('Client report'); assert(buttons['2. Apply changes'].disabled); assert(input:GetText()==payload); assert(saves==saved)
@@ -363,3 +369,18 @@ function GetSpecialization() return 1 end
 click('1. Preview'); assert(not buttons['2. Apply changes'].disabled)
 """)
 print('Reserved spell checks passed: opt-in, active-spec catalog, saved command, restore and toggle invalidation.')
+
+# Diagnostic-only proc IDs must never authorize an unlearned binding.
+lua.execute('''
+local oldInfo=GetSpellInfo
+function GetSpellInfo(id) if id==42223 then return 'Rain of Fire effect' end; return oldInfo(id) end
+function IsPlayerSpell() return false end
+function GetSpecialization() return 1 end
+function GetSpecializationInfo() return 267 end
+local found=false; for _,id in ipairs(ReboundSpecSpells[267]) do if id==42223 then found=true end end
+assert(found)
+ReboundReserveSpellsToggle.checked=true
+input:SetText('REBOUND:1:70305\\n42223=R'); click('1. Preview')
+assert(buttons['2. Apply changes'].disabled)
+''')
+print('Diagnostic/action separation passed: a proc probe cannot authorize a reserved key.')

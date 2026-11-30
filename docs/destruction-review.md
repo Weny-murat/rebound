@@ -1,5 +1,7 @@
 # Destruction 7.3.5 — review checkpoint 1
 
+> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for Bridge 0.15.2.
+
 Status: catalog audit and first corrections; **not a completed in-game validation**.
 Implementation follow-up: [combat actions review](combat-actions-review.md).
 Healthstone, pet-specific recommendations, independent Service selection and PvE

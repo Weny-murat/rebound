@@ -1,0 +1,1586 @@
+{
+  "method": "Source snapshots versus runtime catalogs; candidates are not verified omissions. Shared source mixes proc effects, artifacts and utility. No live-client certification.",
+  "specs": [
+    {
+      "spec": "Warlock · Destruction",
+      "id": 267,
+      "base_count": 28,
+      "talent_granted_count": 16,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Warlock · Affliction",
+      "id": 265,
+      "base_count": 27,
+      "talent_granted_count": 16,
+      "spec_source_candidates": [
+        {
+          "id": "232670",
+          "levelspell": "1",
+          "name": "Shadow Bolt",
+          "minLevel": "1",
+          "mastery": false,
+          "icon": "spell_shadow_shadowbolt",
+          "spec": "0",
+          "passive": "0"
+        }
+      ]
+    },
+    {
+      "spec": "Death Knight · Frost",
+      "id": 251,
+      "base_count": 19,
+      "talent_granted_count": 7,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Death Knight · Blood",
+      "id": 250,
+      "base_count": 22,
+      "talent_granted_count": 7,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Warrior · Arms",
+      "id": 71,
+      "base_count": 20,
+      "talent_granted_count": 8,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Warrior · Fury",
+      "id": 72,
+      "base_count": 18,
+      "talent_granted_count": 6,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Warrior · Protection",
+      "id": 73,
+      "base_count": 17,
+      "talent_granted_count": 5,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Paladin · Holy",
+      "id": 65,
+      "base_count": 24,
+      "talent_granted_count": 9,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Paladin · Protection",
+      "id": 66,
+      "base_count": 21,
+      "talent_granted_count": 8,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Paladin · Retribution",
+      "id": 70,
+      "base_count": 22,
+      "talent_granted_count": 11,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Hunter · Beast Mastery",
+      "id": 253,
+      "base_count": 33,
+      "talent_granted_count": 9,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Hunter · Marksmanship",
+      "id": 254,
+      "base_count": 33,
+      "talent_granted_count": 11,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Hunter · Survival",
+      "id": 255,
+      "base_count": 34,
+      "talent_granted_count": 11,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Rogue · Assassination",
+      "id": 259,
+      "base_count": 29,
+      "talent_granted_count": 5,
+      "spec_source_candidates": [
+        {
+          "id": "1752",
+          "levelspell": "1",
+          "name": "Sinister Strike",
+          "minLevel": "1",
+          "mastery": false,
+          "icon": "spell_shadow_ritualofsacrifice",
+          "spec": "0",
+          "passive": "0"
+        },
+        {
+          "id": "196819",
+          "levelspell": "3",
+          "name": "Eviscerate",
+          "minLevel": "3",
+          "mastery": false,
+          "icon": "ability_rogue_eviscerate",
+          "spec": "0",
+          "passive": "0"
+        }
+      ]
+    },
+    {
+      "spec": "Rogue · Outlaw",
+      "id": 260,
+      "base_count": 28,
+      "talent_granted_count": 8,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Rogue · Subtlety",
+      "id": 261,
+      "base_count": 28,
+      "talent_granted_count": 3,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Priest · Discipline",
+      "id": 256,
+      "base_count": 24,
+      "talent_granted_count": 10,
+      "spec_source_candidates": [
+        {
+          "id": "2061",
+          "levelspell": "5",
+          "name": "Flash Heal",
+          "minLevel": "5",
+          "mastery": false,
+          "icon": "spell_holy_flashheal",
+          "spec": "0",
+          "passive": "0"
+        }
+      ]
+    },
+    {
+      "spec": "Priest · Holy",
+      "id": 257,
+      "base_count": 26,
+      "talent_granted_count": 7,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Priest · Shadow",
+      "id": 258,
+      "base_count": 24,
+      "talent_granted_count": 6,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Death Knight · Unholy",
+      "id": 252,
+      "base_count": 22,
+      "talent_granted_count": 8,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Shaman · Elemental",
+      "id": 262,
+      "base_count": 25,
+      "talent_granted_count": 13,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Shaman · Enhancement",
+      "id": 263,
+      "base_count": 24,
+      "talent_granted_count": 12,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Shaman · Restoration",
+      "id": 264,
+      "base_count": 29,
+      "talent_granted_count": 12,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Mage · Arcane",
+      "id": 62,
+      "base_count": 21,
+      "talent_granted_count": 9,
+      "spec_source_candidates": [
+        {
+          "id": "66",
+          "levelspell": "42",
+          "name": "Invisibility",
+          "minLevel": "42",
+          "mastery": false,
+          "icon": "ability_mage_invisibility",
+          "spec": "0",
+          "passive": "0"
+        }
+      ]
+    },
+    {
+      "spec": "Mage · Fire",
+      "id": 63,
+      "base_count": 19,
+      "talent_granted_count": 8,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Mage · Frost",
+      "id": 64,
+      "base_count": 21,
+      "talent_granted_count": 10,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Warlock · Demonology",
+      "id": 266,
+      "base_count": 29,
+      "talent_granted_count": 17,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Monk · Brewmaster",
+      "id": 268,
+      "base_count": 22,
+      "talent_granted_count": 12,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Monk · Windwalker",
+      "id": 269,
+      "base_count": 23,
+      "talent_granted_count": 15,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Monk · Mistweaver",
+      "id": 270,
+      "base_count": 23,
+      "talent_granted_count": 15,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Druid · Balance",
+      "id": 102,
+      "base_count": 25,
+      "talent_granted_count": 25,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Druid · Feral",
+      "id": 103,
+      "base_count": 27,
+      "talent_granted_count": 22,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Druid · Guardian",
+      "id": 104,
+      "base_count": 26,
+      "talent_granted_count": 20,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Druid · Restoration",
+      "id": 105,
+      "base_count": 29,
+      "talent_granted_count": 21,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Demon Hunter · Havoc",
+      "id": 577,
+      "base_count": 16,
+      "talent_granted_count": 6,
+      "spec_source_candidates": []
+    },
+    {
+      "spec": "Demon Hunter · Vengeance",
+      "id": 581,
+      "base_count": 18,
+      "talent_granted_count": 8,
+      "spec_source_candidates": []
+    }
+  ],
+  "shared_candidates": {
+    "warlock": [
+      {
+        "id": "187394",
+        "levelspell": "0",
+        "name": "Chaos Barrage",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_warlock_demonicportal_green",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "108366",
+        "levelspell": "0",
+        "name": "Soul Leech",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "warlock_siphonlife",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "215279",
+        "levelspell": "1",
+        "name": "Chaos Bolt",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warlock_chaosbolt",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "108396",
+        "levelspell": "1",
+        "name": "Mortal Coil",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warlock_mortalcoil",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "196657",
+        "levelspell": "1",
+        "name": "Shadow Bolt",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_shadow_shadowbolt",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "146739",
+        "levelspell": "3",
+        "name": "Corruption",
+        "minLevel": "3",
+        "mastery": false,
+        "icon": "spell_shadow_abominationexplosion",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "5784",
+        "levelspell": "20",
+        "name": "Felsteed",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "spell_nature_swiftness",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "42223",
+        "levelspell": "20",
+        "name": "Rain of Fire",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "spell_shadow_rainoffire",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "23161",
+        "levelspell": "40",
+        "name": "Dreadsteed",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_mount_dreadsteed",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "27285",
+        "levelspell": "72",
+        "name": "Seed of Corruption",
+        "minLevel": "72",
+        "mastery": false,
+        "icon": "spell_shadow_seedofdestruction",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "death_knight": [
+      {
+        "id": "52212",
+        "levelspell": "0",
+        "name": "Death and Decay",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_shadow_deathanddecay",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "190780",
+        "levelspell": "0",
+        "name": "Frost Breath",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_frost_frostnova",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "127344",
+        "levelspell": "40",
+        "name": "Corpse Explosion",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "spell_shadow_corpseexplode",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "55078",
+        "levelspell": "55",
+        "name": "Blood Plague",
+        "minLevel": "55",
+        "mastery": false,
+        "icon": "spell_deathknight_bloodplague",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "55095",
+        "levelspell": "55",
+        "name": "Frost Fever",
+        "minLevel": "55",
+        "mastery": false,
+        "icon": "spell_deathknight_frostfever",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "warrior": [
+      {
+        "id": "203178",
+        "levelspell": "0",
+        "name": "Opportunity Strikes",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_backstab",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "156287",
+        "levelspell": "0",
+        "name": "Ravager",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "warrior_talent_icon_ravager",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "118779",
+        "levelspell": "0",
+        "name": "Victory Rush",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_impending_victory",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "88163",
+        "levelspell": "1",
+        "name": "Attack",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_sword_04",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "50622",
+        "levelspell": "1",
+        "name": "Bladestorm",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warrior_bladestorm",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "95738",
+        "levelspell": "1",
+        "name": "Bladestorm Off-Hand",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warrior_bladestorm",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "113344",
+        "levelspell": "1",
+        "name": "Bloodbath",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warrior_bloodbath",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "117313",
+        "levelspell": "1",
+        "name": "Bloodthirst Heal",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_nature_bloodlust",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "115767",
+        "levelspell": "1",
+        "name": "Deep Wounds",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_backstab",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "215537",
+        "levelspell": "1",
+        "name": "Trauma",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warrior_trauma",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "44949",
+        "levelspell": "1",
+        "name": "Whirlwind Off-Hand",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_whirlwind",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "163558",
+        "levelspell": "7",
+        "name": "Execute Off-Hand",
+        "minLevel": "7",
+        "mastery": false,
+        "icon": "inv_sword_48",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "85384",
+        "levelspell": "20",
+        "name": "Raging Blow",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "warrior_wild_strike",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "paladin": [
+      {
+        "id": "86704",
+        "levelspell": "0",
+        "name": "Ancient Fury",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_paladin_sanctifiedwrath",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "86678",
+        "levelspell": "0",
+        "name": "Light of the Ancient Kings",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_holy_holybolt",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "94289",
+        "levelspell": "0",
+        "name": "Protector of the Innocent",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_paladin_protectoroftheinnocent",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "114919",
+        "levelspell": "1",
+        "name": "Arcing Light",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_paladin_lightshammer",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "53652",
+        "levelspell": "1",
+        "name": "Beacon of Light",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_paladin_beaconoflight",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "114852",
+        "levelspell": "1",
+        "name": "Holy Prism",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_paladin_holyprism",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "162056",
+        "levelspell": "1",
+        "name": "Jailer's Judgment",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_hammer_11",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "81297",
+        "levelspell": "6",
+        "name": "Consecration",
+        "minLevel": "6",
+        "mastery": false,
+        "icon": "spell_holy_innerfire",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "73629",
+        "levelspell": "20",
+        "name": "Summon Exarch's Elekk",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "spell_nature_swiftness",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "69820",
+        "levelspell": "20",
+        "name": "Summon Sunwalker Kodo",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "ability_mount_kodo_03",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "34769",
+        "levelspell": "20",
+        "name": "Summon Thalassian Warhorse",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "spell_nature_swiftness",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "13819",
+        "levelspell": "20",
+        "name": "Summon Warhorse",
+        "minLevel": "20",
+        "mastery": false,
+        "icon": "spell_nature_swiftness",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "66235",
+        "levelspell": "40",
+        "name": "Ardent Defender",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "spell_holy_holybolt",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "121183",
+        "levelspell": "40",
+        "name": "Contemplation",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "inv_relics_libramofhope",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "25912",
+        "levelspell": "40",
+        "name": "Holy Shock",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "spell_holy_searinglight",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "23214",
+        "levelspell": "40",
+        "name": "Summon Charger",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_mount_charger",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "73630",
+        "levelspell": "40",
+        "name": "Summon Great Exarch's Elekk",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_mount_charger",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "69826",
+        "levelspell": "40",
+        "name": "Summon Great Sunwalker Kodo",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_mount_kodosunwalkerelite",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "34767",
+        "levelspell": "40",
+        "name": "Summon Thalassian Charger",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_mount_charger",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "hunter": [
+      {
+        "id": "121414",
+        "levelspell": "0",
+        "name": "Glaive Toss",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_upgrademoonglaive",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "117526",
+        "levelspell": "1",
+        "name": "Binding Shot",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_shaman_bindelemental",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "212621",
+        "levelspell": "1",
+        "name": "Marked Shot",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_hunter_markedshot",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "175686",
+        "levelspell": "1",
+        "name": "Stopping Power",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_misc_questionmark",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "61648",
+        "levelspell": "40",
+        "name": "Aspect of the Chameleon",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "trade_archaeology_trolllizardfootcharm",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "127933",
+        "levelspell": "40",
+        "name": "Fireworks",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "inv_misc_missilelargecluster_red",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "rogue": [
+      {
+        "id": "212205",
+        "levelspell": "0",
+        "name": "Create: Crimson Vial",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_misc_potiona5",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "56814",
+        "levelspell": "0",
+        "name": "Detection",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_spy",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "112974",
+        "levelspell": "0",
+        "name": "Leeching Poison",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "rogue_leeching_poison",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "22482",
+        "levelspell": "1",
+        "name": "Blade Flurry",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_warrior_punishingblow",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "86392",
+        "levelspell": "1",
+        "name": "Main Gauche",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_weapon_shortblade_15",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "5374",
+        "levelspell": "1",
+        "name": "Mutilate",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_dualwield",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "27576",
+        "levelspell": "1",
+        "name": "Mutilate Off-Hand",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_dualwield",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "2818",
+        "levelspell": "10",
+        "name": "Deadly Poison",
+        "minLevel": "10",
+        "mastery": false,
+        "icon": "ability_rogue_dualweild",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "8680",
+        "levelspell": "54",
+        "name": "Wound Poison",
+        "minLevel": "54",
+        "mastery": false,
+        "icon": "inv_misc_herb_16",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "priest": [
+      {
+        "id": "110745",
+        "levelspell": "0",
+        "name": "Divine Star",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_priest_divinestar",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "77489",
+        "levelspell": "0",
+        "name": "Echo of Light",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_holy_aspiration",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "120692",
+        "levelspell": "0",
+        "name": "Halo",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_priest_halo",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "215769",
+        "levelspell": "0",
+        "name": "Spirit of Redemption",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_enchant_essenceeternallarge",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "161862",
+        "levelspell": "1",
+        "name": "Ascension",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_priest_ascension",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "33110",
+        "levelspell": "1",
+        "name": "Prayer of Mending",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_holy_prayerofmendingtga",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "81782",
+        "levelspell": "5",
+        "name": "Power Word: Barrier",
+        "minLevel": "5",
+        "mastery": false,
+        "icon": "spell_holy_powerwordbarrier",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "47666",
+        "levelspell": "60",
+        "name": "Penance",
+        "minLevel": "60",
+        "mastery": false,
+        "icon": "spell_holy_penance",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "shaman": [
+      {
+        "id": "114911",
+        "levelspell": "0",
+        "name": "Ancestral Guidance",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_shaman_ancestralguidance",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "25504",
+        "levelspell": "0",
+        "name": "Windfury Attack",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_shaman_unleashweapon_wind",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "114089",
+        "levelspell": "0",
+        "name": "Windlash",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_nature_cyclone",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "114093",
+        "levelspell": "0",
+        "name": "Windlash Off-Hand",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_nature_cyclone",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "216965",
+        "levelspell": "1",
+        "name": "Disabling Totem",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_misc_questionmark",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "10444",
+        "levelspell": "1",
+        "name": "Flametongue Attack",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_shaman_unleashweapon_flame",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "8349",
+        "levelspell": "12",
+        "name": "Fire Nova",
+        "minLevel": "12",
+        "mastery": false,
+        "icon": "spell_shaman_firenova",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "115356",
+        "levelspell": "26",
+        "name": "Windstrike",
+        "minLevel": "26",
+        "mastery": false,
+        "icon": "ability_skyreach_four_wind",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "32175",
+        "levelspell": "40",
+        "name": "Stormstrike",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_shaman_stormstrike",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "32176",
+        "levelspell": "40",
+        "name": "Stormstrike Off-Hand",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_shaman_stormstrike",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "115360",
+        "levelspell": "40",
+        "name": "Windstrike Off-Hand",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_skyreach_four_wind",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "77478",
+        "levelspell": "50",
+        "name": "Earthquake",
+        "minLevel": "50",
+        "mastery": false,
+        "icon": "spell_shaman_earthquake",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "mage": [
+      {
+        "id": "131784",
+        "levelspell": "0",
+        "name": "Illusion",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_mask_01",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "210726",
+        "levelspell": "0",
+        "name": "Mark of Aluneth",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_staff_2h_artifactaegwynsstaff_d_01",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "113092",
+        "levelspell": "1",
+        "name": "Frost Bomb",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_mage_frostbomb",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "44461",
+        "levelspell": "1",
+        "name": "Living Bomb",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_mage_livingbomb",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "114954",
+        "levelspell": "1",
+        "name": "Nether Tempest",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_mage_nethertempest",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "7268",
+        "levelspell": "14",
+        "name": "Arcane Missiles",
+        "minLevel": "14",
+        "mastery": false,
+        "icon": "spell_nature_starfall",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "84721",
+        "levelspell": "81",
+        "name": "Frozen Orb",
+        "minLevel": "81",
+        "mastery": false,
+        "icon": "spell_frost_frozenorb",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "monk": [
+      {
+        "id": "196061",
+        "levelspell": "0",
+        "name": "Crosswinds",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_pandarenserpentgodmount_black",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "107270",
+        "levelspell": "0",
+        "name": "Spinning Crane Kick",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_cranekick_new",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "123725",
+        "levelspell": "1",
+        "name": "Breath of Fire",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_breathoffire",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "130654",
+        "levelspell": "1",
+        "name": "Chi Burst",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_arcane_arcanetorrent",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "132463",
+        "levelspell": "1",
+        "name": "Chi Wave",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_chiwave",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "175697",
+        "levelspell": "1",
+        "name": "Disabling Technique",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_misc_questionmark",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "117418",
+        "levelspell": "1",
+        "name": "Fists of Fury",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "monk_ability_fistoffury",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "123586",
+        "levelspell": "1",
+        "name": "Flying Serpent Kick",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "priest_icon_chakra_green",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "124507",
+        "levelspell": "1",
+        "name": "Gift of the Ox",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_healthsphere",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "125355",
+        "levelspell": "1",
+        "name": "Healing Sphere",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_healthsphere",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "119611",
+        "levelspell": "1",
+        "name": "Renewing Mist",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_renewingmists",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "124280",
+        "levelspell": "1",
+        "name": "Touch of Karma",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_touchofkarma",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "125883",
+        "levelspell": "1",
+        "name": "Zen Flight",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_monk_zenflight",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "209525",
+        "levelspell": "10",
+        "name": "Soothing Mist",
+        "minLevel": "10",
+        "mastery": false,
+        "icon": "ability_monk_soothingmists",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "druid": [
+      {
+        "id": "37846",
+        "levelspell": "0",
+        "name": "Force of Nature",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "trade_engineering",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "202771",
+        "levelspell": "0",
+        "name": "Full Moon",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "artifactability_balancedruid_fullmoon",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "202768",
+        "levelspell": "0",
+        "name": "Half Moon",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "artifactability_balancedruid_halfmoon",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "80863",
+        "levelspell": "0",
+        "name": "Sabertooth",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_druid_ferociousbite",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "102794",
+        "levelspell": "0",
+        "name": "Ursol's Vortex",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_druid_ursolsvortex",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "102352",
+        "levelspell": "1",
+        "name": "Cenarion Ward",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_druid_naturalperfection",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "81269",
+        "levelspell": "1",
+        "name": "Efflorescence",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_misc_herb_talandrasrose",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "48503",
+        "levelspell": "1",
+        "name": "Living Seed",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_druid_giftoftheearthmother",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "175682",
+        "levelspell": "1",
+        "name": "Nature's Control",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "inv_misc_questionmark",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "102547",
+        "levelspell": "1",
+        "name": "Prowl",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "ability_druid_prowl",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "157982",
+        "levelspell": "1",
+        "name": "Tranquility",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_nature_tranquility",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "61391",
+        "levelspell": "1",
+        "name": "Typhoon",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_frost_stun",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "145109",
+        "levelspell": "1",
+        "name": "Ysera's Gift",
+        "minLevel": "1",
+        "mastery": false,
+        "icon": "spell_nature_healingtouch",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "16870",
+        "levelspell": "10",
+        "name": "Clearcasting",
+        "minLevel": "10",
+        "mastery": false,
+        "icon": "spell_shadow_manaburn",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "236716",
+        "levelspell": "10",
+        "name": "Enraged Maul",
+        "minLevel": "10",
+        "mastery": false,
+        "icon": "ability_druid_maul",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "164815",
+        "levelspell": "16",
+        "name": "Sunfire",
+        "minLevel": "16",
+        "mastery": false,
+        "icon": "ability_mage_firestarter",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "127757",
+        "levelspell": "40",
+        "name": "Charm Woodland Creature",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "inv_misc_rabbit",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "164862",
+        "levelspell": "40",
+        "name": "Flap",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "inv_feather_12",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "210053",
+        "levelspell": "40",
+        "name": "Stag Form",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "inv_stagform",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "114282",
+        "levelspell": "40",
+        "name": "Treant Form",
+        "minLevel": "40",
+        "mastery": false,
+        "icon": "ability_druid_treeoflife",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "165962",
+        "levelspell": "58",
+        "name": "Flight Form",
+        "minLevel": "58",
+        "mastery": false,
+        "icon": "ability_druid_flightform",
+        "spec": "-1",
+        "passive": "0"
+      },
+      {
+        "id": "33778",
+        "levelspell": "64",
+        "name": "Lifebloom",
+        "minLevel": "64",
+        "mastery": false,
+        "icon": "inv_misc_herb_felblossom",
+        "spec": "-1",
+        "passive": "0"
+      }
+    ],
+    "demon_hunter": []
+  }
+}

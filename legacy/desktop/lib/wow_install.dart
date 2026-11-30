@@ -13,6 +13,7 @@ const bridgeFiles = [
   'CharacterSync.lua',
   'DesktopImport.lua',
   'ReboundBridge.lua',
+  'Loadouts.lua',
 ];
 
 String _normalized(String path) => path.replaceAll('\\', '/').toLowerCase();

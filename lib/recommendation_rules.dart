@@ -81,7 +81,7 @@ Recommendation recommendAbility(
     if (id == 196586) {
       return const Recommendation(
         17,
-        'Artifact combat ability: prioritize an easy Normal key. Disable if your character has not unlocked it.',
+        'Artifact combat ability: reserve an easy Normal key. The macro works when this ability becomes available to your character.',
       );
     }
     if (id == 1454) {
@@ -227,6 +227,27 @@ Recommendation recommendAbility(
   }
   final expanded = legionActionRules[spec]?[id];
   if (expanded != null && expanded.containsKey('priority')) {
+    final name = expanded['name'] as String? ?? '';
+    if (spec.startsWith('Mage') &&
+        (name.contains('Teleport:') || name.contains('Portal:'))) {
+      return Recommendation(
+        null,
+        'Travel spell #$id: requires the learned destination and matching faction. Place on Bar 6 for click-only use; never assigned automatically.',
+      );
+    }
+    if ([209997, 210000, 125050].contains(id)) {
+      return const Recommendation(
+        null,
+        'Optional pet command: requires the learned ability and an eligible active pet. Available for click-only placement; no automatic key.',
+      );
+    }
+    if ([5225, 210065].contains(id)) {
+      return const Recommendation(
+        null,
+        'Optional tracking: verify learned ability and form requirements in game. Available for click-only placement; no automatic key.',
+      );
+    }
+
     if (expanded['role'] == 'Control') {
       return Recommendation(
         pveMode == 'dungeon' ? 34 : null,

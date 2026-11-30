@@ -138,7 +138,10 @@ void main() {
     before.assignSpell(29722, 'R');
     final after = snapshot.buildProfile(before);
     expect(after.selectedTalents[0], 196406);
-    expect(after.artifactAbilityEnabled, isTrue);
+    expect(
+      after.available.any((a) => a.id == artifactAbilities[after.spec]),
+      isTrue,
+    );
     expect(after.bindings[29722], 'R');
     expect(after.macros.single.macroName, 'Other');
     expect(before.selectedTalents, isEmpty);

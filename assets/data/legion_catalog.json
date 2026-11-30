@@ -2571,6 +2571,27 @@
         "source": "https://legion-shoot.tauri.hu/?spell=1543"
       },
       {
+        "id": 209997,
+        "name": "Play Dead",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=209997"
+      },
+      {
+        "id": 210000,
+        "name": "Wake Up",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=210000"
+      },
+      {
+        "id": 125050,
+        "name": "Fetch",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=125050"
+      },
+      {
         "id": 34026,
         "name": "Kill Command",
         "role": "Core",
@@ -3047,6 +3068,27 @@
         "role": "Optional",
         "priority": null,
         "source": "https://legion-shoot.tauri.hu/?spell=1543"
+      },
+      {
+        "id": 209997,
+        "name": "Play Dead",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=209997"
+      },
+      {
+        "id": 210000,
+        "name": "Wake Up",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=210000"
+      },
+      {
+        "id": 125050,
+        "name": "Fetch",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=125050"
       },
       {
         "id": 19434,
@@ -3540,6 +3582,27 @@
         "role": "Optional",
         "priority": null,
         "source": "https://legion-shoot.tauri.hu/?spell=1543"
+      },
+      {
+        "id": 209997,
+        "name": "Play Dead",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=209997"
+      },
+      {
+        "id": 210000,
+        "name": "Wake Up",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=210000"
+      },
+      {
+        "id": 125050,
+        "name": "Fetch",
+        "role": "Optional",
+        "priority": null,
+        "source": "https://legion-shoot.tauri.hu/?spell=125050"
       },
       {
         "id": 190928,
@@ -8462,13 +8525,6 @@
         "source": "https://legion-shoot.tauri.hu/?spell=80353"
       },
       {
-        "id": 193759,
-        "name": "Teleport: Hall of the Guardian",
-        "role": "Optional",
-        "priority": null,
-        "source": "https://legion-shoot.tauri.hu/?spell=193759"
-      },
-      {
         "id": 30451,
         "name": "Arcane Blast",
         "role": "Core",
@@ -8884,13 +8940,6 @@
         "source": "https://legion-shoot.tauri.hu/?spell=80353"
       },
       {
-        "id": 193759,
-        "name": "Teleport: Hall of the Guardian",
-        "role": "Optional",
-        "priority": null,
-        "source": "https://legion-shoot.tauri.hu/?spell=193759"
-      },
-      {
         "id": 133,
         "name": "Fireball",
         "role": "Core",
@@ -9283,13 +9332,6 @@
         "role": "Optional",
         "priority": null,
         "source": "https://legion-shoot.tauri.hu/?spell=80353"
-      },
-      {
-        "id": 193759,
-        "name": "Teleport: Hall of the Guardian",
-        "role": "Optional",
-        "priority": null,
-        "source": "https://legion-shoot.tauri.hu/?spell=193759"
       },
       {
         "id": 116,

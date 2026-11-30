@@ -270,6 +270,12 @@ class KeyboardBoard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (owners.any((a) => profile.lockedBindings.contains(a.id)))
+                    const Positioned(
+                      bottom: 1,
+                      right: 2,
+                      child: Icon(Icons.lock, size: 14, color: Colors.amber),
+                    ),
                   if (locked)
                     Center(
                       child: Icon(

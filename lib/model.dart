@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'talent_data.dart';
+import 'travel_menus.dart';
+export 'travel_menus.dart';
 import 'legion_catalog.dart';
 import 'custom_macro.dart';
 export 'custom_macro.dart';
@@ -67,16 +69,25 @@ class Ability {
   const Ability(this.id, this.name, this.role)
     : isItem = false,
       isMacro = false,
-      macroIcon = null;
+      macroIcon = null,
+      flyout = null;
   const Ability.item(int itemId, this.name, this.role)
     : id = -itemId,
       isItem = true,
       isMacro = false,
-      macroIcon = null;
+      macroIcon = null,
+      flyout = null;
   const Ability.macro(this.id, this.name, this.macroIcon)
     : role = 'Custom macro',
       isItem = false,
-      isMacro = true;
+      isMacro = true,
+      flyout = null;
+  const Ability.flyout(this.id, this.name, this.flyout, this.macroIcon)
+    : role = 'Travel menu',
+      isItem = false,
+      isMacro = false;
+  final String? flyout;
+  bool get isFlyout => flyout != null;
   final int id;
   final bool isItem;
   final bool isMacro;
@@ -181,6 +192,10 @@ final catalogs = <String, List<Ability>>{
       entry.key: [
         for (final a in entry.value['abilities'] as List)
           Ability(a['id'] as int, a['name'] as String, a['role'] as String),
+        if (entry.key.startsWith('Mage')) ...[
+          const Ability.flyout(-900001, 'Teleport', 'TELEPORT', 3561),
+          const Ability.flyout(-900002, 'Portal', 'PORTAL', 10059),
+        ],
         const Ability.item(5512, 'Use Healthstone', 'Healing'),
       ],
 };
@@ -322,17 +337,12 @@ class Profile {
   String keyboardLayout = 'tr';
   String keyboardAppearance = 'classic';
   bool mouseoverCombatRez = false;
-  bool artifactAbilityEnabled = true;
-  void setArtifactAbilityEnabled(bool value) {
-    artifactAbilityEnabled = value;
-    suggest(preserveBindings: true);
-  }
-
   List<List<String>> get displayedKeyboardRows =>
       keyboardLayout == 'en' ? englishKeyboardRows : keyboardRows;
   String activePet = 'felhunter';
   String servicePet = 'felhunter';
   String pveMode = 'raid';
+  String setName = '';
   Map<String, String> get availablePets => {
     for (final entry in petNames.entries)
       if ((entry.key != 'felguard' || spec == 'Warlock · Demonology') &&
@@ -363,7 +373,14 @@ class Profile {
 
   final Map<int, bool> recommendationOverrides = {};
   bool recommendationMigrated = false;
+  bool travelMenusMigrated = false;
   Recommendation recommendation(int id) {
+    if (id == -900001 || id == -900002) {
+      return const Recommendation(
+        null,
+        'Travel menu: place on Bar 6. Opens your learned destinations in the native WoW flyout; no individual destination keys.',
+      );
+    }
     final macro = macroFor(id);
     if (macro != null) {
       return Recommendation(
@@ -388,6 +405,15 @@ class Profile {
           ? 'Manually excluded · '
           : ''}${recommendation(id).reason}';
   void setSpellIncluded(int id, bool value) {
+    if (value && (id == -900001 || id == -900002)) {
+      throw StateError(
+        'Place travel menus on Bar 6; they are native click-only flyouts.',
+      );
+    }
+    if (!value && lockedBindings.contains(id)) {
+      throw StateError('Unlock this binding first.');
+    }
+    if (value) utilitySlots.removeWhere((slot, spell) => spell == id);
     recommendationOverrides[id] = value;
     if (value) {
       enabled.add(id);
@@ -406,6 +432,31 @@ class Profile {
     suggest(preserveBindings: true);
   }
 
+  final Set<int> lockedBindings = {};
+  final Map<int, int> utilitySlots = {}; // Bar 6: button (1–12) -> spell ID.
+  bool isSpellKeyLocked(String key) =>
+      lockedBindings.any((id) => bindings[id] == key);
+  void toggleBindingLock(int id) {
+    if (lockedBindings.remove(id)) return;
+    if (bindings[id] != null && enabled.contains(id)) lockedBindings.add(id);
+  }
+
+  void placeUtility(int slot, int id) {
+    if (slot < 1 ||
+        slot > 12 ||
+        !available.any((a) => a.id == id && !a.isMacro && !a.isItem)) {
+      throw StateError('Choose an available spell for Bar 6.');
+    }
+    if (lockedBindings.contains(id)) {
+      throw StateError(
+        'Unlock this binding before moving it to a click-only bar.',
+      );
+    }
+    utilitySlots.removeWhere((other, value) => value == id);
+    utilitySlots[slot] = id;
+    setSpellIncluded(id, false);
+  }
+
   bool movementLocked = false;
   final Set<String> excludedKeys = {};
   bool isKeyExcluded(String binding) =>
@@ -419,6 +470,11 @@ class Profile {
     if (movementLocked && movement.values.any(keys.contains)) {
       throw StateError('Unlock movement before excluding its keys.');
     }
+    if (lockedBindings.any(
+      (id) => keys.contains(bindings[id]?.split('-').last),
+    )) {
+      throw StateError('Unlock spell bindings before excluding their keys.');
+    }
     excludedKeys
       ..clear()
       ..addAll(keys);
@@ -427,6 +483,8 @@ class Profile {
   }
 
   void resetKeyLayout() {
+    lockedBindings.clear();
+    utilitySlots.clear();
     recommendationOverrides.clear();
     excludedKeys.clear();
     movementLocked = false;
@@ -445,10 +503,7 @@ class Profile {
   Iterable<Talent> get chosenTalents => talentRows
       .expand((r) => r)
       .where((t) => selectedTalents.containsValue(t.id));
-  Set<int> get _hiddenSpells => {
-    ...chosenTalents.expand((t) => t.replaces),
-    if (!artifactAbilityEnabled) artifactAbilities[spec]!,
-  };
+  Set<int> get _hiddenSpells => {...chosenTalents.expand((t) => t.replaces)};
   Set<int> get hiddenAbilities => {
     ..._hiddenSpells,
     for (final macro in macros)
@@ -492,6 +547,8 @@ class Profile {
     if (!availablePets.containsKey(activePet)) activePet = 'felhunter';
     final after = available.map((a) => a.id).toSet();
     for (final removed in before.difference(after)) {
+      lockedBindings.remove(removed);
+      utilitySlots.removeWhere((slot, spell) => spell == removed);
       enabled.remove(removed);
       bindings.remove(removed);
     }
@@ -500,6 +557,9 @@ class Profile {
   }
 
   void assignMovement(String action, String key) {
+    if (isSpellKeyLocked(key)) {
+      throw StateError('Unlock this spell binding first.');
+    }
     if (isKeyExcluded(key)) throw StateError('This key is excluded.');
     if (movementLocked) {
       throw StateError('Movement is locked. Unlock it first.');
@@ -513,6 +573,15 @@ class Profile {
   }
 
   void assignSpell(int id, String key) {
+    if (id == -900001 || id == -900002) {
+      throw StateError(
+        'Place travel menus on Bar 6; they are native click-only flyouts.',
+      );
+    }
+    if ((lockedBindings.contains(id) && bindings[id] != key) ||
+        (isSpellKeyLocked(key) && bindings[id] != key)) {
+      throw StateError('Unlock the affected spell binding first.');
+    }
     if (isKeyExcluded(key)) throw StateError('This key is excluded.');
     if (isMovementKeyLocked(key)) {
       throw StateError('This movement key is locked. Unlock it first.');
@@ -523,15 +592,19 @@ class Profile {
   }
 
   void suggest({bool preserveBindings = false}) {
-    if (!preserveBindings) bindings.clear();
+    if (!preserveBindings) {
+      bindings.removeWhere((id, key) => !lockedBindings.contains(id));
+    }
     enabled
       ..clear()
       ..addAll(
         available
             .where(
               (a) =>
-                  recommendationOverrides[a.id] ??
-                  recommendation(a.id).automatic,
+                  !utilitySlots.containsValue(a.id) &&
+                  (lockedBindings.contains(a.id) ||
+                      (recommendationOverrides[a.id] ??
+                          recommendation(a.id).automatic)),
             )
             .map((a) => a.id),
       );
@@ -647,7 +720,21 @@ class Profile {
   }
 
   List<String> get errors {
+    final nameInvalid =
+        utf8.encode(setName.trim()).length > 80 ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(setName);
     final result = <String>[];
+    for (final entry in utilitySlots.entries) {
+      if (entry.key < 1 ||
+          entry.key > 12 ||
+          !available.any(
+            (a) => a.id == entry.value && !a.isItem && !a.isMacro,
+          )) {
+        result.add(
+          'Bar 6 / ${entry.key}: this spell is unavailable in the selected build. Clear or replace it.',
+        );
+      }
+    }
     final seen = <String, String>{};
     for (final entry in movement.entries) {
       if (isKeyExcluded(entry.value)) {
@@ -695,7 +782,14 @@ class Profile {
       }
       seen[key] = a.name;
     }
-    if (active.isEmpty) result.add('Select at least one spell.');
+    if (nameInvalid) {
+      result.add(
+        'Set name must fit 80 UTF-8 bytes and contain no control characters.',
+      );
+    }
+    if (active.isEmpty && utilitySlots.isEmpty) {
+      result.add('Select at least one spell.');
+    }
     if (active.length + movement.length > 80) {
       result.add(
         'The addon accepts at most 80 spell, macro, item and movement assignments.',
@@ -711,6 +805,26 @@ class Profile {
             '${bindings[a.id]}: ${systemKeys[bindings[a.id]]} default action may be overwritten.',
       )
       .toList();
+
+  String exportLoadout() => [
+    utilitySlots.values.any((id) => id == -900001 || id == -900002)
+        ? 'REBOUND_SET:3:70305'
+        : utilitySlots.isEmpty
+        ? 'REBOUND_SET:1:70305'
+        : 'REBOUND_SET:2:70305',
+    'SPEC:${legionSpecs[spec]!['id']}',
+    'NAME:${macroHex(setName.trim().isEmpty ? (pveMode == 'dungeon' ? 'M+' : 'Raid') : setName.trim())}',
+    for (final row in (selectedTalents.keys.toList()..sort()))
+      'TALENT:${row + 1}:${selectedTalents[row]}',
+    for (final slot in (utilitySlots.keys.toList()..sort()))
+      'SLOT:6:$slot:${utilitySlots[slot] == -900001
+          ? 'FLYOUT:TELEPORT'
+          : utilitySlots[slot] == -900002
+          ? 'FLYOUT:PORTAL'
+          : utilitySlots[slot]}',
+    'BINDINGS',
+    export(),
+  ].join('\n');
 
   String export() {
     if (errors.isNotEmpty) {
@@ -746,6 +860,7 @@ class Profile {
     'activePet': activePet,
     'servicePet': servicePet,
     'pveMode': pveMode,
+    'setName': setName,
     'recommendationOverrides': recommendationOverrides.map(
       (id, value) => MapEntry('$id', value),
     ),
@@ -753,9 +868,10 @@ class Profile {
     'keyboardLayout': keyboardLayout,
     'keyboardAppearance': keyboardAppearance,
     'mouseoverCombatRez': mouseoverCombatRez,
-    'artifactAbilityEnabled': artifactAbilityEnabled,
     'movement': movement,
     'movementLocked': movementLocked,
+    'lockedBindings': lockedBindings.toList(),
+    'utilitySlots': utilitySlots.map((slot, id) => MapEntry('$slot', id)),
     'excludedKeys': excludedKeys.toList(),
     'talents': selectedTalents.map((row, id) => MapEntry('$row', id)),
     'abilities': abilities
@@ -764,7 +880,11 @@ class Profile {
             'id': a.id,
             'name': a.name,
             'role': a.role,
-            'kind': a.isItem ? 'item' : 'spell',
+            'kind': a.isFlyout
+                ? 'flyout'
+                : a.isItem
+                ? 'item'
+                : 'spell',
           },
         )
         .toList(),
@@ -774,6 +894,13 @@ class Profile {
   static Profile fromJson(String source) {
     final data = jsonDecode(source) as Map<String, dynamic>;
     final p = Profile(data['spec'] as String);
+    bool retired(int id) =>
+        (p.spec.startsWith('Mage') && travelDestinations.containsKey(id)) ||
+        (p.spec.startsWith('Druid') && [5225, 210065].contains(id));
+    p.travelMenusMigrated = (data['abilities'] as List).any(
+      (a) => retired(a['id'] as int),
+    );
+    p.setName = data['setName'] as String? ?? '';
     for (final raw in data['customMacros'] as List? ?? []) {
       final macro = CustomMacro.fromJson(raw as Map<String, dynamic>);
       if (p.macros.length >= 32 ||
@@ -790,7 +917,6 @@ class Profile {
     }
     p.sideButtons = data['sideButtons'] as bool;
     p.mouseoverCombatRez = data['mouseoverCombatRez'] as bool? ?? false;
-    p.artifactAbilityEnabled = data['artifactAbilityEnabled'] as bool? ?? true;
     if (keyboardLayouts.containsKey(data['keyboardLayout'])) {
       p.keyboardLayout = data['keyboardLayout'] as String;
     }
@@ -808,13 +934,16 @@ class Profile {
     }
     if (data['recommendationOverrides'] is Map) {
       (data['recommendationOverrides'] as Map).forEach((id, value) {
-        p.recommendationOverrides[int.parse(id as String)] = value as bool;
+        if (!retired(int.parse(id as String))) {
+          p.recommendationOverrides[int.parse(id)] = value as bool;
+        }
       });
     }
     p.movementLocked = data['movementLocked'] as bool? ?? false;
     p.excludedKeys.addAll((data['excludedKeys'] as List? ?? []).cast<String>());
     p.abilities.clear();
     for (final a in data['abilities'] as List) {
+      if (retired(a['id'] as int)) continue;
       // Preserve bindings from older profiles while refreshing built-in labels.
       final current = catalogs[p.spec]!
           .where((spell) => spell.id == a['id'])
@@ -829,8 +958,12 @@ class Profile {
     }
     p.enabled
       ..clear()
-      ..addAll((data['enabled'] as List).cast<int>());
-    var catalogExpanded = false;
+      ..addAll(
+        (data['enabled'] as List).cast<int>().where((id) => !retired(id)),
+      );
+    var catalogExpanded = (data['abilities'] as List).any(
+      (a) => retired(a['id'] as int),
+    );
     for (final ability in catalogs[p.spec]!) {
       if (!p.abilities.any((a) => a.id == ability.id)) {
         p.abilities.add(ability);
@@ -839,7 +972,9 @@ class Profile {
       }
     }
     (data['bindings'] as Map).forEach((k, v) {
-      p.bindings[int.parse(k as String)] = v as String;
+      if (!retired(int.parse(k as String))) {
+        p.bindings[int.parse(k)] = v as String;
+      }
     });
     if (data['movement'] is Map) {
       p.movement
@@ -856,6 +991,26 @@ class Profile {
         }
       });
     }
+    p.lockedBindings.addAll(
+      (data['lockedBindings'] as List? ?? []).cast<int>().where(
+        (id) =>
+            p.bindings.containsKey(id) &&
+            p.enabled.contains(id) &&
+            p.available.any((a) => a.id == id),
+      ),
+    );
+    if (data['utilitySlots'] is Map) {
+      (data['utilitySlots'] as Map).forEach((slot, id) {
+        var action = id as int;
+        if (retired(action)) {
+          final menu = travelDestinations[action];
+          if (!p.spec.startsWith('Mage') || menu == null) return;
+          action = menu == 'PORTAL' ? -900002 : -900001;
+          if (p.utilitySlots.containsValue(action)) return;
+        }
+        p.placeUtility(int.parse(slot as String), action);
+      });
+    }
     if (!p.availablePets.containsKey(p.activePet)) p.activePet = 'felhunter';
     if (!p.availableServicePets.containsKey(p.servicePet)) {
       p.servicePet = 'felhunter';
@@ -863,7 +1018,7 @@ class Profile {
     if (data['recommendationVersion'] != 3) {
       p.suggest();
       p.recommendationMigrated = true;
-    } else if (catalogExpanded) {
+    } else if (catalogExpanded || data['artifactAbilityEnabled'] == false) {
       p.suggest(preserveBindings: true);
     }
     return p;

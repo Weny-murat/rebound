@@ -40,13 +40,31 @@ Future<bool> editExcludedKeys(BuildContext context, Profile profile) async {
                                 label: Text(key),
                                 selected: draft.contains(key),
                                 avatar:
-                                    profile.movementLocked &&
-                                        profile.movement.containsValue(key)
+                                    (profile.movementLocked &&
+                                            profile.movement.containsValue(
+                                              key,
+                                            )) ||
+                                        profile.lockedBindings.any(
+                                          (id) =>
+                                              profile.bindings[id]
+                                                  ?.split('-')
+                                                  .last ==
+                                              key,
+                                        )
                                     ? const Icon(Icons.lock_outline, size: 14)
                                     : null,
                                 onSelected:
-                                    profile.movementLocked &&
-                                        profile.movement.containsValue(key)
+                                    (profile.movementLocked &&
+                                            profile.movement.containsValue(
+                                              key,
+                                            )) ||
+                                        profile.lockedBindings.any(
+                                          (id) =>
+                                              profile.bindings[id]
+                                                  ?.split('-')
+                                                  .last ==
+                                              key,
+                                        )
                                     ? null
                                     : (value) => refresh(() {
                                         if (value) {
@@ -64,7 +82,7 @@ Future<bool> editExcludedKeys(BuildContext context, Profile profile) async {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Unlock movement before excluding a locked movement key. If too few keys remain, unassigned spells are shown as warnings.',
+                      'Unlock the binding before excluding a locked movement or spell key. If too few keys remain, unassigned spells are shown as warnings.',
                       style: TextStyle(color: Colors.amber),
                     ),
                   ],
@@ -97,7 +115,7 @@ Future<bool> resetLayout(BuildContext context, Profile profile) async {
     builder: (context) => AlertDialog(
       title: const Text('Reset to default'),
       content: const Text(
-        'Clears excluded keys, unlocks movement and restores W/A/S/D + Q/E movement. Spell inclusion preferences reset and combat recommendations are regenerated.\n\nYour class/spec, talents, mouse, pet and custom spells are preserved. This only changes the layout in the app.',
+        'Clears click-only slots, spell locks and excluded keys, unlocks movement and restores W/A/S/D + Q/E movement. Spell inclusion preferences reset and combat recommendations are regenerated.\n\nYour class/spec, talents, mouse, pet and custom spells are preserved. This only changes the layout in the app.',
       ),
       actions: [
         TextButton(

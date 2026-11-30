@@ -95,18 +95,14 @@ void main() {
     expect(p.bindings.containsKey(5782), isFalse);
   });
 
-  test('All artifact toggles and all specs remain valid in both PvE modes', () {
+  test('Artifact actions remain available for all specs in both PvE modes', () {
     for (final spec in catalogs.keys) {
       for (final mode in pveModes.keys) {
         final p = Profile(spec)..setPveMode(mode);
         final id = artifactAbilities[spec]!;
         expect(p.bindings[id], isNotNull);
-        final before = Map<int, String>.of(p.bindings)..remove(id);
-        p.setArtifactAbilityEnabled(false);
-        expect(p.bindings, before);
-        expect(p.available.any((a) => a.id == id), isFalse);
-        p.setArtifactAbilityEnabled(true);
-        expect(p.bindings[id], isNotNull);
+        expect(p.available.any((a) => a.id == id), isTrue);
+        expect(Profile.fromJson(p.toJson()).bindings[id], p.bindings[id]);
         expect(p.errors, isEmpty, reason: '$spec $mode');
       }
     }

@@ -8,14 +8,17 @@ class TalentPanel extends StatelessWidget {
     super.key,
     required this.profile,
     required this.onChanged,
+    this.initiallyExpanded = false,
   });
   final Profile profile;
   final VoidCallback onChanged;
+  final bool initiallyExpanded;
   @override
   Widget build(BuildContext context) {
     final levels = profile.talentLevels;
     return Card(
       child: ExpansionTile(
+        initiallyExpanded: initiallyExpanded,
         title: Text('Talents · ${profile.selectedTalents.length}/7'),
         subtitle: const Text(
           'Choose one per row. Active spells are added automatically.',

@@ -10,10 +10,28 @@ local bases={'1','2','3','4','5','Q','E','R','T','F','G','S','Z','X','C','V','B'
 local primary={'1','2','3','4','5','Q','E','R','T','F','G','S'}
 local fixedBars={['']=2,['SHIFT-']=3,['ALT-']=4,['CTRL-']=5}
 local prefixes={'','SHIFT-','ALT-','CTRL-','ALT-SHIFT-','CTRL-SHIFT-','CTRL-ALT-','CTRL-ALT-SHIFT-'}
+local function copy(value)
+  if type(value)~='table' then return value end
+  local result={}; for k,v in pairs(value) do result[k]=copy(v) end; return result
+end
+local function contextKey(spec,set) return tostring(spec or 0)..':'..tostring(set) end
 local function state()
   ReboundGuideState=ReboundGuideState or {}
-  return ReboundGuideState
+  local root=ReboundGuideState
+  if not root.contexts then
+    local legacy=copy(root)
+    root.contexts={}
+    local b=legacy.nativeBackup
+    local key=contextKey(b and b.spec or GetSpecialization(),b and b.set or GetCurrentBindingSet())
+    root.contexts[key]=legacy
+    for k in pairs(legacy) do root[k]=nil end
+  end
+  local key=contextKey(GetSpecialization(),GetCurrentBindingSet())
+  root.contexts[key]=root.contexts[key] or {}
+  return root.contexts[key]
 end
+function api:GetState() return state() end
+function api:IsActive() return state().native==true end
 local function engine()
   local E=ElvUI and ElvUI[1]
   if not E or not E.initialized or not E.data then error('ElvUI must be enabled and initialized.') end
@@ -53,10 +71,10 @@ targetRule('harm',{585,14914,8092,15407,32379,129250,214621,205351,205448,205065
 targetRule('hybrid',{47540,20473,115098})
 targetRule('rez',{61999,20484,2006,7328,2008,50769,115178})
 targetRule('soulstone',{20707})
-function api:SpellMacroBody(id)
+function api:SpellMacroBody(id,forceMouseover)
   local name=GetSpellInfo(id)
   if not name then return end
-  local mode=targeting[id]
+  local mode=(forceMouseover or not ReboundSettings or ReboundSettings.nativeMouseover~=false) and targeting[id]
   local condition=mode=='help' and '[@mouseover,help,nodead][help,nodead][@player] '
     or mode=='harm' and '[@mouseover,harm,nodead][harm,nodead] '
     or mode=='hybrid' and '[@mouseover,help,nodead][@mouseover,harm,nodead][help,nodead][harm,nodead][@player] '
@@ -68,7 +86,7 @@ local function generatedSpell(row)
   if row.kind~='macro' or not row.name then return end
   local id=tonumber(row.name:match('^RB_[SM](%d+)$'))
   local name=id and GetSpellInfo(id)
-  if name and (norm(row.body)=='#showtooltip '..name..'\n/cast '..name or norm(row.body)==api:SpellMacroBody(id)) then return id end
+  if name and (norm(row.body)=='#showtooltip '..name..'\n/cast '..name or norm(row.body)==api:SpellMacroBody(id,true)) then return id end
 end
 local function findSpell(name)
   local _,_,_,_,_,_,id=GetSpellInfo(name)
@@ -88,7 +106,12 @@ local function resolve(command)
   if kind=='SPELL' then return {kind='spell',id=findSpell(value),name=value}
   elseif kind=='ITEM' then
     local _,link=GetItemInfo(value)
-    return {kind='item',id=tonumber(value:match('item:(%d+)')) or (link and tonumber(link:match('item:(%d+)')))}
+    local id=tonumber(value) or tonumber(value:match('item:(%d+)')) or (link and tonumber(link:match('item:(%d+)')))
+    -- SetBindingItem may persist a name instead of an ID. Legion can return no
+    -- item link for that name when the stone is absent or its cache is cold.
+    -- Healthstone is the built-in item supported by our binding import.
+    if not id and (value=='Healthstone' or value==GetItemInfo(5512)) then id=5512 end
+    return {kind='item',id=id,name=value}
   elseif kind=='MACRO' then
     local id=tonumber(value) or GetMacroIndexByName(value)
     if not id or id<=0 then error('Missing macro: '..value) end
@@ -113,6 +136,36 @@ function api:Collect()
   end
   return rows
 end
+local function flyoutBookSlot(wanted)
+  if not GetNumSpellTabs or not GetSpellTabInfo or not GetSpellBookItemInfo then return end
+  for tab=1,GetNumSpellTabs() do
+    local _,_,offset,count=GetSpellTabInfo(tab)
+    if offset and count then for slot=offset+1,offset+count do
+      local kind,id=GetSpellBookItemInfo(slot,'spell')
+      if kind=='FLYOUT' and id==wanted then return slot end
+    end end
+  end
+end
+function api:ResolveTravelMenu(menu)
+  if menu~='PORTAL' and menu~='TELEPORT' then error('Unsupported travel menu.') end
+  if not GetFlyoutInfo or not GetFlyoutSlotInfo or not GetNumSpellTabs then error('Travel flyout API unavailable.') end
+  for tab=1,GetNumSpellTabs() do
+    local _,_,offset,count=GetSpellTabInfo(tab)
+    if offset and count then for slot=offset+1,offset+count do
+      local kind,id=GetSpellBookItemInfo(slot,'spell')
+      if kind=='FLYOUT' then
+        local name,_,size,known=GetFlyoutInfo(id)
+        if known then for index=1,size do
+          local spell,override,learned=GetFlyoutSlotInfo(id,index)
+          if learned and ((ReboundTravelDestinations or {})[spell]==menu or (ReboundTravelDestinations or {})[override]==menu) then
+            return {kind='flyout',id=id,name=name or menu}
+          end
+        end end
+      end
+    end end
+  end
+  error('No learned '..menu..' flyout found in your spellbook. Learn a destination first.')
+end
 local function pickup(row)
   ClearCursor()
   if row.kind=='spell' then PickupSpell(row.id)
@@ -126,7 +179,22 @@ local function pickup(row)
       if norm(body)~=norm(row.body) then error('Macro changed: '..row.name) end
     end
     PickupMacro(id)
-  elseif row.kind=='flyout' then PickupSpellBookItem(row.id,'flyout')
+  elseif row.kind=='flyout' then
+    local slot=flyoutBookSlot(row.id)
+    if not slot then error('Flyout is no longer in your spellbook: '..tostring(row.id)) end
+    PickupSpellBookItem(slot,'spell')
+  elseif row.kind=='summonmount' then
+    -- Legion Pickup takes a filtered display index, not the action's mount ID.
+    -- Match the cursor ID so journal sorting cannot restore the wrong mount.
+    local journal=C_MountJournal
+    if not journal or not journal.Pickup or not journal.GetNumDisplayedMounts then error('Mount journal API unavailable.') end
+    for index=0,journal.GetNumDisplayedMounts() do
+      journal.Pickup(index)
+      local kind,id=GetCursorInfo()
+      if kind=='mount' and id==row.id then return true end
+      ClearCursor()
+    end
+    error('Cannot restore mount '..tostring(row.id)..'. Clear mount journal search/filters and retry.')
   elseif row.kind=='equipmentset' then PickupEquipmentSet(row.id)
   elseif row.kind=='companion' then PickupCompanion(row.subtype,row.id)
   elseif row.kind then error('Unsupported action type: '..tostring(row.kind)) end
@@ -134,7 +202,29 @@ local function pickup(row)
 end
 local function put(slot,row)
   if row.kind then
-    if not pickup(row) then error('Could not pick up '..tostring(row.name or row.id)) end
+    local picked=pickup(row)
+    if not picked and row.kind=='spell' then
+      -- Old talent spells can remain in action slots after becoming unlearned.
+      -- Legion cannot pick those up by ID; preserve their cast via a macro.
+      local spell=GetSpellInfo(row.id)
+      if spell then
+        local name='RB_S'..row.id
+        local body='#showtooltip '..spell..'\n/cast '..spell
+        local id,err,reason=ReboundCustomMacros:Check(name,body)
+        if not id and reason~='missing' then error(err) end
+        if not id then
+          local account,character=GetNumMacros()
+          local perCharacter=character<(MAX_CHARACTER_MACROS or 18)
+          if not perCharacter and account>=(MAX_ACCOUNT_MACROS or 120) then error('Free a macro slot to restore unlearned spell '..spell) end
+          if #body>255 then error('Restore macro exceeds client limit: '..spell) end
+          id=CreateMacro(name,'INV_Misc_QuestionMark',body,perCharacter)
+          if not id or ReboundCustomMacros:Check(name,body)~=id then error('Could not create restore macro: '..name) end
+        end
+        row={kind='macro',id=id,name=name,body=body}
+        picked=pickup(row)
+      end
+    end
+    if not picked then error('Could not pick up '..tostring(row.name or row.id)) end
     PlaceAction(slot); ClearCursor()
     local kind,id=GetActionInfo(slot)
     local expected=row.kind=='macro' and GetMacroIndexByName(row.name) or row.id
@@ -142,23 +232,103 @@ local function put(slot,row)
   elseif GetActionInfo(slot) then PickupAction(slot); ClearCursor() end
 end
 local function validBackup(row)
-  return not row.kind or row.kind=='spell' or row.kind=='item' or row.kind=='macro'
+  if row.kind=='summonmount' then
+    local ok,result=pcall(pickup,row); ClearCursor()
+    if not ok then error(result) end
+    return result
+  end
+  return not row.kind or row.kind=='spell' or row.kind=='item' or row.kind=='macro' or row.kind=='flyout'
 end
 local function restoreBackup(backup)
+  if InCombatLockdown() or GetCursorInfo() then error('Leave combat and clear the cursor first.') end
+  if backup.set~=GetCurrentBindingSet() or backup.spec~=GetSpecialization() or backup.owner~=UnitName('player')..'-'..GetRealmName() then error('Return to the original character, spec and binding set first.') end
   for slot,row in pairs(backup.slots) do put(slot,row) end
   for key,command in pairs(backup.keys) do
     if not SetBinding(key,command~='' and command or nil) then error('Could not restore key '..key) end
   end
-  SaveBindings(backup.set)
+  if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
+end
+local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured'}
+local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells'}
+local function captureProfile()
+  local E=engine()
+  local current=E.data:GetCurrentProfile()
+  local source=E.data.profiles and E.data.profiles.Rebound
+  if current=='Rebound' or not source then source=E.data.profile end
+  local snapshot={current=current,fields={}}
+  for _,key in ipairs(profileFields) do snapshot.fields[key]=copy(source[key]) end
+  return snapshot
+end
+-- Restore tables in place so AceDB defaults/metatables and ElvUI references survive.
+local function replace(target,source)
+  for key in pairs(target) do if source[key]==nil then target[key]=nil end end
+  for key,value in pairs(source) do
+    if type(value)=='table' and type(target[key])=='table' then replace(target[key],value)
+    else target[key]=copy(value) end
+  end
+end
+local function restoreProfile(snapshot)
+  if not snapshot then return end -- legacy backups only recorded the profile name
+  local E=engine()
+  local target=E.data.profiles and E.data.profiles.Rebound
+  if not target and E.data:GetCurrentProfile()=='Rebound' then target=E.data.profile end
+  if target then
+    for _,key in ipairs(profileFields) do
+      local value=snapshot.fields[key]
+      if type(value)=='table' and type(target[key])=='table' then replace(target[key],value)
+      else target[key]=copy(value) end
+    end
+  end
+  E.data:SetProfile(snapshot.current)
+  E:UpdateAll(true)
+end
+function api:RestoreSnapshot(backup)
+  -- Resolve ElvUI before touching slots/keys; keep the caller's backup on any error.
+  engine()
+  restoreBackup(backup)
+  restoreProfile(backup.profile)
+  if backup.labels~=nil and ReboundBindingLabels then ReboundBindingLabels:SetEnabled(backup.labels) end
+  if backup.metadata then
+    for _,key in ipairs(stateFields) do state()[key]=copy(backup.metadata[key]) end
+    state().nativeBackup=copy(backup.firstBackup)
+  end
+  state().recovery=nil
+  local ok,err=pcall(self.Refresh,self)
+  if not ok then print('Rebound: layout restored; display refresh failed: '..tostring(err)) end
 end
 function api:Plan(rows)
   if InCombatLockdown() then error('Leave combat first.') end
   if GetCursorInfo() then error('Finish dragging the current item/spell first.') end
   rows=rows or self:Collect()
+  local utility=self.requestedUtility or state().utilitySpells or {}
+  for button=1,12 do
+    local id=utility[button]
+    if id then
+      local row
+      if type(id)=='string' then row=self:ResolveTravelMenu(id)
+      else
+        local name=GetSpellInfo(id)
+        if not name then error('Unknown click-only spell: '..tostring(id)) end
+        row={kind='spell',id=id,name=name}
+      end
+      row.key='CLICK:6:'..button; row.clickOnly=true; row.utilityButton=button
+      rows[#rows+1]=row
+    end
+  end
   if #rows==0 then error('No spell/item/macro bindings found. Apply the desktop import first.') end
   local plan={rows=rows,macros={},bars={},backup={slots={},keys={},set=GetCurrentBindingSet(),spec=GetSpecialization(),owner=UnitName('player')..'-'..GetRealmName()}}
+  plan.utilitySpells=copy(utility)
   plan.extraKeys={}
-  for key,index in pairs(ReboundSettings and ReboundSettings.nativeExtraKeys or {}) do plan.extraKeys[key]=index end
+  local active={}; for _,row in ipairs(rows) do active[row.key]=true end
+  for key,index in pairs(state().extraKeys or (ReboundSettings and ReboundSettings.nativeExtraKeys) or {}) do
+    if active[key] then plan.extraKeys[key]=index end
+  end
+  local function reusable(index)
+    local old=action(index); local owned=(state().managedSlots or {})[index]
+    return not old.kind or (owned and old.kind==owned.kind and
+      (old.kind=='macro' and old.name==owned.name and norm(old.body)==norm(owned.body) or
+       old.kind~='macro' and old.id==owned.id))
+  end
   local function destination(key)
     for prefix,bar in pairs(fixedBars) do
       for index,base in ipairs(primary) do if key==prefix..base then return bar,index end end
@@ -166,14 +336,13 @@ function api:Plan(rows)
     local index=plan.extraKeys[key]
     if not index then
       local used={}; for _,value in pairs(plan.extraKeys) do used[value]=true end
-      for candidate=1,12 do if not used[candidate] then index=candidate; break end end
+      for candidate=1,12 do if not used[candidate] and reusable(candidate) then index=candidate; break end end
       if not index then error('The 12 fixed extra-key positions are full. No bars changed; use the 48 primary key positions or remove an extra assignment.') end
       plan.extraKeys[key]=index
     end
     return 1,index
   end
-  -- All four primary rows stay present, including empty positions.
-  for _,bar in ipairs({2,3,4}) do plan.bars[bar]=12 end
+  -- Only rows with assignments are visible; preserve fixed key positions.
   local byBody={}
   local accountUsed,charUsed=GetNumMacros()
   for _,row in ipairs(rows) do
@@ -181,18 +350,22 @@ function api:Plan(rows)
     -- Saved ownership can describe the previous spec's action slots.
     row.sourceAction={kind=row.kind,id=row.id,name=row.name,body=row.body}
     local generated=generatedSpell(row)
-    if generated and targeting[generated] and row.name:match('^RB_S') then
+    if generated then
       row.kind,row.id,row.name,row.body='spell',generated,GetSpellInfo(generated),nil
     end
-    local bar,button=destination(row.key)
+    local bar,button
+    if row.clickOnly then bar,button=6,row.utilityButton else bar,button=destination(row.key) end
     row.bar=bar; row.slot=(pages[bar]-1)*12+button; row.command=commands[bar]..button
-    plan.bars[bar]=12
-    plan.backup.keys[row.key]=GetBindingAction(row.key) or ''
-    if not row.id or row.id<=0 then error('Cannot resolve action: '..tostring(row.name or row.key)) end
-    if row.kind=='macro' then
+    plan.bars[bar]=math.max(plan.bars[bar] or 0,button)
+    if not row.clickOnly then plan.backup.keys[row.key]=GetBindingAction(row.key) or ''
+    elseif GetBindingKey(row.command) then error('Bar 6 button '..button..' already has a key. Unbind it before importing a click-only action.') end
+    if not row.id or row.id<=0 then error('Cannot resolve '..tostring(row.key)..': '..tostring(row.name or GetBindingAction(row.key))..'. For uncached items, use an item-ID macro.') end
+    if row.kind=='flyout' or row.kind=='summonmount' then
+      if not pickup(row) then error('Cannot pick up travel menu.') end; ClearCursor()
+    elseif row.kind=='macro' then
       if not row.name or not row.body then error('Missing macro at '..row.key) end
     elseif row.kind=='spell' or row.kind=='item' then
-      local useMouseover=row.kind=='spell' and targeting[row.id]
+      local useMouseover=row.kind=='spell' and targeting[row.id] and (not ReboundSettings or ReboundSettings.nativeMouseover~=false)
       local canPlace=not useMouseover and (row.kind~='spell' or IsPlayerSpell(row.id)) and pickup(row)
       ClearCursor()
       if not canPlace then
@@ -229,25 +402,39 @@ function api:Plan(rows)
       end
     end
   end
-  plan.clear={}
+  plan.clear={}; plan.clearKeys={}
   for slot,previous in pairs(owned) do
     local old=action(slot)
     if same(old,previous) then plan.clear[slot]=true; plan.backup.slots[slot]=old end
   end
   for _,row in ipairs(rows) do
     local old=action(row.slot)
-    if not validBackup(old) then error('Move the unsupported action from slot '..row.slot..' first.') end
+    if not validBackup(old) then error('Cannot back up slot '..row.slot..' ('..tostring(old.kind)..', ID '..tostring(old.id)..'). Move this action to an unused bar before retrying. No bars changed.') end
     local currentBoundSource=GetBindingAction(row.key)==row.command and same(old,row.sourceAction)
-    if state().native and old.kind and not plan.clear[row.slot] and not same(old,row) and not currentBoundSource then
+    if (state().native or row.clickOnly) and old.kind and not plan.clear[row.slot] and not same(old,row) and not currentBoundSource then
       error('Slot '..row.slot..' contains a manually placed action. Move it to another empty slot before assigning '..row.key..'. No bars changed.')
     end
     plan.backup.slots[row.slot]=old
+    if not row.clickOnly then
+      for _,key in ipairs({GetBindingKey(row.command)}) do
+        if not active[key] then
+          plan.backup.keys[key]=GetBindingAction(key) or ''
+          plan.clearKeys[key]=true
+        end
+      end
+    end
   end
-  -- Keep manually populated optional rows accessible, but do not show empty ones.
-  for _,bar in ipairs({5,1}) do
+  -- Clear obsolete, unbound primary-bar actions with a restorable snapshot.
+  -- Bar 6 is explicitly click-only and must retain manual utility actions.
+  local destinations={}; for _,row in ipairs(rows) do destinations[row.slot]=true end
+  for _,bar in ipairs(order) do
     for index=1,12 do
       local slot=(pages[bar]-1)*12+index
-      if GetActionInfo(slot) and not plan.clear[slot] then plan.bars[bar]=12 end
+      local old=action(slot)
+      if old.kind and not destinations[slot] and not GetBindingKey(commands[bar]..index) then
+        if not validBackup(old) then error('Cannot back up obsolete slot '..slot..'. No bars changed.') end
+        plan.backup.slots[slot]=old; plan.clear[slot]=true
+      end
     end
   end
   return plan
@@ -269,23 +456,24 @@ local function profile(plan)
     local config=db.actionbar['bar'..bar]
     config.enabled=plan.bars[bar]~=nil
     if config.enabled then
-      config.point='BOTTOMLEFT'; config.buttons=plan.bars[bar]; config.buttonsPerRow=12; config.buttonsize=30; config.buttonspacing=2
-      config.mouseover=false; config.alpha=1; config.showGrid=true; config.backdrop=false; config.inheritGlobalFade=false
+      config.point='BOTTOMLEFT'; config.buttons=plan.bars[bar]; config.buttonsPerRow=12; config.buttonsize=40; config.buttonspacing=3
+      config.mouseover=false; config.alpha=1; config.showGrid=false; config.backdrop=false; config.inheritGlobalFade=false
       config.visibility='[petbattle] hide; show'
       db.movers['ElvAB_'..bar]='BOTTOM,ElvUIParent,BOTTOM,0,'..y
-      y=y+36
+      y=y+46
     end
   end
   local utility=db.actionbar.bar6
-  utility.enabled=false; utility.showGrid=true
+  utility.enabled=false; utility.showGrid=false
   for slot=13,24 do if GetActionInfo(slot) then utility.enabled=true; break end end
   if not db.reboundUtilityConfigured then
-    utility.buttons=12; utility.buttonsPerRow=2; utility.buttonsize=30; utility.buttonspacing=2
+    utility.buttons=12; utility.buttonsPerRow=2; utility.buttonsize=40; utility.buttonspacing=3
     utility.mouseover=false; utility.alpha=1; utility.inheritGlobalFade=false
     utility.visibility='[petbattle] hide; show'
     db.movers.ElvAB_6='RIGHT,ElvUIParent,RIGHT,-8,-80'
     db.reboundUtilityConfigured=true
   end
+  utility.buttonsize=40; utility.buttonspacing=3
   local stance=db.actionbar.stanceBar
   stance.enabled=true; stance.mouseover=false; stance.alpha=1; stance.inheritGlobalFade=false
   stance.visibility='[petbattle] hide; show'
@@ -296,9 +484,73 @@ local function profile(plan)
   end
   E:UpdateAll(true)
 end
-function api:Setup()
+local function encode(value)
+  if type(value)~='table' then return string.format('%q',tostring(value)) end
+  local keys={}; for key in pairs(value) do keys[#keys+1]=key end
+  table.sort(keys,function(a,b) return tostring(a)<tostring(b) end)
+  local parts={}; for _,key in ipairs(keys) do parts[#parts+1]=encode(key)..'='..encode(value[key]) end
+  return '{'..table.concat(parts,',')..'}'
+end
+function api:ManagedBindings()
+  local result={}
+  for _,row in ipairs(self:Collect()) do
+    local command=GetBindingAction(row.key) or ''
+    for bar,prefix in ipairs(commands) do
+      local index=tonumber(command:match('^'..prefix..'(%d+)$'))
+      local slot=index and (pages[bar]-1)*12+index
+      local owned=slot and (state().managedSlots or {})[slot]
+      if owned and row.kind==owned.kind and
+        (row.kind=='macro' and row.name==owned.name and norm(row.body)==norm(owned.body) or row.kind~='macro' and row.id==owned.id) then result[row.key]=command end
+    end
+  end
+  return result
+end
+function api:ImportRows(imported,cleared)
+  local replaced={}; for _,row in ipairs(imported) do replaced[row.key]=true end
+  for key in pairs(cleared or {}) do replaced[key]=true end
+  local rows={}
+  for _,row in ipairs(self:Collect()) do if not replaced[row.key] then rows[#rows+1]=row end end
+  for _,row in ipairs(imported) do
+    local command=row.macro and ('MACRO '..row.macro) or row.itemId and ('ITEM item:'..row.itemId) or row.id and ('SPELL '..row.name)
+    if command then local action=resolve(command); action.key=row.key; rows[#rows+1]=action end
+  end
+  table.sort(rows,function(a,b) return a.key<b.key end)
+  return rows
+end
+function api:Preview(imported,cleared)
   engine()
+  local plan=self:Plan(imported and self:ImportRows(imported,cleared) or nil)
+  local account,character=GetNumMacros()
+  local lines={'NATIVE LAYOUT PREVIEW — no bindings, bars or macros changed.',
+    'Only assigned rows are shown (40px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
+    'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
+    'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
+    'Generated macros remain after restore. Custom macros are never rewritten. F8 visibility changes wait until combat ends.'}
+  for _,row in ipairs(plan.rows) do
+    lines[#lines+1]=row.key..' -> bar '..row.bar..', slot '..row.slot..': '..(row.name or tostring(row.id))
+    if row.body then lines[#lines+1]=row.body end
+  end
+  for _,macro in ipairs(plan.macros) do
+    lines[#lines+1]='CREATE '..macro.name..' ('..(macro.perCharacter and 'character' or 'account')..'): '..macro.body
+  end
+  return {text=table.concat(lines,'\n'),signature=encode({plan=plan,profile=captureProfile(),account=account,character=character,native=state().native,extras=state().extraKeys,mouseover=not ReboundSettings or ReboundSettings.nativeMouseover~=false})}
+end
+function api:ValidatePreview(review,imported,cleared)
+  if not review or self:Preview(imported,cleared).signature~=review.signature then error('Native layout changed. Preview again before applying.') end
+end
+function api:Setup(onPrepared,review)
+  if ReboundLoadouts and ReboundLoadouts:IsBusy() then error('Wait for the current set switch.') end
+  engine()
+  if review then self:ValidatePreview(review) end
+  if state().recovery then error('An incomplete recovery is pending. Use Restore native layout before setting up again.') end
   local plan=self:Plan()
+  plan.backup.profile=captureProfile()
+  plan.backup.metadata={}
+  for _,key in ipairs(stateFields) do plan.backup.metadata[key]=copy(state()[key]) end
+  plan.backup.firstBackup=copy(state().nativeBackup)
+  plan.backup.labels=ReboundSettings and ReboundSettings.showBindingLabels
+  plan.backup.keys.F8=GetBindingAction('F8') or ''
+  if onPrepared then onPrepared(copy(plan.backup)) end
   -- Preflight completes before creating any macro or replacing any action.
   for _,macro in ipairs(plan.macros) do
     local id=CreateMacro(macro.name,macro.icon or 'INV_Misc_QuestionMark',macro.body,macro.perCharacter)
@@ -316,30 +568,38 @@ function api:Setup()
     end
   end
   local saved=state()
+  saved.recovery=plan.backup
   local ok,err=pcall(function()
+    for key in pairs(plan.clearKeys) do if not SetBinding(key) then error('Cannot clear obsolete key '..key) end end
     for slot in pairs(plan.clear) do put(slot,{}) end
     for _,row in ipairs(plan.rows) do
       put(row.slot,row)
-      if not SetBinding(row.key,row.command) then error('Cannot assign '..row.key) end
+      if not row.clickOnly and not SetBinding(row.key,row.command) then error('Cannot assign '..row.key) end
     end
     profile(plan)
-    SaveBindings(plan.backup.set)
+    if GetBindingAction('F8')~='REBOUND_TOGGLE_GUIDE' then
+      saved.previousF8=GetBindingAction('F8') or ''
+      if not SetBinding('F8','REBOUND_TOGGLE_GUIDE') then error('Cannot assign F8.') end
+    end
+    if SaveBindings(plan.backup.set)==false then error('Could not save native bindings.') end
   end)
   if not ok then
-    local restored,restoreError=pcall(restoreBackup,plan.backup)
-    error(tostring(err)..(restored and ' Previous slots and keys restored.' or ' Restore failed: '..tostring(restoreError)))
+    local restored,restoreError=pcall(self.RestoreSnapshot,self,plan.backup)
+    if restored then saved.recovery=nil end
+    error(tostring(err)..(restored and ' Previous slots, keys and profile restored.' or ' Recovery retained; use Restore native layout to retry: '..tostring(restoreError)))
   end
+  saved.recovery=nil
   -- Preserve the first snapshot, extending it when a later import uses more slots/keys.
   local original=saved.nativeBackup
   if original and original.owner==plan.backup.owner and original.spec==plan.backup.spec and original.set==plan.backup.set then
     for slot,row in pairs(plan.backup.slots) do if original.slots[slot]==nil then original.slots[slot]=row end end
     for key,command in pairs(plan.backup.keys) do if original.keys[key]==nil then original.keys[key]=command end end
   else saved.nativeBackup=plan.backup end
-  ReboundSettings=ReboundSettings or {}; ReboundSettings.nativeExtraKeys=plan.extraKeys
+  saved.utilitySpells=copy(plan.utilitySpells)
+  saved.extraKeys=plan.extraKeys
   saved.managedSlots={}
   for _,row in ipairs(plan.rows) do saved.managedSlots[row.slot]=action(row.slot) end
   saved.utilityBar=true; saved.nativeBars=plan.bars; saved.visible=true; saved.native=true
-  if GetBindingAction('F8')~='REBOUND_TOGGLE_GUIDE' then saved.previousF8=GetBindingAction('F8') or ''; SetBinding('F8','REBOUND_TOGGLE_GUIDE'); SaveBindings(GetCurrentBindingSet()) end
   if ReboundSettings then ReboundSettings.showBindingLabels=false end
   if ReboundBindingLabels then ReboundBindingLabels:SetEnabled(false) end
   self:Refresh()
@@ -360,7 +620,8 @@ function api:IsUnlearned(slot)
 end
 local markers={}
 function api:RefreshAvailability()
-  local active=state().native and ElvUI and ElvUI[1].data:GetCurrentProfile()=='Rebound'
+  local E=ElvUI and ElvUI[1]
+  local active=state().native and E and E.data and E.data:GetCurrentProfile()=='Rebound'
   for bar=1,6 do
     for index=1,12 do
       local button=_G['ElvUI_Bar'..bar..'Button'..index]
@@ -388,33 +649,50 @@ end
 function api:Refresh()
   local saved=state()
   self:RefreshAvailability()
-  if not saved.native then return end
+  if not saved.native or not ElvUI or not ElvUI[1].data or ElvUI[1].data:GetCurrentProfile()~='Rebound' then return end
+  if InCombatLockdown() then return end
   for bar in pairs(saved.nativeBars or {}) do
     local frame=_G['ElvUI_Bar'..bar]
-    if frame then frame:SetAlpha(saved.visible==false and 0 or 1) end
+    if frame then
+      frame:SetAlpha(1)
+      RegisterStateDriver(frame,'visibility',bar~=6 and saved.visible==false and 'hide' or ElvUI[1].data.profile.actionbar['bar'..bar].visibility or '[petbattle] hide; show')
+    end
   end
 end
 function api:Toggle()
   if not state().native then print('Rebound: run /reboundui to place actions on native ElvUI bars.'); return end
   state().visible=not state().visible
+  if InCombatLockdown() then print('Rebound: bar visibility change queued until combat ends.') end
   self:Refresh()
 end
 function api:Restore()
+  if ReboundLoadouts and ReboundLoadouts:IsBusy() then error('Wait for the current set switch.') end
   if InCombatLockdown() or GetCursorInfo() then error('Leave combat and clear the cursor first.') end
-  local saved=state(); local backup=saved.nativeBackup
+  local saved=state(); local backup=saved.recovery or saved.nativeBackup
   if not backup then error('No native-bar backup.') end
   if backup.set~=GetCurrentBindingSet() or backup.spec~=GetSpecialization() or backup.owner~=UnitName('player')..'-'..GetRealmName() then error('Return to the original character, spec and binding set first.') end
-  restoreBackup(backup)
-  saved.native=false; saved.nativeBackup=nil; saved.managedSlots=nil
+  local recovering=saved.recovery~=nil
+  local previousProfile,previousF8=saved.previousProfile,saved.previousF8
+  self:RestoreSnapshot(backup)
+  if not backup.profile then -- migrate old recoverable snapshots without discarding them
+    if previousProfile then engine().data:SetProfile(previousProfile) end
+    if previousF8 and GetBindingAction('F8')=='REBOUND_TOGGLE_GUIDE' then
+      if not SetBinding('F8',previousF8~='' and previousF8 or nil) then error('Could not restore F8.') end
+      if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
+    end
+  end
+  if recovering then saved.recovery=nil
+  else saved.native=false; saved.nativeBackup=nil; saved.managedSlots=nil; saved.previousF8=nil end
   self:RefreshAvailability()
-  local E=engine()
-  if saved.previousProfile then E.data:SetProfile(saved.previousProfile) end
-  if saved.previousF8 and GetBindingAction('F8')=='REBOUND_TOGGLE_GUIDE' then SetBinding('F8',saved.previousF8); SaveBindings(GetCurrentBindingSet()); saved.previousF8=nil end
   print('Rebound: previous slots, bindings and ElvUI profile restored. Generated macros retained.')
 end
 local function run(fn) local ok,err=pcall(fn,api); if not ok then print('Rebound: '..tostring(err)) end end
 SLASH_REBOUNDUI1='/reboundui'
-SlashCmdList.REBOUNDUI=function(message) run(message and message:match('^%s*restore%s*$') and api.Restore or api.Setup) end
+SlashCmdList.REBOUNDUI=function(message)
+  if message and message:match('^%s*restore%s*$') then run(api.Restore)
+  elseif api.OpenPreview then api.OpenPreview()
+  else print('Rebound: open /rb and choose Learning UI to preview.') end
+end
 SLASH_REBOUNDGUIDE1='/rbguide'
 SlashCmdList.REBOUNDGUIDE=function() api:Toggle() end
 local events=CreateFrame('Frame')

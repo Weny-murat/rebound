@@ -13,18 +13,25 @@ CLASSES = {
     'druid': (11, 'Druid'), 'demon_hunter': (12, 'Demon Hunter'),
 }
 LEGACY = {250, 251, 265, 267}
+# Mirrors the four original Dart catalogs; regression tests check exact agreement.
+LEGACY_ACTIONS = {267: [29722, 348, 17962, 116858, 5740, 196586, 80240, 104773, 1454, 234153, 5782, 6201, 755, 126, 5697, 710, 119898, 698, 20707, 1098, 29893, 111771, 688, 697, 712, 691, 18540, 1122], 265: [216698, 980, 172, 30108, 198590, 27243, 104773, 1454, 234153, 5782, 6201, 755, 126, 5697, 710, 119898, 698, 20707, 1098, 29893, 111771, 688, 697, 712, 691, 18540, 1122], 251: [190778, 47568, 49020, 49143, 49184, 51271, 47528, 48707, 49576, 49998, 196770, 50977, 56222, 3714, 111673, 61999, 48792, 212552, 45524], 250: [205223, 206930, 195182, 49998, 50842, 43265, 47528, 55233, 48707, 49576, 221562, 49028, 195292, 108199, 50977, 56222, 3714, 111673, 61999, 48792, 212552, 45524]}
 
 # The shared source bucket contains triggered effects and spec-only artifacts.
 # Only these explicitly selected player actions are shared.
+# Faction-specific and separately learned travel actions stay optional.
+MAGE_TRAVEL = [3561, 3562, 3563, 3565, 3566, 3567, 10059, 11416, 11417, 11418, 11419, 11420, 32266, 32267, 32271, 32272, 33690, 33691, 49358, 49359, 49360, 49361, 53140, 53142, 88342, 88345, 120145, 120146, 132621, 132626, 176242, 176244, 176246, 176248, 224869, 224871]
+# Additional destination variants absent from the class snapshot; reviewed spell pages.
+MAGE_TRAVEL += [35715,35717,88344,88346,132620,132627]
+
 COMMON = {
     'warrior': dict(interrupt=[6552], movement=[6544], optional=[57755,355]),
     'paladin': dict(defensive=[642,633], movement=[190784,1044], control=[853], optional=[7328,62124]),
-    'hunter': dict(defensive=[186265,109304,5384], movement=[186257], control=[187650,187698], optional=[883,83242,83243,83244,83245,982,2641,136,6991,1515,1462,6197,1543]),
+    'hunter': dict(defensive=[186265,109304,5384], movement=[186257], control=[187650,187698], optional=[883,83242,83243,83244,83245,982,2641,136,6991,1515,1462,6197,1543,209997,210000,125050]),
     'rogue': dict(interrupt=[1766], defensive=[185311,1966,31224], movement=[2983], control=[1833,6770,2094], cooldown=[1856], optional=[1784,921,1804,1725,114018,57934]),
     'priest': dict(optional=[2006,2096,1706], control=[9484,605], defensive=[586], dispel=[528,32375]),
     'death_knight': dict(interrupt=[47528], defensive=[48707,48792], movement=[212552,49576], control=[45524], resurrection=[61999], optional=[50977,3714,111673,56222]),
     'shaman': dict(interrupt=[57994], defensive=[108271], movement=[2645], dispel=[370], control=[51514,2484], optional=[2008,6196,546,556,2825,32182]),
-    'mage': dict(interrupt=[2139], defensive=[45438], movement=[1953], control=[122,118], dispel=[30449], optional=[190336,130,80353,193759]),
+    'mage': dict(interrupt=[2139], defensive=[45438], movement=[1953], control=[122,118], dispel=[30449], optional=[190336,130,80353]),
     'warlock': dict(defensive=[104773], resurrection=[20707], control=[5782,710], optional=[6201,755,126,5697,119898,698,1098,29893,111771,688,697,712,691,18540,1122]),
     'monk': dict(movement=[109132,101643,119996], control=[115078], optional=[115178,126892,126895,115546,117952]),
     'druid': dict(movement=[1850], resurrection=[20484], control=[339], optional=[768,5487,783,5215,50769,193753,18960,6795,8936]),
@@ -32,7 +39,7 @@ COMMON = {
 }
 
 # Per-spec overrides: explicit source-reviewed actions, with preparation available
-# but not consuming automatic combat bindings. Artifact is a separate toggle.
+# but not consuming automatic combat bindings. Artifact actions remain available for reservation before learning.
 SPECS = {
     71: dict(core=[12294,167105,163201,1464,1680,845], defensive=[118038,34428], movement=[100], control=[1715,5246], cooldown=[1719,227847], optional=[18499,97462], artifact=209577),
     72: dict(core=[23881,85288,184367,100130,5308,190411], defensive=[184364], movement=[100], control=[12323,5246], cooldown=[1719], optional=[18499,97462], artifact=205545),

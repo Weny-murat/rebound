@@ -4,33 +4,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rebound/model.dart';
 
 void main() {
-  test(
-    'Destruction artifact toggle and legacy expansion preserve bindings',
-    () {
-      final p = Profile('Warlock · Destruction')..suggest();
-      expect(p.bindings[196586], isNotNull);
-      expect(p.bindings[196586], isNot(contains('-')));
-      final before = Map<int, String>.of(p.bindings)..remove(196586);
-      p.setArtifactAbilityEnabled(false);
-      expect(p.available.any((a) => a.id == 196586), isFalse);
-      expect(p.bindings, before);
-      expect(Profile.fromJson(p.toJson()).artifactAbilityEnabled, isFalse);
-      p.setArtifactAbilityEnabled(true);
-      for (final entry in before.entries) {
-        expect(p.bindings[entry.key], entry.value);
-      }
-      final legacy = jsonDecode(p.toJson()) as Map<String, dynamic>;
-      (legacy['abilities'] as List).removeWhere((a) => a['id'] == 196586);
-      (legacy['bindings'] as Map).remove('196586');
-      (legacy['enabled'] as List).remove(196586);
-      final loaded = Profile.fromJson(jsonEncode(legacy));
-      expect(loaded.bindings[196586], isNotNull);
-      for (final entry in before.entries) {
-        expect(loaded.bindings[entry.key], entry.value);
-      }
-      expect(loaded.errors, isEmpty);
-    },
-  );
+  test('Artifact is available and legacy disabled profiles preserve other bindings', () {
+    final p = Profile('Warlock · Destruction')..suggest();
+    expect(p.bindings[196586], isNotNull);
+    expect(p.bindings[196586], isNot(contains('-')));
+    final before = Map<int, String>.of(p.bindings)..remove(196586);
+    final disabled = jsonDecode(p.toJson()) as Map<String, dynamic>;
+    disabled['artifactAbilityEnabled'] = false;
+    (disabled['bindings'] as Map).remove('196586');
+    final migrated = Profile.fromJson(jsonEncode(disabled));
+    expect(migrated.bindings[196586], isNotNull);
+    expect(
+      jsonDecode(migrated.toJson()).containsKey('artifactAbilityEnabled'),
+      isFalse,
+    );
+    for (final entry in before.entries) {
+      expect(migrated.bindings[entry.key], entry.value);
+    }
+    final legacy = jsonDecode(p.toJson()) as Map<String, dynamic>;
+    (legacy['abilities'] as List).removeWhere((a) => a['id'] == 196586);
+    (legacy['bindings'] as Map).remove('196586');
+    (legacy['enabled'] as List).remove(196586);
+    final loaded = Profile.fromJson(jsonEncode(legacy));
+    expect(loaded.bindings[196586], isNotNull);
+    for (final entry in before.entries) {
+      expect(loaded.bindings[entry.key], entry.value);
+    }
+    expect(loaded.errors, isEmpty);
+  });
 
   test(
     'Life Tap follows Destruction talents and respects manual inclusion',

@@ -10,7 +10,9 @@ f:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
 local close = CreateFrame('Button',nil,f,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT',-4,-4)
 local learning=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
 learning:SetSize(105,24); learning:SetPoint('TOPRIGHT',-40,-14); learning:SetText('Learning UI')
-learning:SetScript('OnClick',function() if ReboundGuide then local ok,err=pcall(ReboundGuide.Setup,ReboundGuide); if not ok then print('Rebound: '..tostring(err)) end end end)
+local nativeRestore=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+nativeRestore:SetSize(160,24); nativeRestore:SetPoint('TOPLEFT',24,-14); nativeRestore:SetText('Restore native layout')
+nativeRestore:SetScript('OnClick',function() if ReboundGuide then local ok,err=pcall(ReboundGuide.Restore,ReboundGuide); if not ok then print('Rebound: '..tostring(err)) end end end)
 local scroll = CreateFrame('ScrollFrame',nil,f,'UIPanelScrollFrameTemplate')
 scroll:SetPoint('TOPLEFT',24,-185); scroll:SetSize(665,345)
 local input = CreateFrame('EditBox','ReboundImportText',scroll)
@@ -21,11 +23,11 @@ local output = CreateFrame('EditBox','ReboundOutputText',outputScroll)
 output:SetMultiLine(true); output:SetFontObject(ChatFontNormal); output:SetWidth(660); output:SetAutoFocus(false); output:SetMaxLetters(200000); outputScroll:SetScrollChild(output)
 local section = f:CreateFontString(nil,'OVERLAY','GameFontHighlight')
 section:SetPoint('TOPLEFT',24,-152); section:SetSize(680,28); section:SetJustifyH('LEFT')
-section:SetText('Import: paste the desktop app export here (Ctrl+V), then Preview.')
+section:SetText('Import: paste the web app export here (Ctrl+V), then Preview.')
 local status = f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
 status:SetPoint('TOPLEFT',24,-550); status:SetSize(690,85); status:SetJustifyH('LEFT'); status:SetJustifyV('TOP')
 status:SetText('Paste import text, then preview. Apply overwrites the listed keys in the current account/character binding set. Restore overwrites those keys with the previous values.')
-local pending, apply, desktopSpec
+local pending, apply, desktopSpec, nativeReview
 local function currentSpec()
   local index=GetSpecialization and GetSpecialization()
   return index and GetSpecializationInfo and GetSpecializationInfo(index)
@@ -34,7 +36,7 @@ local reserveToggle=CreateFrame('CheckButton','ReboundReserveSpellsToggle',f,'UI
 reserveToggle:SetSize(26,26); reserveToggle:SetPoint('TOPLEFT',24,-118)
 local reserveText=reserveToggle:CreateFontString(nil,'OVERLAY','GameFontHighlight')
 reserveText:SetPoint('LEFT',reserveToggle,'RIGHT',4,0)
-reserveText:SetText('Reserve keys for unlearned spells in my active spec')
+reserveText:SetText('Reserve unlearned active-spec spells')
 ReboundSettings=ReboundSettings or {}
 if ReboundSettings.reserveUnlearned==nil then ReboundSettings.reserveUnlearned=true end
 reserveToggle:SetChecked(ReboundSettings.reserveUnlearned)
@@ -43,7 +45,7 @@ reserveToggle:SetScript('OnClick',function(self)
   pending=nil; if apply then apply:Disable() end
 end)
 local function inCurrentCatalog(id)
-  for _,spellId in ipairs(ReboundSpecSpells[currentSpec()] or {}) do
+  for _,spellId in ipairs((ReboundSpecActions or {})[currentSpec()] or {}) do
     if spellId==id then return true end
   end
   return false
@@ -58,19 +60,53 @@ labelToggle:SetScript('OnClick',function(self)
   if ReboundBindingLabels then ReboundBindingLabels:SetEnabled(self:GetChecked()) end
 end)
 local function showOutput(heading,text,selectAll)
+  nativeReview=nil
   input:ClearFocus(); scroll:Hide(); outputScroll:Show(); outputScroll:SetVerticalScroll(0)
   section:SetText(heading); output:SetText(text)
   if selectAll then output:SetFocus(); output:HighlightText() else output:ClearFocus() end
 end
+local mouseoverToggle=CreateFrame('CheckButton','ReboundNativeMouseover',f,'UICheckButtonTemplate')
+mouseoverToggle:SetSize(26,26); mouseoverToggle:SetPoint('TOPLEFT',420,-118)
+local mouseoverText=mouseoverToggle:CreateFontString(nil,'OVERLAY','GameFontHighlight')
+mouseoverText:SetPoint('LEFT',mouseoverToggle,'RIGHT',4,0); mouseoverText:SetText('Native mouseover macros')
+mouseoverToggle:SetChecked(ReboundSettings.nativeMouseover~=false)
+mouseoverToggle:SetScript('OnClick',function(self)
+  ReboundSettings.nativeMouseover=self:GetChecked() and true or false
+  pending=nil; nativeReview=nil; if apply then apply:Disable() end
+  status:SetText('Native targeting preference changed. Preview the layout again.')
+end)
+local function nativePreview()
+  if not ReboundGuide then return end
+  pending=nil; if apply then apply:Disable() end
+  local ok,err=pcall(function()
+    if nativeReview then
+      local reviewed=nativeReview; nativeReview=nil
+      ReboundGuide:Setup(nil,reviewed)
+      status:SetText('Native layout applied. Restore native layout returns to the original setup.')
+    else
+      local reviewed=ReboundGuide:Preview()
+      showOutput('Native preview: review macros and placement, then click Learning UI again.',reviewed.text)
+      nativeReview=reviewed
+      status:SetText('Nothing applied. Review target conditions and macro capacity above. Click Learning UI again to confirm.')
+    end
+  end)
+  if not ok then nativeReview=nil; status:SetText(tostring(err)) end
+end
+learning:SetScript('OnClick',nativePreview)
+if ReboundGuide then ReboundGuide.OpenPreview=function() nativeReview=nil; f:Show(); nativePreview() end end
 local function showImport()
+  nativeReview=nil
   pending=nil; if apply then apply:Disable() end
   output:ClearFocus(); outputScroll:Hide(); scroll:Show()
-  section:SetText('Import: paste the desktop app export here (Ctrl+V), then Preview.')
+  section:SetText('Import: paste the web app export here (Ctrl+V), then Preview.')
   status:SetText('Your draft is preserved while viewing reports/help. Preview shows every change before Apply is enabled.')
   input:SetFocus()
 end
 local function button(label,x,action)
   local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+  -- Legion multiline edit boxes can receive clicks beyond the scroll viewport.
+  -- Keep footer controls above both editors, including long preview reports.
+  b:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
   b:SetSize(180,28); b:SetPoint('BOTTOMLEFT',x,24); b:SetText(label); b:SetScript('OnClick',action)
   return b
 end
@@ -98,24 +134,54 @@ local function validKey(key)
 end
 local function owner() return UnitName('player')..'-'..GetRealmName() end
 local function ready()
+  if ReboundLoadouts and ReboundLoadouts:IsBusy() then status:SetText('Wait for the current set switch to finish.'); return false end
   if InCombatLockdown() then status:SetText('Leave combat first.'); return false end
   local version=GetBuildInfo()
   if version~='7.3.5' then status:SetText('Only client 7.3.5 is supported.'); return false end
   return true
 end
 local function restore(b)
+  if b.native then
+    if not ReboundGuide then return false end
+    local ok,err=pcall(ReboundGuide.RestoreSnapshot,ReboundGuide,b.native)
+    b.failedRecovery=not ok
+    return ok,err
+  end
   local ok=true
   for key,command in pairs(b.keys) do
     local result
     if command=='' then result=SetBinding(key) else result=SetBinding(key,command) end
     if not result then ok=false end
   end
-  SaveBindings(b.set)
+  if SaveBindings(b.set)==false then ok=false end
+  b.failedRecovery=not ok
   return ok
 end
-button('1. Preview',24,function()
+local function backupKey()
+  return owner()..':'..tostring(currentSpec() or 0)..':'..GetCurrentBindingSet()
+end
+local function importBackups()
+  ReboundImportBackups=ReboundImportBackups or {}
+  -- Only migrate backups with an explicit spec. Old unscoped backups remain
+  -- available in SavedVariables, but cannot safely be applied to a guessed spec.
+  local b=ReboundBackup
+  if b and b.spec and b.owner==owner() then
+    local key=b.owner..':'..b.spec..':'..b.set
+    if not ReboundImportBackups[key] then ReboundImportBackups[key]=b end
+    ReboundBackup=nil
+  end
+  return ReboundImportBackups
+end
+local function previewImport()
   pending=nil; apply:Disable()
   if not ready() then return end
+  if input:GetText():match('^REBOUND_SET:') then
+    if not ReboundLoadouts then status:SetText('Saved sets module is unavailable. Reinstall the complete addon.'); return end
+    input:ClearFocus()
+    local ok,err=pcall(ReboundLoadouts.Open,ReboundLoadouts,input:GetText())
+    if not ok then status:SetText('Cannot open set preview: '..tostring(err)); return end
+    status:SetText('Loadout import opened. Review and save it in Sets, then Apply the saved set.'); return
+  end
   if desktopSpec and currentSpec()~=desktopSpec then status:SetText('Desktop profile spec differs from your active spec. Send the correct profile.'); return end
   local rows,seen,spells,report,actions,oldKeys={},{},{},{},{},{}
   local header=false
@@ -168,7 +234,7 @@ button('1. Preview',24,function()
         if isMacro and version~='REBOUND:3:70305' and version~='REBOUND:4:70305' and version~='REBOUND:5:70305' then status:SetText('Macro import requires version 3, 4 or 5.'); return end
         local spellLine=isMacro and line:sub(7) or line
         local id,key=spellLine:match('^(%d+)=([A-Z0-9%-]+)$'); id=tonumber(id)
-        if not id or not validKey(key) or seen[key] or spells[id] then status:SetText('Invalid or duplicate spell/key.'); return end
+        if not id or not validKey(key) or seen[key] or spells[id] then status:SetText('Invalid or duplicate spell/key: '..line); return end
         local name=GetSpellInfo(id)
         if not name then status:SetText('Unknown spell: '..id); return end
         local reserved=not IsPlayerSpell(id)
@@ -199,16 +265,37 @@ button('1. Preview',24,function()
   if version~='REBOUND:1:70305' then
     for action in pairs(movementActions) do if not actions[action] then status:SetText('Incomplete movement profile.'); return end end
   end
-  if #rows==0 or #rows>80 then status:SetText('Expected 1 to 80 assignments.'); return end
-  pending={rows=rows,keys=oldKeys,set=GetCurrentBindingSet(),owner=owner(),spec=currentSpec(),movement=version~='REBOUND:1:70305'}
+  if (#rows==0 and not (ReboundGuide and ReboundGuide.requestedUtility and next(ReboundGuide.requestedUtility))) or #rows>80 then status:SetText('Expected 1 to 80 assignments.'); return end
+  local native
+  if ReboundGuide and ReboundGuide:IsActive() then
+    if version~='REBOUND:1:70305' then
+      for key,command in pairs(ReboundGuide:ManagedBindings()) do
+        if not seen[key] then oldKeys[key]=command; report[#report+1]='Clear removed native assignment: '..key end
+      end
+    end
+    local ok,result=pcall(ReboundGuide.Preview,ReboundGuide,rows,oldKeys)
+    if not ok then status:SetText('Native preview failed: '..tostring(result)); return end
+    native=result; report[#report+1]=result.text
+  end
+  pending={rows=rows,keys=oldKeys,set=GetCurrentBindingSet(),owner=owner(),spec=currentSpec(),movement=version~='REBOUND:1:70305',native=native}
   for _,line in ipairs(report) do print('Rebound: '..line) end
   showOutput('Preview: review all changes below; nothing has been applied.',table.concat(report,'\n'))
   status:SetText('Preview ready. Apply changes uses the current account/character binding set.\n'..(pending.movement and 'All movement bindings will be replaced, including secondary keys.\n' or '')..'Return to Import text to edit the draft.'); apply:Enable()
-end)
-apply=button('2. Apply changes',274,function()
+end
+button('1. Preview',24,previewImport)
+local lastApplySuccess=false
+local function applyImport()
+  lastApplySuccess=false
   if not ready() or not pending then return end
+  local previous=importBackups()[backupKey()]
+  if previous and previous.failedRecovery then status:SetText('Recovery is incomplete. Retry Restore last import before importing again.'); return end
+  if ReboundGuide and ReboundGuide:GetState().recovery then status:SetText('Recovery is pending. Restore native layout before importing again.'); return end
   if pending.spec~=currentSpec() then status:SetText('Spec changed. Preview again.'); return end
   if pending.set~=GetCurrentBindingSet() or pending.owner~=owner() then status:SetText('Binding set changed. Preview again.'); return end
+  if ReboundGuide and (pending.native or ReboundGuide:IsActive()) then
+    local ok,err=pcall(ReboundGuide.ValidatePreview,ReboundGuide,pending.native,pending.rows,pending.keys)
+    if not ok then pending=nil; apply:Disable(); status:SetText(tostring(err)); return end
+  end
   for _,row in ipairs(pending.rows) do
     if row.id and not row.reserved and not IsPlayerSpell(row.id) then status:SetText('Spells changed. Preview again.'); return end
     if row.reserved and (not reserveToggle:GetChecked() or not inCurrentCatalog(row.id) or GetSpellInfo(row.id)~=row.name) then status:SetText('Reserved spell changed. Preview again.'); return end
@@ -226,8 +313,8 @@ apply=button('2. Apply changes',274,function()
       end
     end
   end
-  local backup={keys=pending.keys,set=pending.set,owner=owner()}
-  ReboundBackup=backup
+  local backup={keys=pending.keys,set=pending.set,owner=owner(),spec=currentSpec()}
+  importBackups()[backupKey()]=backup
   for key in pairs(backup.keys) do
     if not SetBinding(key) then
       local restored=restore(backup)
@@ -248,30 +335,76 @@ apply=button('2. Apply changes',274,function()
       pending=nil; apply:Disable(); return
     end
   end
-  SaveBindings(pending.set); status:SetText('Saved. Test spells outside combat. Restore is available.'); pending=nil; apply:Disable()
-  if ReboundGuide and ReboundGuideState and ReboundGuideState.native then
-    local ok,err=pcall(ReboundGuide.Setup,ReboundGuide)
-    if not ok then status:SetText('Bindings saved; native bar setup failed: '..tostring(err)..'. Run /reboundui after resolving this.') end
+  local ok,err=pcall(function()
+    if ReboundGuide and ReboundGuide:IsActive() then
+      ReboundGuide:Setup(function(snapshot)
+        -- Setup sees the newly imported direct commands. Recovery must instead
+        -- restore the commands from before the import, including movement keys.
+        for key,command in pairs(backup.keys) do snapshot.keys[key]=command end
+        backup.native=snapshot
+      end)
+    end
+    if SaveBindings(backup.set)==false then error('Could not save imported bindings.') end
+  end)
+  pending=nil; apply:Disable()
+  if not ok then
+    local restored,recoveryError=restore(backup)
+    status:SetText('Import failed: '..tostring(err)..(restored and ' Previous layout restored.' or ' Recovery retained; retry Restore last import: '..tostring(recoveryError)))
+    return
   end
-end)
+  status:SetText('Saved. Test spells outside combat. Restore last import restores this import; Restore native layout returns to the first native setup backup.')
+  lastApplySuccess=true
+end
+apply=button('2. Apply changes',274,applyImport)
+ReboundImportAPI={
+  IsValidKey=validKey,
+  Read=function() return input:GetText() end,
+  Validate=function(payload)
+    local reserved=reserveToggle:GetChecked()
+    input:SetText(payload); reserveToggle:SetChecked(true)
+    local ok,err=pcall(previewImport)
+    reserveToggle:SetChecked(reserved)
+    if not ok then error(err) end
+    if not pending then error(status:GetText()) end
+    local rows=pending.rows; pending=nil; apply:Disable(); return rows
+  end,
+  Apply=function(payload)
+    input:SetText(payload); previewImport()
+    if not pending then error(status:GetText()) end
+    applyImport()
+    if not lastApplySuccess then error(status:GetText()) end
+  end,
+}
 apply:Disable()
 input:SetScript('OnTextChanged',function() pending=nil; desktopSpec=nil; apply:Disable() end)
 button('Restore last import',524,function()
   if not ready() then return end
-  if not ReboundBackup or ReboundBackup.owner~=owner() or ReboundBackup.set~=GetCurrentBindingSet() then status:SetText('No backup for this character/binding set.'); return end
-  if restore(ReboundBackup) then status:SetText('Previous bindings restored.'); ReboundBackup=nil else status:SetText('Restore failed. Check manually.') end
+  local backups=importBackups(); local key=backupKey(); local backup=backups[key]
+  if not backup then status:SetText('No backup for this character/spec/binding set.'); return end
+  local ok,err=restore(backup)
+  if ok then
+    status:SetText('Previous import layout restored.'); backups[key]=nil
+  else status:SetText('Restore incomplete; backup retained. Retry Restore last import: '..tostring(err)) end
   pending=nil; apply:Disable()
 end)
-SLASH_REBOUNDBRIDGE1='/rebound'
-SlashCmdList.REBOUNDBRIDGE=function() if f:IsShown() then f:Hide() else f:Show(); showImport() end end
+SLASH_REBOUNDBRIDGE1='/rb'
+SLASH_REBOUNDBRIDGE2='/rebound'
+SlashCmdList.REBOUNDBRIDGE=function(message)
+  local command=(message or ''):match('^%s*(.-)%s*$'):lower()
+  if command=='ui' then
+    -- A command opens a fresh review; repeating it must never apply a layout.
+    nativeReview=nil; f:Show(); nativePreview(); return
+  end
+  if f:IsShown() then f:Hide() else f:Show(); showImport() end
+end
 input:SetScript('OnEscapePressed',function(self) self:ClearFocus(); f:Hide() end)
 output:SetScript('OnEscapePressed',function(self) self:ClearFocus(); f:Hide() end)
-f:SetScript('OnHide',function() input:ClearFocus(); output:ClearFocus(); pending=nil; apply:Disable() end)
+f:SetScript('OnHide',function() input:ClearFocus(); output:ClearFocus(); pending=nil; nativeReview=nil; apply:Disable() end)
 
 -- Read-only evidence collection; never changes bindings or casts abilities.
 local function clientReport()
   local version,build=GetBuildInfo()
-  local report={'REBOUND CLIENT CHECK','Bridge: 0.11.2','Client: '..tostring(version)..' build '..tostring(build)}
+  local report={'REBOUND CLIENT CHECK','Bridge: '..tostring(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '0.15.4'),'Client: '..tostring(version)..' build '..tostring(build)}
   report[#report+1]='Override API available: '..tostring(type(FindSpellOverrideByID)=='function')
   local spec=GetSpecialization and GetSpecialization()
   local specId,specName
@@ -326,7 +459,7 @@ local function clientReport()
     local known=IsSpellKnown and IsSpellKnown(id)
     local usable,noResource
     if IsUsableSpell then usable,noResource=IsUsableSpell(id) end
-    report[#report+1]=id..' '..tostring(name)..' learned='..tostring(IsPlayerSpell(id))..' known='..tostring(known)..' usable='..tostring(usable)..' resourceBlocked='..tostring(noResource)..' override='..tostring(override)
+    report[#report+1]=id..' '..tostring(name)..' learned='..tostring(IsPlayerSpell(id))..' known='..tostring(known)..' usable='..tostring(usable)..' resourceBlocked='..tostring(noResource)..' override='..tostring(override)..' catalogAction='..tostring(inCurrentCatalog(id))
     if GetSpellDescription and (id==17877 or id==108503 or id==48018) then
       report[#report+1]=GetSpellDescription(id) or '(no description)'
     end
@@ -339,8 +472,13 @@ end
 
 local function menuButton(label,x,action)
   local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+  b:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
   b:SetSize(132,28); b:SetPoint('TOPLEFT',x,-52); b:SetText(label); b:SetScript('OnClick',action)
   return b
+end
+-- A scrolled multiline editor can overlap header controls on Legion clients.
+for _,control in ipairs({close,learning,nativeRestore,reserveToggle,labelToggle,mouseoverToggle}) do
+  control:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
 end
 menuButton('Import text',24,showImport)
 menuButton('Load desktop',164,function()
@@ -364,7 +502,7 @@ menuButton('Create macros',304,function()
   if #plan==0 then creationRequest=nil; status:SetText('All custom macros already exist with matching text. Preview to bind them.'); return end
   if not creationRequest or creationRequest.payload~=payload or creationRequest.owner~=owner() or creationRequest.spec~=currentSpec() then
     creationRequest={payload=payload,owner=owner(),spec=currentSpec()}
-    local report={'NEW CHARACTER MACROS — review before creation'}
+    local report={'NEW CHARACTER MACROS â€” review before creation'}
     for _,macro in ipairs(plan) do report[#report+1]='\n'..macro.name..'\n'..macro.body end
     showOutput('Macro creation preview: nothing created yet.',table.concat(report,'\n'))
     status:SetText('Review names and full text above. Click Create macros again to confirm. Existing macros will not be edited; no macro is executed.')
@@ -377,7 +515,7 @@ end)
 menuButton('Client report',444,clientReport)
 menuButton('Help / first import',584,function()
   pending=nil; apply:Disable()
-  showOutput('Help: one entry command, /rebound.',
-    'DIRECT DESKTOP TRANSFER\n\nSelect WoW folder in the app, then Send to WoW. First install/update needs a full game restart and enabling Bridge. Later sends: /reload, /rebound, Load desktop, Preview, Apply. Only the latest sent profile is available; use the intended character and spec. New custom macros: click Create macros, review the full text, then click Create macros again. Existing macros are never overwritten. To read your character/macros in the app, /reload and choose Read characters in WoW sync.\n\nFIRST IMPORT\n\n1. In the desktop app, match your spec and talents. Disable artifact abilities you have not learned.\n2. Click Export to WoW, then Copy text.\n3. In WoW, type /rebound. Click Import text, click the text area and press Ctrl+V.\n4. Click 1. Preview. Scroll through every assignment and previous binding.\n5. If the preview is correct, click 2. Apply changes.\n6. Test outside combat. Restore last import returns the previous bindings.\n\nHEALTHSTONE\nUse Healthstone is an ITEM action, not Create Healthstone. Have a stone in your bags. The preview shows its exact key.\n\nMOUSEOVER COMBAT REZ\nIf enabled in the app, create the named macro shown there using the game Macros window before previewing. Otherwise turn that option off for your first test.\n\nCLIENT REPORT\nClick Client report, then Ctrl+C. This reads information only. Import text returns to your preserved draft.\n\nApply and Restore are blocked during combat. Imports change the current account/character binding set; account-wide changes affect other characters using that set.')
+  showOutput('Help: one entry command, /rb.',
+    'WEB IMPORT\n\n1. In the browser, choose your spec, talents and set name. Artifact actions are included; reserved actions become usable when learned and available.\n2. Choose Copy to WoW and copy the import string.\n3. Open /rb, click Import text and paste with Ctrl+V.\n4. Preview, then Sets: Review / Save twice, then Apply the saved set. Review macro bodies before saving. Talent changes require game permission outside combat.\n\nUNLEARNED ACTIONS\nReserve unlearned active-spec spells is enabled by default. Keep it enabled to prepare artifact keys before learning the ability. Native bars use a macro fallback. Learning an ability does not bypass equipment, resource or cooldown requirements.\n\nRECOVERY\nRestore last import restores previous keys and native slots for the current spec/binding set. Restore native layout uses the first native backup. If recovery fails, retry the operation shown in the error. Generated macros are retained.\n\nHEALTHSTONE\nUse Healthstone requires a stone in your bags. Preview shows its key.\n\nCLIENT REPORT\nClick Client report and copy the text. This is read-only. Apply and Restore are blocked during combat.')
   status:SetText('Nothing has been changed. Click Import text to begin. The panel can be moved by dragging its background.')
 end)

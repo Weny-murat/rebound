@@ -124,7 +124,7 @@ class _WowConnectionState extends State<WowConnection> {
   Future<void> send() async {
     final target = path;
     if (target == null || widget.profile.errors.isNotEmpty) return;
-    final payload = widget.profile.export();
+    final payload = widget.profile.exportLoadout();
     final specId = legionSpecs[widget.profile.spec]!['id'] as int;
     setState(() => busy = true);
     try {
@@ -134,7 +134,7 @@ class _WowConnectionState extends State<WowConnection> {
           () => message =
               'Sent to ${result.path}. '
               '${result.restartRequired ? 'Fully restart WoW and enable Rebound Bridge (first install/update).' : 'In WoW, run /reload.'} '
-              'Then /rebound → Load desktop → Preview → Apply. '
+              'Then /rebound → Load desktop → Preview → Sets: Review / Save twice, then Apply the saved set. '
               '${result.backupPath == null ? '' : 'Previous addon files: ${result.backupPath}.'}',
         );
       }
