@@ -1,6 +1,6 @@
 # Combat action review — implementation checkpoint 2
 
-> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for Bridge 0.15.2.
+> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for the current version.
 
 Reviewed 2026-11-27 against the supplied Tauri Legion data. Recommendations are
 heuristics; numerical tooltip placeholders are not used as simulation inputs.

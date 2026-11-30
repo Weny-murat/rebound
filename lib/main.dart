@@ -195,7 +195,7 @@ class _WorkshopState extends State<Workshop> {
     try {
       final bytes = await rootBundle.load('assets/downloads/ReboundBridge.zip');
       await storage.download(
-        'ReboundBridge-0.15.2.zip',
+        'ReboundBridge.zip',
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
         'application/zip',
       );

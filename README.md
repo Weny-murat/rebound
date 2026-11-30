@@ -12,7 +12,10 @@ A browser-based Flutter workspace for planning and practicing World of Warcraft 
 
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
-Start the current pre-push check with the [local trial guide](docs/LOCAL_TRIAL.tr.md).
+The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
+templates and spec-specific groups; this integration is not implemented yet.
+
+For local verification, follow the [local trial guide](docs/LOCAL_TRIAL.tr.md).
 
 ## Development
 
@@ -47,7 +50,7 @@ Catalogs cover 12 classes/36 specs, selected talents, artifact actions reserved 
 
 The addon owns in-game bindings, native-bar placement, macro creation, saved sets and recovery. Game combat and talent restrictions still apply. Same-spec saved sets are supported; gear switching is not. Automated tests do not certify every spell/server/ElvUI version; real Legion client acceptance remains required.
 
-Profiles stay in browser local storage; the app has no account or profile-upload backend. Clearing site data removes drafts. JSON downloads back up the active draft only. The web app does not scan game files or install addons automatically. Desktop-specific source and tests are retained in `legacy/desktop` for reference and are excluded from the production app.
+Profiles stay in browser local storage; the app has no account or profile-upload backend. Clearing site data removes drafts. JSON downloads back up the active draft only. The web app does not scan game files or install addons automatically. The retired desktop implementation is available in Git history.
 
 ## Repository
 

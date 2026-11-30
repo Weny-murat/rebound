@@ -27,7 +27,7 @@ section:SetText('Import: paste the web app export here (Ctrl+V), then Preview.')
 local status = f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
 status:SetPoint('TOPLEFT',24,-550); status:SetSize(690,85); status:SetJustifyH('LEFT'); status:SetJustifyV('TOP')
 status:SetText('Paste import text, then preview. Apply overwrites the listed keys in the current account/character binding set. Restore overwrites those keys with the previous values.')
-local pending, apply, desktopSpec, nativeReview
+local pending, apply, nativeReview
 local function currentSpec()
   local index=GetSpecialization and GetSpecialization()
   return index and GetSpecializationInfo and GetSpecializationInfo(index)
@@ -182,7 +182,6 @@ local function previewImport()
     if not ok then status:SetText('Cannot open set preview: '..tostring(err)); return end
     status:SetText('Loadout import opened. Review and save it in Sets, then Apply the saved set.'); return
   end
-  if desktopSpec and currentSpec()~=desktopSpec then status:SetText('Desktop profile spec differs from your active spec. Send the correct profile.'); return end
   local rows,seen,spells,report,actions,oldKeys={},{},{},{},{},{}
   local header=false
   local version
@@ -376,7 +375,7 @@ ReboundImportAPI={
   end,
 }
 apply:Disable()
-input:SetScript('OnTextChanged',function() pending=nil; desktopSpec=nil; apply:Disable() end)
+input:SetScript('OnTextChanged',function() pending=nil; apply:Disable() end)
 button('Restore last import',524,function()
   if not ready() then return end
   local backups=importBackups(); local key=backupKey(); local backup=backups[key]
@@ -481,21 +480,10 @@ for _,control in ipairs({close,learning,nativeRestore,reserveToggle,labelToggle,
   control:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
 end
 menuButton('Import text',24,showImport)
-menuButton('Load desktop',164,function()
-  pending=nil; apply:Disable()
-  local data=ReboundDesktopImport
-  if type(data)~='table' or type(data.payload)~='string' or #data.payload>100000 or type(data.specId)~='number' then
-    status:SetText('No desktop profile loaded. Use Send to WoW, then /reload. First installation requires a full game restart.'); return
-  end
-  if currentSpec()~=data.specId then status:SetText('Desktop profile spec differs from your active spec. Send the correct profile.'); return end
-  showImport(); input:SetText(data.payload); desktopSpec=data.specId
-  status:SetText('Desktop profile loaded. Click Preview, review every assignment, then Apply. Existing macros must match their saved names and text.')
-end)
 local creationRequest
-menuButton('Create macros',304,function()
+menuButton('Create macros',200,function()
   pending=nil; apply:Disable()
   if not ready() then return end
-  if desktopSpec and currentSpec()~=desktopSpec then status:SetText('Desktop profile spec differs. Load the correct profile.'); return end
   local payload=input:GetText()
   local plan,err=ReboundCustomMacros:CreationPlan(payload)
   if not plan then creationRequest=nil; status:SetText(err); return end
@@ -512,8 +500,8 @@ menuButton('Create macros',304,function()
   local count,message=ReboundCustomMacros:CreateMissing(payload)
   status:SetText(count and ('Created '..count..' character macros. Now click Preview, then Apply to bind them.') or message)
 end)
-menuButton('Client report',444,clientReport)
-menuButton('Help / first import',584,function()
+menuButton('Client report',376,clientReport)
+menuButton('Help / first import',552,function()
   pending=nil; apply:Disable()
   showOutput('Help: one entry command, /rb.',
     'WEB IMPORT\n\n1. In the browser, choose your spec, talents and set name. Artifact actions are included; reserved actions become usable when learned and available.\n2. Choose Copy to WoW and copy the import string.\n3. Open /rb, click Import text and paste with Ctrl+V.\n4. Preview, then Sets: Review / Save twice, then Apply the saved set. Review macro bodies before saving. Talent changes require game permission outside combat.\n\nUNLEARNED ACTIONS\nReserve unlearned active-spec spells is enabled by default. Keep it enabled to prepare artifact keys before learning the ability. Native bars use a macro fallback. Learning an ability does not bypass equipment, resource or cooldown requirements.\n\nRECOVERY\nRestore last import restores previous keys and native slots for the current spec/binding set. Restore native layout uses the first native backup. If recovery fails, retry the operation shown in the error. Generated macros are retained.\n\nHEALTHSTONE\nUse Healthstone requires a stone in your bags. Preview shows its key.\n\nCLIENT REPORT\nClick Client report and copy the text. This is read-only. Apply and Restore are blocked during combat.')

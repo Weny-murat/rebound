@@ -9,6 +9,5 @@ LearningGuide.lua
 SpecCatalog.lua
 CustomMacros.lua
 CharacterSync.lua
-DesktopImport.lua
 ReboundBridge.lua
 Loadouts.lua

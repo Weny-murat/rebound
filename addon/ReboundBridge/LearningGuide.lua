@@ -315,7 +315,7 @@ function api:Plan(rows)
       rows[#rows+1]=row
     end
   end
-  if #rows==0 then error('No spell/item/macro bindings found. Apply the desktop import first.') end
+  if #rows==0 then error('No spell/item/macro bindings found. Apply an import string first.') end
   local plan={rows=rows,macros={},bars={},backup={slots={},keys={},set=GetCurrentBindingSet(),spec=GetSpecialization(),owner=UnitName('player')..'-'..GetRealmName()}}
   plan.utilitySpells=copy(utility)
   plan.extraKeys={}
@@ -660,7 +660,7 @@ function api:Refresh()
   end
 end
 function api:Toggle()
-  if not state().native then print('Rebound: run /reboundui to place actions on native ElvUI bars.'); return end
+  if not state().native then print('Rebound: use /rb > Learning UI to place actions on native ElvUI bars.'); return end
   state().visible=not state().visible
   if InCombatLockdown() then print('Rebound: bar visibility change queued until combat ends.') end
   self:Refresh()

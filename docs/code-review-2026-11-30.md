@@ -1,6 +1,6 @@
 # Code review and open work — 2026-11-30
 
-> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for Bridge 0.15.2.
+> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for the current version.
 
 Reviewed source: `6aee527`, Bridge 0.11.2. Findings describe that source baseline.
 The follow-up status below records subsequent implementation. P1 means address before
@@ -116,7 +116,7 @@ client-compatible secure visibility and test combat, mouseover and old button ar
 ### R6 — P2: native targeting and macro limits need an explicit preview
 
 Sources: `LearningGuide.lua`, `SpellMacroBody()` / `Plan()`;
-[macro model](../lib/custom_macro.dart), [connection](../legacy/desktop/lib/wow_connection.dart).
+[macro model](../lib/custom_macro.dart), retired desktop connection (available in Git history).
 
 Native setup converts classified attacks as well as healing/control/resurrection
 into mouseover macros, changing direct-binding targeting and consuming macro slots.

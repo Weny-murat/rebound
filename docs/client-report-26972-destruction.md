@@ -1,6 +1,6 @@
 # First client report: Destruction, build 26972
 
-> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for Bridge 0.15.2.
+> Historical evidence, not current setup instructions. Desktop flows, artifact toggles and older commands described below belong to the reviewed versions. Use [the current guide](USER_GUIDE.tr.md) and [feature set](FEATURE_SET.md) for the current version.
 
 Follow-up received 2026-11-28 is recorded below; the first table is historical.
 

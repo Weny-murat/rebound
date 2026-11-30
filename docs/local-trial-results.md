@@ -115,3 +115,14 @@ was Not Loaded: its Load tab requires Warlock / Affliction. This is appropriate
 for its Affliction-specific contents; the current Destruction character does
 not match. No dedicated Destruction group was visible. No aura settings changed;
 raid trigger execution remains untested.
+
+### Web-only cleanup
+
+Removed the retired desktop tree, Load desktop menu/file handoff and unused
+Cupertino icon dependency. Kept import-string formats, recovery and existing
+command aliases compatible. Updated README/roadmap and download filename;
+documented the proposed WeakAuras generator separately from implemented features.
+Validation: Flutter analysis clean, 80 Flutter tests passed, bridge/loadout tests
+passed, Markdown local links checked and release web build passed. The cleaned
+addon download is rebuilt; this follow-up has not been installed/reloaded in the
+running game or pushed to Git.

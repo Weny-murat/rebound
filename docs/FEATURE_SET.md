@@ -5,7 +5,7 @@ Implemented behavior is distinct from acceptance on the actual game server.
 
 | Area | Implemented | Current boundary |
 | --- | --- | --- |
-| Workspace | One keyboard editor; talent, macro and keyboard dialogs | No four-tab desktop workflow |
+| Workspace | One keyboard editor; talent, macro and keyboard dialogs | Browser-local drafts |
 | Catalog | 12 classes, 36 specs, talent grants/replacements, artifact reservations | Curated, not a complete race/profession/pet spellbook |
 | Recommendations | Raid/M+, pet/talent rules, movement/exclusions, Normal/Shift/Alt/Ctrl priorities | Heuristics; no rotation simulation or measured reach model |
 | Binding locks | Per-spell lock from list or key menu; Generate preserves locks | Removed talent actions lose their lock; explicit reset clears locks |

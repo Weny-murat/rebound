@@ -2,7 +2,7 @@
 
 Current checkpoint: **Bridge 0.15.4 / local web client**, 2026-11-30.
 This roadmap describes current work; dated code reviews remain historical evidence.
-The current request is local testing before Git push. No publication is planned.
+The web/addon checkpoint is committed. Development remains local; no public hosting is configured.
 
 ## Implemented, requiring real-client acceptance
 
@@ -13,7 +13,7 @@ The current request is local testing before Git push. No publication is planned.
 - Named Raid/M+ sets and talent confirmation; per-spec/binding-set backups and recovery.
 - Curated 36-spec data and separate diagnostic/action allowlists.
 
-## Next checkpoint: local trial
+## Remaining acceptance checks
 
 1. Follow [LOCAL_TRIAL.tr.md](LOCAL_TRIAL.tr.md): locks, utility slots, reload,
    Raid/M+ separation, JSON round trip and import preview.
@@ -34,6 +34,9 @@ The current request is local testing before Git push. No publication is planned.
 - Personal reach preferences, undo/history and practice progression.
 - Optional adapters for ElvUI, WeakAuras and DBM after version-specific format,
   preview and restore research: [addon references](ADDON_IMPORTS.md).
+- WeakAuras next prototype: shared templates, spec-specific groups and native
+  import preview. Start with three Destruction trackers; see the
+  [generation proposal](WEAKAURAS_PLAN.tr.md).
 - PvP/rotation training and cloud profiles are future scope, not current features.
 
 [Feature set](FEATURE_SET.md) · [game acceptance](client-verification.md) ·

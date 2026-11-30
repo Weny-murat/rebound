@@ -258,23 +258,14 @@ click('Restore last import'); assert(bindings.S==oldS)
 ''')
 print('Custom macro V5 checks passed: exact text, duplicates, missing/edited macros, scope, stale preview, apply and rollback; no macro writes/execution.')
 
-# File handoff is explicit, spec-bound and always requires Preview/Apply.
+# Pasted imports remain reviewed and stale spec changes block application.
 lua.execute("""
-local oldDraft=input:GetText()
-ReboundDesktopImport=nil
-click('Load desktop'); assert(input:GetText()==oldDraft and buttons['2. Apply changes'].disabled)
 local activeSpec=267
 function GetSpecialization() return 1 end
 function GetSpecializationInfo() return activeSpec, 'Test spec' end
-ReboundDesktopImport={specId=266,payload=customPayload}
-click('Load desktop'); assert(input:GetText()==oldDraft)
-ReboundDesktopImport.specId=267
 local before=bindings.S
-click('Load desktop'); assert(input:GetText()==customPayload and bindings.S==before)
+input:SetText(customPayload)
 assert(buttons['2. Apply changes'].disabled)
-activeSpec=266
-click('1. Preview'); assert(buttons['2. Apply changes'].disabled)
-activeSpec=267
 click('1. Preview'); assert(not buttons['2. Apply changes'].disabled)
 activeSpec=266
 click('2. Apply changes'); assert(bindings.S==before)
@@ -282,7 +273,7 @@ activeSpec=267
 click('1. Preview'); click('2. Apply changes'); assert(bindings.S=='MACRO Burst')
 click('Restore last import'); assert(bindings.S==before)
 """)
-print('Desktop handoff passed: missing data, wrong spec, no auto apply, spec changes, apply/restore.')
+print('Pasted import passed: explicit review, spec changes, apply/restore.')
 
 # Creation is a separate reviewed action; no existing macro edits or execution.
 lua.execute("""

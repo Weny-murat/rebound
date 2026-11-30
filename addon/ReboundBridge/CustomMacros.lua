@@ -34,7 +34,7 @@ end
 
 function api:CreationPlan(payload)
   if type(payload)~='string' or #payload>100000 or not payload:match('^REBOUND:5:70305[\r\n]') then
-    return nil,'Load a V5 desktop export containing custom macros first.'
+    return nil,'Load a V5 import string containing custom macros first.'
   end
   local missing,seen={},{}
   for line in payload:gmatch('[^\r\n]+') do

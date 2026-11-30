@@ -69,7 +69,7 @@ ReboundImportText:SetText('REBOUND:1:70305\\n116858=E'); click('1. Preview')
 assert(buttons['2. Apply changes'].disabled and slots[55].id==99)
 full=false
 
--- Full desktop profiles clear removed managed bindings and reclaim their slots;
+-- Full imported profiles clear removed managed bindings and reclaim their slots;
 -- last-import restore brings both the old extra key and its action back.
 fresh(); bindings={E='SPELL Known',Z='SPELL Old'}; ReboundGuide:Setup()
 local oldZ=bindings.Z
