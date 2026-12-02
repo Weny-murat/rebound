@@ -170,3 +170,25 @@ extra.spec=63; extraLearned=false
 assert(not pcall(ReboundLoadouts.Save,ReboundLoadouts,'Racial',extra))
 """)
 print('PASS: additional click-only spells require active player book and matching spec; lost knowledge rejected')
+
+lua.execute(r"""
+local api=ReboundLoadouts
+local source='REBOUND_SET:4:70305\nLAYOUT:FIXED\nSPEC:63\nNAME:4669786564\nBINDINGS\nREBOUND:1:70305\n10=ALT-E'
+if ReboundGuide:IsActive() then ReboundGuide:Restore() end; bindings={}
+local fixed=api:Decode(source); fixed.native=true; fixed.mouseover=false
+assert(fixed.fixedPositions and api:Review(fixed):find('fixed coordinates',1,true))
+assert(not pcall(api.Decode,api,source:gsub('LAYOUT:FIXED','LAYOUT:INVALID')))
+assert(not pcall(api.Decode,api,source:gsub('LAYOUT:FIXED\n','')))
+api:Apply(fixed);api:Tick(.4)
+assert(profiles.Rebound.actionbar.bar4.buttons==12)
+assert(profiles.Rebound.movers.ElvAB_4=='BOTTOM,ElvUIParent,BOTTOM,0,120')
+assert(not profiles.Rebound.actionbar.bar2.enabled)
+local compact=api:Decode(source:gsub('LAYOUT:FIXED','LAYOUT:COMPACT')); compact.native=true;compact.mouseover=false
+api:Apply(compact);api:Tick(.4)
+assert(profiles.Rebound.actionbar.bar4.buttons==7)
+assert(profiles.Rebound.movers.ElvAB_4=='BOTTOM,ElvUIParent,BOTTOM,0,28')
+api:Restore();api:Tick(.4)
+assert(profiles.Rebound.actionbar.bar4.buttons==12)
+assert(profiles.Rebound.movers.ElvAB_4=='BOTTOM,ElvUIParent,BOTTOM,0,120')
+""")
+print('PASS: V4 fixed coordinates, compact opt-out, empty-row gaps and restore')

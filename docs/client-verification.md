@@ -1,4 +1,4 @@
-# 7.3.5 client verification — Bridge 0.16.0
+# 7.3.5 client verification — Bridge 0.17.0
 
 Begin with the [local trial](LOCAL_TRIAL.tr.md). Current acceptance results are
 recorded in [the trial log](local-trial-results.md); dated reports below are historical evidence.
@@ -100,7 +100,7 @@ checks. Source changes do not establish successful in-game results.
 
 Verify Generate preserves spell locks; Bar 6 click-only spells stay unbound; JSON reload and per-mode drafts preserve both. Test grouped Mage Portal/Teleport flyouts and restore on a Mage, with learned destinations. Individual travel entries and the two tracking additions must be absent. Old JSON destination migration retires those direct keys while preserving other locks.
 
-## 0.16.0 character spellbook acceptance — pending
+## 0.17.0 character spellbook acceptance — pending
 
 After fully restarting WoW, copy `/rb → Character spells` into the matching web
 spec. Review and add Berserking; check existing bindings/locks are unchanged.

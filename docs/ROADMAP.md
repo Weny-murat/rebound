@@ -1,6 +1,6 @@
 # Rebound roadmap
 
-Current checkpoint: **Bridge 0.16.0 / local web client**, 2026-12-02.
+Current checkpoint: **Bridge 0.17.0 / local web client**, 2026-12-02.
 This roadmap describes current work; dated code reviews remain historical evidence.
 The web/addon checkpoint is committed. Development remains local; no public hosting is configured.
 
@@ -29,8 +29,10 @@ The web/addon checkpoint is committed. Development remains local; no public host
 
 - Validate five source variants in the actual spellbook: Affliction Shadow Bolt;
   Assassination Sinister Strike/Eviscerate; Discipline Flash Heal; Arcane Invisibility.
-- Build explicit race, profession and pet-family catalogs; define availability
-  and state-dependent replacement rules before claiming exhaustive spell coverage.
+- Character-specific race/profession/current-pet import is implemented. Fresh
+  exports flag missing imported actions; individual removal preserves other keys
+  and refuses locked bindings. Static exhaustive catalogs and state-dependent
+  replacement rules remain unverified; do not infer ownership from an old export.
 - Personal reach preferences, undo/history and practice progression.
 - Optional adapters for ElvUI, WeakAuras and DBM after version-specific format,
   preview and restore research: [addon references](ADDON_IMPORTS.md).

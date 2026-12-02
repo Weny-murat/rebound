@@ -35,12 +35,15 @@ function api:Decode(text)
   local result={talents={},utility={},payload=payload}; local first=true; local version
   for line in header:gmatch('[^\n]+') do
     if first then
-      if line~='REBOUND_SET:1:70305' and line~='REBOUND_SET:2:70305' and line~='REBOUND_SET:3:70305' then error('Unsupported set version.') end; version=line; first=false
+      if line~='REBOUND_SET:1:70305' and line~='REBOUND_SET:2:70305' and line~='REBOUND_SET:3:70305' and line~='REBOUND_SET:4:70305' then error('Unsupported set version.') end; version=line; first=false
+    elseif line:match('^LAYOUT:') and version=='REBOUND_SET:4:70305' and result.fixedPositions==nil then
+      local mode=line:sub(8); if mode~='FIXED' and mode~='COMPACT' then error('Invalid layout mode.') end
+      result.fixedPositions=mode=='FIXED'
     elseif line:match('^SPEC:%d+$') and not result.spec then result.spec=tonumber(line:sub(6))
     elseif line:match('^NAME:%x+$') and not result.name then result.name=ReboundCustomMacros:Decode(line:sub(6),80)
     elseif line:match('^SLOT:') then
       local button,id=line:match('^SLOT:6:(%d+):(%d+)$'); id=tonumber(id)
-      if not button and version=='REBOUND_SET:3:70305' then button,id=line:match('^SLOT:6:(%d+):FLYOUT:(%u+)$') end
+      if not button and (version=='REBOUND_SET:3:70305' or version=='REBOUND_SET:4:70305') then button,id=line:match('^SLOT:6:(%d+):FLYOUT:(%u+)$') end
       button=tonumber(button)
       if version=='REBOUND_SET:1:70305' or not button or button<1 or button>12 or not id or (type(id)=='number' and id<1) or (type(id)=='string' and id~='PORTAL' and id~='TELEPORT') or result.utility[button] then error('Invalid or duplicate click-only slot.') end
       for _,value in pairs(result.utility) do if value==id then error('Duplicate click-only spell.') end end
@@ -52,6 +55,7 @@ function api:Decode(text)
     end
   end
   if not result.spec or not result.name or result.name:find('%c') then error('Incomplete set metadata.') end
+  if version=='REBOUND_SET:4:70305' and result.fixedPositions==nil then error('Missing layout mode.') end
   return result
 end
 local function validateUtility(set)
@@ -147,6 +151,7 @@ function api:Review(set)
   if set.spec~=spec() then error('Select the matching spec first.') end
   local macros=macroPlan(set.payload)
   local lines={'SET: '..set.name,'Spec: '..set.spec,'Native bars: '..tostring(set.native==true),
+    'Layout: '..(set.fixedPositions and 'fixed coordinates / 12 columns' or 'compact rows'),
     'Mouseover: '..tostring(set.mouseover==true),'Missing custom/rez macros: '..#macros,
     'Saving approves this set for one-click switching. Talent changes require game permission.',
     'If interrupted, talents may be partially changed; Restore previous set retries the previous talents.',
@@ -200,11 +205,13 @@ function api:Apply(set,restoring)
   if set.payload then
     local previous=ReboundSettings.nativeMouseover; ReboundSettings.nativeMouseover=set.mouseover
     ReboundGuide.requestedUtility=set.native and (set.utility or {}) or nil
+    ReboundGuide.requestedFixedPositions=set.fixedPositions==true
     local ok,err=pcall(function()
       local rows=ReboundImportAPI.Validate(set.payload)
       if set.native then ReboundGuide:Preview(rows) end
     end)
     ReboundGuide.requestedUtility=nil
+    ReboundGuide.requestedFixedPositions=nil
     ReboundSettings.nativeMouseover=previous
     if not ok then error(err) end
   end
@@ -231,11 +238,13 @@ function api:Tick(delta)
       local old=ReboundSettings.nativeMouseover
       ReboundSettings.nativeMouseover=task.set.mouseover
       ReboundGuide.requestedUtility=task.set.native and (task.set.utility or {}) or nil
+      ReboundGuide.requestedFixedPositions=task.set.fixedPositions==true
       local applied,message=pcall(function()
         ReboundImportAPI.Apply(task.set.payload)
         if task.set.native and not ReboundGuide:IsActive() then ReboundGuide:Setup() end
       end)
       ReboundGuide.requestedUtility=nil
+      ReboundGuide.requestedFixedPositions=nil
       if not applied then ReboundSettings.nativeMouseover=old; error(message) end
     end
   end)

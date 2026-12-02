@@ -32,7 +32,7 @@ void main() {
     expect(p.bindings.containsKey(698), isFalse);
     final loaded = Profile.fromJson(p.toJson())..suggest();
     expect(loaded.utilitySlots, {1: 111771, 2: 698});
-    expect(loaded.exportLoadout(), contains('REBOUND_SET:2:70305'));
+    expect(loaded.exportLoadout(), contains('REBOUND_SET:4:70305'));
     expect(loaded.exportLoadout(), contains('SLOT:6:1:111771'));
     expect(loaded.export(), isNot(contains('111771=')));
     loaded.placeUtility(3, 111771);

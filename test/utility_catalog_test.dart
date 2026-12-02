@@ -23,7 +23,7 @@ void main() {
         p.placeUtility(1, -900001);
         p.placeUtility(2, -900002);
         p.suggest();
-        expect(p.exportLoadout(), contains('REBOUND_SET:3:70305'));
+        expect(p.exportLoadout(), contains('REBOUND_SET:4:70305'));
         expect(p.exportLoadout(), contains('SLOT:6:1:FLYOUT:TELEPORT'));
         expect(p.exportLoadout(), contains('SLOT:6:2:FLYOUT:PORTAL'));
         expect(Profile.fromJson(p.toJson()).utilitySlots, p.utilitySlots);

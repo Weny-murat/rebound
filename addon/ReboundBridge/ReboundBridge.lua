@@ -403,7 +403,7 @@ f:SetScript('OnHide',function() input:ClearFocus(); output:ClearFocus(); pending
 -- Read-only evidence collection; never changes bindings or casts abilities.
 local function clientReport()
   local version,build=GetBuildInfo()
-  local report={'REBOUND CLIENT CHECK','Bridge: '..tostring(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '0.16.0'),'Client: '..tostring(version)..' build '..tostring(build)}
+  local report={'REBOUND CLIENT CHECK','Bridge: '..tostring(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '0.17.0'),'Client: '..tostring(version)..' build '..tostring(build)}
   report[#report+1]='Override API available: '..tostring(type(FindSpellOverrideByID)=='function')
   local spec=GetSpecialization and GetSpecialization()
   local specId,specName

@@ -189,10 +189,12 @@ class ElvuiBarEditor extends StatelessWidget {
               'Alt · Bar 4': 'ALT-',
               'Ctrl · Bar 5': 'CTRL-',
             }.entries)
-              if (profile.active.any(
-                (a) =>
-                    keys.any((k) => profile.bindings[a.id] == '${row.value}$k'),
-              ))
+              if (profile.fixedBarPositions ||
+                  profile.active.any(
+                    (a) => keys.any(
+                      (k) => profile.bindings[a.id] == '${row.value}$k',
+                    ),
+                  ))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Column(

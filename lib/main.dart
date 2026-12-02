@@ -330,6 +330,22 @@ class _WorkshopState extends State<Workshop> {
           value: profile.sideButtons,
           onChanged: (v) => change(() => profile.sideButtons = v),
         ),
+        SwitchListTile(
+          title: const Text('Fixed ElvUI positions'),
+          subtitle: const Text(
+            'Keep 12 columns and fixed row heights, even when rows are empty. Applied with the next saved-set import.',
+          ),
+          value: profile.fixedBarPositions,
+          onChanged: (v) => change(() => profile.fixedBarPositions = v),
+        ),
+        SwitchListTile(
+          title: const Text('Shared role keys across classes'),
+          subtitle: const Text(
+            'Interrupt: Shift+R / Mouse4 · Defense: Shift+F / Mouse5 · Movement ability: Shift+V · Healthstone: Shift+E · Combat rez: Shift+Q. Used by Generate; locked or occupied keys win.',
+          ),
+          value: profile.sharedRoleKeys,
+          onChanged: (v) => change(() => profile.sharedRoleKeys = v),
+        ),
         OutlinedButton.icon(
           onPressed: () => editMovement(context, profile, () => change(() {})),
           icon: const Icon(Icons.open_with),

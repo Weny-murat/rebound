@@ -36,6 +36,10 @@ class _CharacterSpellPanelState extends State<CharacterSpellPanel> {
       const SizedBox(height: 12),
       TextField(
         controller: input,
+        onChanged: (_) => setState(() {
+          book = null;
+          message = 'Review the edited export before adding actions.';
+        }),
         maxLines: 5,
         decoration: const InputDecoration(
           labelText: 'Character spellbook export',
@@ -64,6 +68,48 @@ class _CharacterSpellPanelState extends State<CharacterSpellPanel> {
         child: const Text('Review spellbook'),
       ),
       Text(message),
+      if (CharacterSpellbook.importedActions(widget.profile).isNotEmpty) ...[
+        const SizedBox(height: 12),
+        const Text('Previously imported actions'),
+        const Text(
+          'Missing from an export can mean a different character, pet or talent. Nothing is removed automatically. Removing here affects this web profile; game changes require a new import.',
+        ),
+        for (final action in CharacterSpellbook.importedActions(widget.profile))
+          ListTile(
+            title: Text(action.name),
+            subtitle: Text(
+              book == null
+                  ? 'Review a fresh export to check availability.'
+                  : book!.hasImportedAction(widget.profile, action)
+                  ? 'Present in this export'
+                  : 'Not present in this export — check character, pet and talents',
+            ),
+            trailing: TextButton(
+              onPressed: widget.profile.lockedBindings.contains(action.id)
+                  ? null
+                  : () {
+                      try {
+                        CharacterSpellbook.removeImported(
+                          widget.profile,
+                          action.id,
+                        );
+                        widget.onChanged();
+                        setState(
+                          () => message =
+                              '${action.name} removed from this profile. Other bindings were preserved.',
+                        );
+                      } on FormatException catch (e) {
+                        setState(() => message = e.message);
+                      }
+                    },
+              child: Text(
+                widget.profile.lockedBindings.contains(action.id)
+                    ? 'Locked'
+                    : 'Remove',
+              ),
+            ),
+          ),
+      ],
       if (book != null) ...[
         TextField(
           decoration: const InputDecoration(labelText: 'Search actions'),

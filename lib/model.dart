@@ -334,6 +334,42 @@ class Profile {
   final Map<String, String> movement = Map.of(defaultMovement);
   final Map<int, int> selectedTalents = {};
   bool sideButtons = false;
+  bool fixedBarPositions = true;
+  bool sharedRoleKeys = true;
+  String? sharedRoleKey(Ability a) {
+    if (a.isMacro) {
+      final replacement = macroFor(a.id)?.replacesSpellId;
+      final original = abilities.where((s) => s.id == replacement).firstOrNull;
+      return original == null ? null : sharedRoleKey(original);
+    }
+    if (a.id == -5512) return 'SHIFT-E';
+    if ([20707, 61999, 20484].contains(a.id)) return 'SHIFT-Q';
+    if (a.role == 'Interrupt' ||
+        a.id == 47528 ||
+        (a.id == 119898 && ['felhunter', 'doomguard'].contains(activePet))) {
+      return sideButtons ? 'BUTTON4' : 'SHIFT-R';
+    }
+    if (a.role == 'Defensive') return sideButtons ? 'BUTTON5' : 'SHIFT-F';
+    if (a.role == 'Mobility' ||
+        [111400, 212552, 48018].contains(a.id) ||
+        [
+          'Blink',
+          'Shimmer',
+          'Roll',
+          'Chi Torpedo',
+          'Sprint',
+          'Dash',
+          'Heroic Leap',
+          'Divine Steed',
+          'Fel Rush',
+          'Disengage',
+          'Spirit Walk',
+        ].contains(a.name)) {
+      return 'SHIFT-V';
+    }
+    return null;
+  }
+
   String keyboardLayout = 'tr';
   String keyboardAppearance = 'classic';
   bool mouseoverCombatRez = false;
@@ -680,6 +716,19 @@ class Profile {
         return rank != 0 ? rank : a.id.compareTo(b.id);
       });
     bindings.removeWhere((id, key) => !enabled.contains(id));
+    // Reserve common roles before rotation fills the remaining keys.
+    if (sharedRoleKeys) {
+      for (final a in ordered) {
+        if (bindings.containsKey(a.id)) continue;
+        final key = sharedRoleKey(a);
+        if (key != null &&
+            !isKeyExcluded(key) &&
+            !movement.containsValue(key) &&
+            !bindings.containsValue(key)) {
+          bindings[a.id] = key;
+        }
+      }
+    }
     for (final a in ordered) {
       if (bindings.containsKey(a.id)) continue;
       final rank = recommendation(a.id).priority ?? 90;
@@ -813,11 +862,8 @@ class Profile {
       .toList();
 
   String exportLoadout() => [
-    utilitySlots.values.any((id) => id == -900001 || id == -900002)
-        ? 'REBOUND_SET:3:70305'
-        : utilitySlots.isEmpty
-        ? 'REBOUND_SET:1:70305'
-        : 'REBOUND_SET:2:70305',
+    'REBOUND_SET:4:70305',
+    'LAYOUT:${fixedBarPositions ? 'FIXED' : 'COMPACT'}',
     'SPEC:${legionSpecs[spec]!['id']}',
     'NAME:${macroHex(setName.trim().isEmpty ? (pveMode == 'dungeon' ? 'M+' : 'Raid') : setName.trim())}',
     for (final row in (selectedTalents.keys.toList()..sort()))
@@ -871,6 +917,8 @@ class Profile {
       (id, value) => MapEntry('$id', value),
     ),
     'sideButtons': sideButtons,
+    'fixedBarPositions': fixedBarPositions,
+    'sharedRoleKeys': sharedRoleKeys,
     'keyboardLayout': keyboardLayout,
     'keyboardAppearance': keyboardAppearance,
     'mouseoverCombatRez': mouseoverCombatRez,
@@ -922,6 +970,8 @@ class Profile {
       p.macros.add(macro);
     }
     p.sideButtons = data['sideButtons'] as bool;
+    p.fixedBarPositions = data['fixedBarPositions'] as bool? ?? false;
+    p.sharedRoleKeys = data['sharedRoleKeys'] as bool? ?? false;
     p.mouseoverCombatRez = data['mouseoverCombatRez'] as bool? ?? false;
     if (keyboardLayouts.containsKey(data['keyboardLayout'])) {
       p.keyboardLayout = data['keyboardLayout'] as String;

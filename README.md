@@ -1,6 +1,9 @@
 # Rebound
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.16.0** addon applies import strings in game.
+Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
+and update it with verified progress before handing work to another environment.
+
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.17.0** addon applies import strings in game.
 
 ## Use
 

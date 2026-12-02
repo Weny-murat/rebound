@@ -249,7 +249,7 @@ local function restoreBackup(backup)
   if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
 end
 local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured'}
-local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells'}
+local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions'}
 local function captureProfile()
   local E=engine()
   local current=E.data:GetCurrentProfile()
@@ -317,6 +317,8 @@ function api:Plan(rows)
   end
   if #rows==0 then error('No spell/item/macro bindings found. Apply an import string first.') end
   local plan={rows=rows,macros={},bars={},backup={slots={},keys={},set=GetCurrentBindingSet(),spec=GetSpecialization(),owner=UnitName('player')..'-'..GetRealmName()}}
+  plan.fixedPositions=self.requestedFixedPositions
+  if plan.fixedPositions==nil then plan.fixedPositions=state().fixedPositions==true end
   plan.utilitySpells=copy(utility)
   plan.extraKeys={}
   local active={}; for _,row in ipairs(rows) do active[row.key]=true end
@@ -456,12 +458,12 @@ local function profile(plan)
     local config=db.actionbar['bar'..bar]
     config.enabled=plan.bars[bar]~=nil
     if config.enabled then
-      config.point='BOTTOMLEFT'; config.buttons=plan.bars[bar]; config.buttonsPerRow=12; config.buttonsize=40; config.buttonspacing=3
+      config.point='BOTTOMLEFT'; config.buttons=plan.fixedPositions and 12 or plan.bars[bar]; config.buttonsPerRow=12; config.buttonsize=40; config.buttonspacing=3
       config.mouseover=false; config.alpha=1; config.showGrid=false; config.backdrop=false; config.inheritGlobalFade=false
       config.visibility='[petbattle] hide; show'
       db.movers['ElvAB_'..bar]='BOTTOM,ElvUIParent,BOTTOM,0,'..y
-      y=y+46
     end
+    if plan.fixedPositions or config.enabled then y=y+46 end
   end
   local utility=db.actionbar.bar6
   utility.enabled=false; utility.showGrid=false
@@ -597,6 +599,7 @@ function api:Setup(onPrepared,review)
   else saved.nativeBackup=plan.backup end
   saved.utilitySpells=copy(plan.utilitySpells)
   saved.extraKeys=plan.extraKeys
+  saved.fixedPositions=plan.fixedPositions
   saved.managedSlots={}
   for _,row in ipairs(plan.rows) do saved.managedSlots[row.slot]=action(row.slot) end
   saved.utilityBar=true; saved.nativeBars=plan.bars; saved.visible=true; saved.native=true

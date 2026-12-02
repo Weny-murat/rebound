@@ -8,6 +8,75 @@ String payload(List<String> rows) =>
     ['REBOUND_BOOK:1:70305', 'SPEC:267', ...rows].join('\n');
 
 void main() {
+  test('fresh book identifies missing imports; removal preserves unrelated state and locks', () {
+    final p = Profile('Warlock · Destruction')..suggest();
+    final original = CharacterSpellbook.parse(
+      payload([
+        entry('spell', 26297, 'Berserking', 'General'),
+        entry('pet', 19647, 'Spell Lock', 'Felhunter'),
+      ]),
+    );
+    for (final s in original.spells) {
+      original.add(p, s);
+    }
+    final fresh = CharacterSpellbook.parse(payload([]));
+    expect(CharacterSpellbook.importedActions(p), hasLength(2));
+    for (final a in CharacterSpellbook.importedActions(p)) {
+      expect(fresh.hasImportedAction(p, a), isFalse);
+      expect(original.hasImportedAction(p, a), isTrue);
+    }
+    p.assignSpell(26297, 'SHIFT-T');
+    p.toggleBindingLock(26297);
+    final before = p.toJson();
+    expect(
+      () => CharacterSpellbook.removeImported(p, 26297),
+      throwsFormatException,
+    );
+    expect(p.toJson(), before);
+    p.toggleBindingLock(26297);
+    p.placeUtility(1, 26297);
+    final keys = Map.of(p.bindings), movement = Map.of(p.movement);
+    CharacterSpellbook.removeImported(p, 26297);
+    expect(p.utilitySlots, isEmpty);
+    expect(p.bindings, keys);
+    expect(p.movement, movement);
+    final pet = p.macros.single;
+    CharacterSpellbook.removeImported(p, pet.id);
+    expect(p.macros, isEmpty);
+    expect(p.bindings, keys);
+    expect(
+      () => CharacterSpellbook.removeImported(p, 29722),
+      throwsFormatException,
+    );
+    expect(
+      Profile.fromJson(p.toJson()).abilities.any((a) => a.id == 26297),
+      isFalse,
+    );
+  });
+  test('edited user macro is not treated as an imported pet action', () {
+    final p = Profile('Warlock · Destruction');
+    p.macros.add(
+      CustomMacro(
+        id: -1000000,
+        label: 'Spell Lock (pet)',
+        macroName: 'RBPet19647',
+        body: '/cast Other',
+        priority: null,
+      ),
+    );
+    expect(CharacterSpellbook.importedActions(p), isEmpty);
+    final book = CharacterSpellbook.parse(
+      payload([entry('pet', 19647, 'Spell Lock', 'Felhunter')]),
+    );
+    expect(book.contains(p, book.spells.single), isFalse);
+    final before = p.toJson();
+    expect(() => book.add(p, book.spells.single), throwsFormatException);
+    expect(p.toJson(), before);
+    expect(
+      () => CharacterSpellbook.removeImported(p, -1000000),
+      throwsFormatException,
+    );
+  });
   test('optional racial/profession entries preserve keys, locks and JSON; reset stays optional', () {
     final p = Profile('Warlock · Destruction')..suggest();
     p.toggleBindingLock(29722);

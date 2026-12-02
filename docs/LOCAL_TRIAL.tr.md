@@ -119,3 +119,44 @@ izolasyonu, combat F8 kuyruğu, mouseover Soulstone/Raise Ally, Mage seyahat men
 mount/potion/ekipman şablonları, fiziksel TR Q/mouse tuşları ve yeni Character spells
 aktarımı. Kaynak replacement varyantları uygun spec'lerde doğrulanana kadar
 otomatik kataloğa eklenmedi. WeakAuras/CI ertelenmiş durumda; commit/push yok.
+
+## 2 Aralık 2026 — web karakter kütüphanesi düzeltmeleri
+
+Kullanıcı canlı kontrollerin beklemesini ve arka planda devam edilmesini istedi.
+Oyuna odak/girdi gönderilmedi; addon kaynakları bu turda değişmedi.
+
+- Yeni spellbook incelemesi, önce eklenmiş ama bu export'ta olmayan aksiyonları
+  ayrı uyarıyla gösterir. Eksik görünmek otomatik silme veya kullanılmazlık kanıtı değildir.
+- Tek tek Remove seçilen aksiyonun binding/enabled/öneri/Bar 6 kaydını temizler;
+  diğer atamalara dokunmaz. Kilitli atama kaldırılmaz; JSON geri yüklemede kaldırılan
+  karakter aksiyonu yeniden eklenmez.
+- Kullanıcının değiştirdiği pet makrosu otomatik içe aktarılmış aksiyon olarak
+  silinmez. Aynı makro adında farklı gövde varsa ekleme durur, mevcut makro korunur.
+- Yapıştırılan export düzenlenince önceki inceleme iptal edilir; tekrar Review gerekir.
+- Flutter analyze temiz, tüm 86 test geçti. Log: build/remaining-fixes-tests-2026-12-02.log.
+  Yerel web derlemesi yenilendi. Bu değişiklikler henüz commit/push edilmedi.
+
+Kalan kapsam değişmedi: gerçek set/spec/combat/rez/flyout/physical-input kontrolleri
+ve şüpheli replacement varyantları canlı doğrulama bekliyor. WeakAuras ve CI önceki
+kararla ertelendi. Undo/history, reach preferences ve practice progression yol
+haritasındaki sonraki ürün özellikleridir; bu test kapanışının tamamlandı ölçütü değildir.
+
+## 2 Aralık 2026 — yerleşim sürekliliği / Bridge 0.17.0
+
+- Yeni profillerde Fixed ElvUI positions açık. Ana barlar 12 sütun, Normal/Shift/
+  Alt/Ctrl satır yükseklikleri sabit; boş satırlar görünmez ama yerleri ayrılır.
+  S ve modifier+S ilgili barın 12. düğmesinde kalır. Ek tuşların kapasiteye göre
+  slot seçimi bu garantinin dışında; Bar 6'nın bağımsız kullanıcı konumu korunur.
+- Compact seçeneği eski sıkışık satır düzenini korur. V4 set zarfı LAYOUT metadata
+  taşır; eski V1–V3 aktarımı desteklenir. Güncel web çıktısı Bridge 0.17.0 ister.
+- Ortak görev tercihi: interrupt Shift+R/Mouse4, defansif Shift+F/Mouse5,
+  mobility Shift+V, Healthstone Shift+E, combat rez Shift+Q. Öncelik sırasıyla
+  ayrılır; kilitli/mevcut korunan atama ve hariç tuşlar önceliklidir. Generate
+  dışındaki tercih değişikliği mevcut atamaları yeniden yazmaz.
+- Eski JSON profilleri iki tercihi kapalı yükler; yeni profiller açık başlar.
+- 89 Flutter testi ve analiz geçti. Lua paketleri geçti; yeni V4 testi sabit
+  koordinat, compact, boş satır ve Restore previous set geri dönüşünü kapsıyor.
+- Yerel web ve ZIP güncellendi; oyun klasörü before-0.17.0 yedeği sonrası eşitlendi.
+  Canlı oyuna odak/girdi gönderilmedi. Görsel oyun kabulü hâlâ bekliyor.
+- WeakAuras bu turda uygulanmadı; kullanıcının isteğiyle sonraki aşamada.
+  Yeni değişiklikler henüz commit/push edilmedi.
