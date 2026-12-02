@@ -375,3 +375,53 @@ input:SetText('REBOUND:1:70305\\n42223=R'); click('1. Preview')
 assert(buttons['2. Apply changes'].disabled)
 ''')
 print('Diagnostic/action separation passed: a proc probe cannot authorize a reserved key.')
+
+# Book evidence must not turn other-spec, passive, future or flyout entries into
+# missing active actions. Pet evidence is separate from player spell knowledge.
+lua.execute('''
+function GetNumSpellTabs() return 3 end
+function GetSpellTabInfo(tab)
+ if tab==1 then return 'General',nil,0,4,nil,0,false end
+ if tab==2 then return 'Other spec',nil,4,1,nil,265,false end
+ return 'Hidden',nil,5,1,nil,0,true
+end
+function GetSpellBookItemInfo(slot,book)
+ if book=='pet' then return 'PETACTION',700001 end
+ if slot==3 then return 'FUTURESPELL',900003 end
+ if slot==4 then return 'FLYOUT',10 end
+ return 'SPELL',900000+slot
+end
+function IsPassiveSpell(slot,book) return book=='spell' and slot==2 end
+function HasPetSpells() return 1 end
+function GetSpellBookItemName() return 'Pet ability' end
+function GetSpellInfo(id) return 'Test '..id end
+function GetItemCount() return 2 end
+click('Client report')
+local result=output:GetText()
+assert(result:find('BOOK 900001',1,true))
+assert(not result:find('BOOK 900002',1,true))
+assert(not result:find('900003',1,true))
+assert(not result:find('900005',1,true))
+assert(not result:find('900006',1,true))
+assert(result:find('PET 700001 Pet ability passive=false',1,true))
+assert(result:find('book=General passive=true',1,true))
+assert(result:find('Healthstones in bags: 2',1,true))
+''')
+print('Client report evidence passed: active/passive, off-spec, hidden, future, flyout and pet separation.')
+
+lua.execute('''
+local draft=input:GetText(); local saved=saves
+ReboundSpellbook={Export=function() return 'REBOUND_BOOK:1:70305\\nSPEC:267' end,
+ HasPlayerAction=function(self,id) return id==900001 end}
+click('Character spells')
+assert(output:GetText():find('REBOUND_BOOK:1:70305',1,true))
+assert(input:GetText()==draft and saves==saved)
+assert(buttons['2. Apply changes'].disabled)
+-- Profession/general actions can exist in the active book while IsPlayerSpell is false.
+input:SetText('REBOUND:1:70305\\n900001=R'); click('1. Preview')
+assert(not buttons['2. Apply changes'].disabled)
+local previous=GetBindingAction('R')
+ReboundSpellbook.HasPlayerAction=function() return false end
+click('2. Apply changes'); assert(GetBindingAction('R')==previous)
+''')
+print('Character spellbook UI and direct binding passed: read-only export, preserved draft, stale learned-action rejection.')

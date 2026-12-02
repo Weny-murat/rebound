@@ -1,6 +1,6 @@
 # Rebound: web kullanım kılavuzu
 
-30 Kasım 2026 · Bridge 0.15.4. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+2 Aralık 2026 · Bridge 0.16.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## İlk düzen
 
@@ -32,7 +32,30 @@ Import metni talent seçimi, makrolar ve tuş düzenini taşır. Web sitesi oyun
 
 ElvUI etiketleri ve native bar yerleşimi addon tarafındadır. F8 görünürlük değişikliği savaşta ertelenebilir. İlk denemede temel spell, Healthstone, mouseover makro ve geri yüklemeyi güvenli bir alanda doğrulayın. Browser/işletim sistemi bazı tuşları yakalayabilir; son kontrolü oyunda yapın.
 
-## ElvUI bar yerleşimi ve kilitler (Bridge 0.15.4)
+## ElvUI bar yerleşimi ve kilitler (Bridge 0.16.0)
+
+### Irk, meslek ve pet yeteneklerini ekleme
+
+1. Güncel addonu kurun. Yeni dosyaların ve TOC sürümünün yüklenmesi için WoW'u
+   tamamen kapatıp yeniden açın; yalnız `/reload` sürüm bilgisini yenilemeyebilir.
+2. İlgili karakter/spec açıkken `/rb → Character spells` düğmesine basın, Ctrl+C
+   ile metni kopyalayın. Pet yetenekleri için istediğiniz pet o sırada çağrılmış olmalı.
+3. Web'de aynı spec'i seçin. **Character spells** penceresine yapıştırıp
+   **Review spellbook** deyin. Arama ile örneğin Berserking'i bulun.
+4. **Add optional** yalnız kütüphaneye ekler; mevcut düzen, tuşlar ve kilitler
+   değişmez. Ardından tuş atayın veya öneriye dahil etmeyi açıkça seçin.
+5. Oyuncu/meslek spellerini tuşsuz Bar 6'ya da koyabilirsiniz. Pet yetenekleri
+   `RBPet...` isimli gözden geçirilebilir cast makrosu olarak eklenir; Bar 6'ya
+   konamaz ve ilgili pet olmadan çalışmaz. Makrolar, var olan set aktarımıyla oluşturulur.
+
+Liste pasifleri, gelecek seviyede öğrenilecek spelleri, gizli/başka spec sekmelerini
+ve flyout içindeki tek tek hedefleri dışarıda bırakır. General sekmesinde temel
+saldırı veya PvP yetenekleri de olabilir: listede görünmeleri PvE önerisi değildir.
+Meslek taraması meslek kitabındaki aktif düğmeleri kapsar; tarif listesinin tamamını,
+eşya/tinker sahipliğini içermez. Nitro belt/potion/mount için **Macros → Items & utility**
+şablonlarını kullanın. Karakter, spec veya pet değişince yeni export alın; eskiden
+eklenen isteğe bağlı girdiler kendiliğinden silinmez. Eklediklerinizi **Download JSON**
+ile yedekleyebilirsiniz. Addon geçersiz hale gelen katalog dışı Bar 6 aksiyonunu reddeder.
 
 Klavye editöründeki **ElvUI action bars**, Bridge'in oluşturacağı aksiyon barlarını gösterir. Canlı ElvUI profilinizi web'e okumaz. Normal/Shift/Alt/Ctrl yuvalarına spell bırakmak ilgili tuş atamasını değiştirir. Bar 1'deki ek tuşların kesin boş yuva konumu oyundaki mevcut duruma bağlıdır.
 
@@ -40,9 +63,9 @@ Klavye editöründeki **ElvUI action bars**, Bridge'in oluşturacağı aksiyon b
 
 Spell listesindeki kilit simgesine veya klavye tuşunun menüsünde **Lock binding** düğmesine basın. **Generate recommended layout** kilitli atamaları korur; kalan tuşları yeniden önerir. Kilitli bir spell başka tuşa taşınamaz, kapatılamaz veya click-only yapılamaz; önce **Unlock binding** kullanın. Kilitli fiziksel tuş hariç tutulamaz. Talent değişimiyle tamamen kaybolan spell'in kilidi de kalkar. **Reset to default** kilitleri ve click-only yerleşimini temizler; önce JSON yedeği alın.
 
-Aktarım için güncel **Bridge 0.15.4** ZIP'ini kurun. `/rb → Import text → Preview → Sets` akışında **Native bars** açık olmalıdır; click-only yuvalar varsa başlangıçta otomatik işaretlenir. Review / Save ve Apply ile uygulayın. Bar 6'daki mevcut manuel aksiyonla çakışma varsa addon durur; önce o aksiyonu taşıyın. Click-only yuvaya oyun içinde bir tuş atanmışsa da aktarım durur. Bar içeriği değişiklikleri mevcut geri yükleme sistemine dahildir.
+Aktarım için güncel **Bridge 0.16.0** ZIP'ini kurun. `/rb → Import text → Preview → Sets` akışında **Native bars** açık olmalıdır; click-only yuvalar varsa başlangıçta otomatik işaretlenir. Review / Save ve Apply ile uygulayın. Bar 6'daki mevcut manuel aksiyonla çakışma varsa addon durur; önce o aksiyonu taşıyın. Click-only yuvaya oyun içinde bir tuş atanmışsa da aktarım durur. Bar içeriği değişiklikleri mevcut geri yükleme sistemine dahildir.
 
-## Toplu seyahat menüleri — 0.15.4
+## Toplu seyahat menüleri — 0.16.0
 
 Mage listesinde yalnız **Teleport** ve **Portal** bulunur. Bar 6'ya sürükleyin
 veya yuvaya tıklayıp seçin. Bunlar click-only native flyout menüleridir; açıldığında
@@ -54,7 +77,7 @@ tuşlar ve tracking yerleşimleri temizlenir; Bar 6'daki birden fazla hedef ilgi
 tek menüye birleştirilir. Diğer spell atamaları ve kilitleri korunur.
 
 Hunter **Play Dead / Wake Up / Fetch** isteğe bağlı listede kalır.
-Aktarım için **Bridge 0.15.4** gerekir. `/rb` içinde Native bars açık şekilde seti
+Aktarım için **Bridge 0.16.0** gerekir. `/rb` içinde Native bars açık şekilde seti
 uygulayın. İstemcinin spellbook'unda öğrenilmiş ilgili flyout yoksa addon değişiklik
 yapmadan durur. Menü açılması ve hedef seçimi için son kontrolü oyunda yapın.
 ## Mount, tüketilebilir ve ekipman kısayolları

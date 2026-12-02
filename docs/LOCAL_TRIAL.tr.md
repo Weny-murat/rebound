@@ -64,3 +64,58 @@ Talents kısmen değişmişse önce oyun içindeki gerçek seçimi kontrol edin.
 tutar. Başarısız adım için: adım numarası, beklenen/görülen sonuç, spec/talent,
 Bridge sürümü ve mümkünse Client report yeterlidir. Gerçek oyun kontrolleri
 geçmeden çalışma tamamıyla doğrulanmış sayılmaz.
+
+## 1 Aralık 2026 — Bridge 0.15.5 canlı kontrol
+
+Kurulu addon önce `backups/before-0.15.5` altına yedeklendi, kaynakla eşitlendi;
+eski DesktopImport.lua kaldırıldı. İndirilebilir ZIP ve yerel web derlemesi yenilendi.
+
+Destruction / MDung üzerinde gözlenenler:
+- `/rb` menüsü açıldı; eski Load desktop düğmesi yok.
+- F8 öğrenme barlarını gizledi, sağdaki click-only Bar 6 açık kaldı;
+  ikinci F8 öğrenme barlarını geri getirdi (savaş dışında).
+- Bar 6 Create Healthstone cast'i tamamlandı. F ile Life Tap canı düşürdü;
+  Shift+E taşı kullandı, can doldu, kullanım 3 → 2 oldu ve cooldown göründü.
+- Saved sets → Apply MDung başarılı; Restore previous set talent onayından
+  sonra tekrar Active set: MDung durumuna döndü. Bu aynı set kontrolüdür;
+  farklı talentli Raid/M+ geçişini veya spec yedeklerini kanıtlamaz.
+- Client report artık aktif kitap/pasif/diğer spec/pet ayrımını yapar.
+
+Otomatik doğrulama: test_bridge.py, test_loadouts.py ve test_binding_labels.py
+başarılı; Flutter web derlemesi başarılı. Flutter kaynak kodu değiştirilmedi.
+Kalan: farklı talentli setler, spec A→B→A, combat F8 kuyruğu, gerçek mouseover rez,
+Mage flyout, meslek/ırk/pet kapsamı ve fiziksel klavye/mouse kontrolleri.
+WeakAuras ve CI bu turda ele alınmadı. Commit/push yapılmadı.
+
+Yeni rapor `/reload` sonrası oyunda açıldı: katalog dışı aktif kitap adayları
+686 Shadow Bolt, 5019 Shoot, 6603 Auto Attack, 26297 Berserking ve
+195710 Honorable Medallion. Pet yok; pet kitap slotu 0. Berserking ırk kapsamı
+açığını doğruluyor; diğer girdiler otomatik öneriye eklenmedi. Yeni rapor kodu
+çalışmasına rağmen GetAddOnMetadata sürümü bu açık oturumda 0.15.4 kaldı;
+diskteki TOC 0.15.5. Tam istemci yeniden başlatma sonrası sürüm etiketi tekrar
+kontrol edilmeli; `/reload` TOC metadata yenilenmesini kanıtlamıyor.
+
+## 2 Aralık 2026 — Bridge 0.16.0, arka plan çalışması
+
+Kullanıcının isteğiyle açık oyuna odaklanılmadı ve klavye/fare girdisi gönderilmedi.
+Bu bölüm gerçek oyun kabul testi değildir.
+
+- `/rb → Character spells` oyuncu/genel, meslek kitabı ve mevcut petin aktif
+  girdilerini kopyalanabilir metin olarak verir. Pasif/gelecek seviye/başka spec/
+  gizli sekme ve flyout hedefleri alınmaz.
+- Web'de Character spells → Review spellbook → Add optional eklendi. Yanlış spec,
+  bozuk/yinelenen satırlar ve macro koşul/komut eklemeleri reddedilir.
+- Oyuncu girdileri isteğe bağlı spell, pet girdileri manuel cast makrosu olur.
+  Tuşlar/kilitler korunur; JSON ve reset sonrası otomatik öneriye girmezler.
+- Katalog dışı Bar 6 spell'i için aynı spec'in güncel oyuncu/meslek kitabı kontrol
+  edilir. Pet makroları hâlâ key-only; tarif/envanter/tinker taraması yok.
+- 84 Flutter testi, flutter analyze, dört Lua test scripti ve web build geçti.
+  Bunlar gerçek cast veya pet/profession API kabulünü kanıtlamaz.
+- Kurulu addon `backups/before-0.16.0-2026-12-02` altına yedeklendi. Güncel
+  dosyalar arka planda kopyalandı; yeni dosyalar için tam WoW yeniden başlatma gerekir.
+
+Kalan canlı kontroller: farklı talentli M+/Raid geçişi, spec A→B→A ve binding-set
+izolasyonu, combat F8 kuyruğu, mouseover Soulstone/Raise Ally, Mage seyahat menüsü,
+mount/potion/ekipman şablonları, fiziksel TR Q/mouse tuşları ve yeni Character spells
+aktarımı. Kaynak replacement varyantları uygun spec'lerde doğrulanana kadar
+otomatik kataloğa eklenmedi. WeakAuras/CI ertelenmiş durumda; commit/push yok.

@@ -110,6 +110,36 @@ Talent-granted count is the union over all talent choices, including affinity gr
 
 ## Recommended correction order
 
+### Character-specific library — 2026-12-02
+
+Bridge 0.16.0 adds `/rb → Character spells` and the matching web review dialog.
+Active player/general and profession-book entries can be added as optional spells;
+current-pet entries become optional cast macros. No existing keys/locks are reset,
+and manual status survives JSON and Reset to default. Additional Bar 6 spells are
+accepted only when present in the active player/profession book for the same spec.
+Pet macros do not assert current ownership and require the corresponding pet.
+This closes the manual-entry gap for character-specific actions without claiming
+a static exhaustive racial/profession/pet catalog. Recipe inventories, equipment
+tinkers and other pets are not inferred. Source replacement candidates remain
+unverified; only the player can deliberately add those from actual book evidence.
+
+### Client evidence improvement — 2026-12-01
+
+Bridge 0.15.5 separates active spellbook entries outside the catalog from diagnostic
+probes and passive spells. Hidden/off-spec tabs, future spells and flyout contents
+are excluded from that candidate list. Current pet slots are reported separately;
+they are not interpreted using player spell knowledge. The report remains read-only
+and does not enable recommendations or authorize additional imports. Profession
+book enumeration and full racial/pet catalog support remain outstanding.
+API behavior follows the [7.3.5 Blizzard spellbook UI source](https://github.com/Gethe/wow-ui-source/blob/7.3.5/FrameXML/SpellBookFrame.lua).
+
+Live Destruction evidence on this client: outside-catalog active book candidates
+were 686 Shadow Bolt, 5019 Shoot, 6603 Auto Attack, 26297 Berserking and 195710
+Honorable Medallion. No pet was present. These five are not five missing rotation
+buttons: racial support is missing; weapon/basic actions, PvP and possible
+replacement behavior require separate treatment. In particular, do not infer that
+686 should replace Incinerate or that the Affliction 232670 candidate is confirmed.
+
 1. Completed: grouped native travel menus, retained Hunter utility, removal of
    tracking actions, icons, profile migration, click-only export and allowlist parity.
    Game acceptance is still required; list membership does not mean learned.

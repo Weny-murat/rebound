@@ -74,7 +74,7 @@ local function validateUtility(set)
     if type(button)~='number' or button%1~=0 or button<1 or button>12 then error('Invalid click-only button.') end
     if type(id)=='string' then
       if (set.spec~=62 and set.spec~=63 and set.spec~=64) or (id~='PORTAL' and id~='TELEPORT') then error('Travel menus require a Mage spec.') end
-    elseif not ids[id] or not GetSpellInfo(id) then error('Invalid click-only spell outside this spec.') end
+    elseif not GetSpellInfo(id) or (not ids[id] and not (set.spec==spec() and ReboundSpellbook and ReboundSpellbook:HasPlayerAction(id))) then error('Click-only spell must belong to this spec or the current active player spellbook.') end
     if type(id)=='number' and (set.payload:find('\n'..id..'=',1,true) or set.payload:find('\nMACRO:'..id..'=',1,true)) then error('Click-only spell also has a key assignment.') end
   end
   if count>0 and not set.native then error('Enable Native bars for click-only actions.') end

@@ -236,7 +236,7 @@ local function previewImport()
         if not id or not validKey(key) or seen[key] or spells[id] then status:SetText('Invalid or duplicate spell/key: '..line); return end
         local name=GetSpellInfo(id)
         if not name then status:SetText('Unknown spell: '..id); return end
-        local reserved=not IsPlayerSpell(id)
+        local reserved=not (IsPlayerSpell(id) or (ReboundSpellbook and ReboundSpellbook:HasPlayerAction(id)))
         if reserved then
           if not reserveToggle:GetChecked() then
             status:SetText('Key reservation is OFF for unlearned spell '..id..'. Enable Reserve keys above, then Preview again.'); return
@@ -296,7 +296,7 @@ local function applyImport()
     if not ok then pending=nil; apply:Disable(); status:SetText(tostring(err)); return end
   end
   for _,row in ipairs(pending.rows) do
-    if row.id and not row.reserved and not IsPlayerSpell(row.id) then status:SetText('Spells changed. Preview again.'); return end
+    if row.id and not row.reserved and not (IsPlayerSpell(row.id) or (ReboundSpellbook and ReboundSpellbook:HasPlayerAction(row.id))) then status:SetText('Spells changed. Preview again.'); return end
     if row.reserved and (not reserveToggle:GetChecked() or not inCurrentCatalog(row.id) or GetSpellInfo(row.id)~=row.name) then status:SetText('Reserved spell changed. Preview again.'); return end
     if row.customBody then
       if ReboundCustomMacros:Check(row.macro,row.customBody)~=row.customIndex then status:SetText('Custom macro changed. Preview again.'); return end
@@ -403,7 +403,7 @@ f:SetScript('OnHide',function() input:ClearFocus(); output:ClearFocus(); pending
 -- Read-only evidence collection; never changes bindings or casts abilities.
 local function clientReport()
   local version,build=GetBuildInfo()
-  local report={'REBOUND CLIENT CHECK','Bridge: '..tostring(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '0.15.4'),'Client: '..tostring(version)..' build '..tostring(build)}
+  local report={'REBOUND CLIENT CHECK','Bridge: '..tostring(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '0.16.0'),'Client: '..tostring(version)..' build '..tostring(build)}
   report[#report+1]='Override API available: '..tostring(type(FindSpellOverrideByID)=='function')
   local spec=GetSpecialization and GetSpecialization()
   local specId,specName
@@ -426,9 +426,9 @@ local function clientReport()
   end
   if UnitCreatureFamily then report[#report+1]='Pet family: '..tostring(UnitCreatureFamily('pet')) end
   if UnitExists then report[#report+1]='Pet exists: '..tostring(UnitExists('pet')) end
-  if GetInventoryItemLink then report[#report+1]='Main hand: '..tostring(GetInventoryItemLink('player',16)) end
-  if GetInventoryItemLink then report[#report+1]='Off hand: '..tostring(GetInventoryItemLink('player',17)) end
-  local ids,seen={},{}
+  if GetInventoryItemLink then report[#report+1]='Main hand: '..tostring((GetInventoryItemLink('player',16))) end
+  if GetInventoryItemLink then report[#report+1]='Off hand: '..tostring((GetInventoryItemLink('player',17))) end
+  local ids,seen,bookEvidence={},{},{}
   local function include(id)
     if type(id)=='number' and id>0 and not seen[id] then seen[id]=true; ids[#ids+1]=id end
   end
@@ -441,12 +441,36 @@ local function clientReport()
   -- SPELL entries only: never expand flyouts into unlearned or other-spec spells.
   if GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemInfo then
     for tab=1,GetNumSpellTabs() do
-      local _,_,offset,count=GetSpellTabInfo(tab)
-      if offset and count then
+      local tabName,_,offset,count,_,offSpecID,hidden=GetSpellTabInfo(tab)
+      if offset and count and (not offSpecID or offSpecID==0) and not hidden then
         for slot=offset+1,offset+count do
           local kind,id=GetSpellBookItemInfo(slot,'spell')
-          if kind=='SPELL' then include(id) end
+          if kind=='SPELL' and type(id)=='number' then
+            include(id)
+            bookEvidence[id]={source=tabName or 'player',passive=IsPassiveSpell and IsPassiveSpell(slot,'spell') or false}
+          end
         end
+      end
+    end
+  end
+  local missing={}
+  for id,evidence in pairs(bookEvidence) do
+    if not evidence.passive and not inCurrentCatalog(id) then missing[#missing+1]=id end
+  end
+  table.sort(missing)
+  report[#report+1]='Active spellbook entries outside catalog: '..#missing..' (review candidates, not automatic recommendations)'
+  for _,id in ipairs(missing) do
+    local name=GetSpellInfo(id)
+    report[#report+1]='BOOK '..id..' '..tostring(name)..' source='..bookEvidence[id].source
+  end
+  local petCount=HasPetSpells and HasPetSpells() or 0
+  report[#report+1]='Current pet spellbook slots: '..tostring(petCount or 0)
+  if type(petCount)=='number' and GetSpellBookItemInfo then
+    for slot=1,petCount do
+      local kind,id=GetSpellBookItemInfo(slot,'pet')
+      if kind=='PETACTION' or kind=='SPELL' then
+        local name=GetSpellBookItemName and GetSpellBookItemName(slot,'pet')
+        report[#report+1]='PET '..tostring(id)..' '..tostring(name)..' passive='..tostring(IsPassiveSpell and IsPassiveSpell(slot,'pet') or false)
       end
     end
   end
@@ -458,7 +482,8 @@ local function clientReport()
     local known=IsSpellKnown and IsSpellKnown(id)
     local usable,noResource
     if IsUsableSpell then usable,noResource=IsUsableSpell(id) end
-    report[#report+1]=id..' '..tostring(name)..' learned='..tostring(IsPlayerSpell(id))..' known='..tostring(known)..' usable='..tostring(usable)..' resourceBlocked='..tostring(noResource)..' override='..tostring(override)..' catalogAction='..tostring(inCurrentCatalog(id))
+    local evidence=bookEvidence[id]
+    report[#report+1]=id..' '..tostring(name)..' learned='..tostring(IsPlayerSpell(id))..' known='..tostring(known)..' usable='..tostring(usable)..' resourceBlocked='..tostring(noResource)..' override='..tostring(override)..' catalogAction='..tostring(inCurrentCatalog(id))..' book='..tostring(evidence and evidence.source or 'absent')..' passive='..tostring(evidence and evidence.passive)
     if GetSpellDescription and (id==17877 or id==108503 or id==48018) then
       report[#report+1]=GetSpellDescription(id) or '(no description)'
     end
@@ -481,7 +506,7 @@ for _,control in ipairs({close,learning,nativeRestore,reserveToggle,labelToggle,
 end
 menuButton('Import text',24,showImport)
 local creationRequest
-menuButton('Create macros',200,function()
+menuButton('Create macros',164,function()
   pending=nil; apply:Disable()
   if not ready() then return end
   local payload=input:GetText()
@@ -500,8 +525,16 @@ menuButton('Create macros',200,function()
   local count,message=ReboundCustomMacros:CreateMissing(payload)
   status:SetText(count and ('Created '..count..' character macros. Now click Preview, then Apply to bind them.') or message)
 end)
-menuButton('Client report',376,clientReport)
-menuButton('Help / first import',552,function()
+menuButton('Client report',304,clientReport)
+menuButton('Character spells',444,function()
+  if not ReboundSpellbook then status:SetText('Restart WoW completely to load the updated addon files, then try again.'); return end
+  local ok,result=pcall(function() return ReboundSpellbook:Export() end)
+  pending=nil; apply:Disable()
+  if not ok then status:SetText(tostring(result)); return end
+  showOutput('Copy into the web planner: Character spells. No bindings changed.',result,true)
+  status:SetText('Ctrl+C to copy. Active player/profession and current pet actions only; review before adding in the web planner.')
+end)
+menuButton('Help / first import',584,function()
   pending=nil; apply:Disable()
   showOutput('Help: one entry command, /rb.',
     'WEB IMPORT\n\n1. In the browser, choose your spec, talents and set name. Artifact actions are included; reserved actions become usable when learned and available.\n2. Choose Copy to WoW and copy the import string.\n3. Open /rb, click Import text and paste with Ctrl+V.\n4. Preview, then Sets: Review / Save twice, then Apply the saved set. Review macro bodies before saving. Talent changes require game permission outside combat.\n\nUNLEARNED ACTIONS\nReserve unlearned active-spec spells is enabled by default. Keep it enabled to prepare artifact keys before learning the ability. Native bars use a macro fallback. Learning an ability does not bypass equipment, resource or cooldown requirements.\n\nRECOVERY\nRestore last import restores previous keys and native slots for the current spec/binding set. Restore native layout uses the first native backup. If recovery fails, retry the operation shown in the error. Generated macros are retained.\n\nHEALTHSTONE\nUse Healthstone requires a stone in your bags. Preview shows its key.\n\nCLIENT REPORT\nClick Client report and copy the text. This is read-only. Apply and Restore are blocked during combat.')

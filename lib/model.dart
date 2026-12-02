@@ -375,6 +375,12 @@ class Profile {
   bool recommendationMigrated = false;
   bool travelMenusMigrated = false;
   Recommendation recommendation(int id) {
+    if (abilities.any((a) => a.id == id && a.role.startsWith('Character / '))) {
+      return const Recommendation(
+        null,
+        'Character spellbook action: optional; check race, profession and current availability.',
+      );
+    }
     if (id == -900001 || id == -900002) {
       return const Recommendation(
         null,
@@ -953,7 +959,14 @@ class Profile {
       }
       p.abilities.add(
         current ??
-            Ability(a['id'] as int, a['name'] as String, 'Talent / custom'),
+            Ability(
+              a['id'] as int,
+              a['name'] as String,
+              a['role'] is String &&
+                      (a['role'] as String).startsWith('Character / ')
+                  ? a['role'] as String
+                  : 'Talent / custom',
+            ),
       );
     }
     p.enabled

@@ -12,6 +12,7 @@ import 'profile_setup.dart';
 import 'binding_editor.dart';
 import 'macro_editor.dart';
 import 'profile_storage.dart';
+import 'character_spell_panel.dart';
 
 void main() => runApp(const ReboundApp());
 
@@ -533,6 +534,20 @@ class _WorkshopState extends State<Workshop> {
                         onPressed: () => _sheet('Keyboard settings', _settings),
                         icon: const Icon(Icons.tune),
                         label: const Text('Keyboard settings'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _sheet(
+                          'Character spells',
+                          (refresh) => CharacterSpellPanel(
+                            profile: profile,
+                            onChanged: () {
+                              _edit(() {});
+                              refresh(() {});
+                            },
+                          ),
+                        ),
+                        icon: const Icon(Icons.menu_book),
+                        label: const Text('Character spells'),
                       ),
                       OutlinedButton.icon(
                         onPressed: () => _sheet(

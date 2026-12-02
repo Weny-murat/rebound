@@ -1,12 +1,13 @@
 # Rebound feature set
 
-Current source: **Bridge 0.15.4**, 2026-11-30. English web UI for Legion 7.3.5 PvE.
+Current source: **Bridge 0.16.0**, 2026-12-02. English web UI for Legion 7.3.5 PvE.
 Implemented behavior is distinct from acceptance on the actual game server.
 
 | Area | Implemented | Current boundary |
 | --- | --- | --- |
 | Workspace | One keyboard editor; talent, macro and keyboard dialogs | Browser-local drafts |
 | Catalog | 12 classes, 36 specs, talent grants/replacements, artifact reservations | Curated, not a complete race/profession/pet spellbook |
+| Character spells | Read-only player/profession/current-pet spellbook export; reviewed optional additions; JSON persistence | Current character/spec only; no automatic recommendation or automatic refresh; pet macros are key-only |
 | Recommendations | Raid/M+, pet/talent rules, movement/exclusions, Normal/Shift/Alt/Ctrl priorities | Heuristics; no rotation simulation or measured reach model |
 | Binding locks | Per-spell lock from list or key menu; Generate preserves locks | Removed talent actions lose their lock; explicit reset clears locks |
 | Input | TR/EN Q, keyboard appearances, editable movement, side-mouse buttons, drag/drop/menu/hover capture | Browser/OS shortcuts may intercept input |
@@ -28,7 +29,7 @@ Implemented behavior is distinct from acceptance on the actual game server.
 
 Legacy binding payloads V1–V5 remain supported. Named-set envelopes V1 carry
 metadata; V2 adds click-only spell slots; V3 adds typed Portal/Teleport flyouts.
-Use Bridge 0.15.4 for current exports. A native flyout is found in the actual
+Use Bridge 0.16.0 for current exports. A native flyout is found in the actual
 spellbook using known destination IDs; no fixed flyout ID or English name is assumed.
 
 Old JSON individual travel slots collapse into one menu per kind. Their direct

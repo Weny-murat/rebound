@@ -1,6 +1,6 @@
 # Rebound
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.15.4** addon applies import strings in game.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.16.0** addon applies import strings in game.
 
 ## Use
 
@@ -9,6 +9,11 @@ A browser-based Flutter workspace for planning and practicing World of Warcraft 
 3. Drafts save in this browser per spec and mode. Use **Profile & downloads → Download JSON** for a portable backup; **Import JSON** restores it.
 4. Download the addon from the same menu and extract `ReboundBridge` into WoW `Interface/AddOns`.
 5. **Copy to WoW**, then `/rb` → paste into Import text → Preview → Sets → Review / Save twice → Apply.
+
+For character-specific racial/profession/pet actions, use **/rb → Character spells**,
+copy the text into the web **Character spells** dialog, review, then **Add optional**.
+Existing keys and locks are preserved. Player spells can be bound or placed on
+Bar 6; pet actions use reviewed custom macros and require the matching active pet.
 
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
@@ -36,6 +41,7 @@ python -m pip install --target build/test_deps -r tools/requirements-test.txt
 python tools/test_bridge.py
 python tools/test_binding_labels.py
 python tools/test_loadouts.py
+python tools/test_spellbook.py
 python tools/package_addon.py
 flutter build web --no-web-resources-cdn
 ```

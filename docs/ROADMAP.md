@@ -1,6 +1,6 @@
 # Rebound roadmap
 
-Current checkpoint: **Bridge 0.15.4 / local web client**, 2026-11-30.
+Current checkpoint: **Bridge 0.16.0 / local web client**, 2026-12-02.
 This roadmap describes current work; dated code reviews remain historical evidence.
 The web/addon checkpoint is committed. Development remains local; no public hosting is configured.
 

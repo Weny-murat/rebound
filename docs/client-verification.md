@@ -1,4 +1,4 @@
-# 7.3.5 client verification — Bridge 0.15.4
+# 7.3.5 client verification — Bridge 0.16.0
 
 Begin with the [local trial](LOCAL_TRIAL.tr.md). Current acceptance results are
 recorded in [the trial log](local-trial-results.md); dated reports below are historical evidence.
@@ -57,7 +57,7 @@ observed result rather than assuming the planner's recommendation proves it.
 | Command Demon | Felhunter interrupts; Doomguard Shadow Lock; Infernal Meteor Strike; Imp healing; Voidwalker taunt; Succubus knockback | Pending |
 | Sacrifice | Determine whether a usable pet command is retained on this server; default remains suppressed until proven | 2026-11-28: user reports sacrificed pet, pet exists=false, Command Demon learned=true but usable=false; supports suppression in this setup |
 | Service | Permanent pet is unchanged when the independently selected Service demon is summoned | Pending |
-| Healthstone | With stone in bags and health missing, bound item uses a charge; it does not create a stone | Latest report count=0; next guided step is creating a stone |
+| Healthstone | With stone in bags and health missing, bound item uses a charge; it does not create a stone | 2026-12-01 Destruction: created from Bar 6, Life Tap F lowered health, Shift+E restored health and reduced charges 3 → 2; cooldown displayed |
 | No Healthstone | Preview warns if item name is cached; missing cache blocks preview and asks to inspect/create a stone | Pending |
 | Soulstone mouseover | Dead friendly mouseover has priority, then dead friendly target; check group-frame mouseover and actual combat resurrection rules | Pending |
 | Raise Ally mouseover | Same target priority, respecting game resource/combat restrictions | Pending |
@@ -99,3 +99,15 @@ checks. Source changes do not establish successful in-game results.
 ## Current web/native additions
 
 Verify Generate preserves spell locks; Bar 6 click-only spells stay unbound; JSON reload and per-mode drafts preserve both. Test grouped Mage Portal/Teleport flyouts and restore on a Mage, with learned destinations. Individual travel entries and the two tracking additions must be absent. Old JSON destination migration retires those direct keys while preserving other locks.
+
+## 0.16.0 character spellbook acceptance — pending
+
+After fully restarting WoW, copy `/rb → Character spells` into the matching web
+spec. Review and add Berserking; check existing bindings/locks are unchanged.
+Bind it or place it on Bar 6, export a named set and apply. Repeat with a profession
+book action and a currently summoned pet ability; pet macros require the matching
+pet and use the client language. Test a missing pet and a different character/race:
+book export is a snapshot, not automatic ownership synchronization. Extra Bar 6
+player spells must be rejected when absent from the current active spellbook.
+No live inputs were sent on 2026-12-02 at the user's request to keep the game in
+the background. The 84 Flutter tests and Lua suites do not replace these checks.

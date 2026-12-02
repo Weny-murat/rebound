@@ -155,3 +155,18 @@ bad.payload='REBOUND:1:70305\n10=E\n20=E'
 assert(not pcall(api.Save,api,'Bad key',bad))
 """)
 print('PASS: invalid and duplicate keys rejected before review/save')
+
+lua.execute(r"""
+local extra={name='Racial',spec=63,talents={},native=true,utility={[1]=26297},payload='REBOUND:1:70305\n10=E'}
+local oldInfo=GetSpellInfo
+function GetSpellInfo(id) if id==26297 then return 'Berserking' end; return oldInfo(id) end
+ReboundSpellbook={HasPlayerAction=function(self,id) return extraLearned and id==26297 end}
+assert(not pcall(ReboundLoadouts.Review,ReboundLoadouts,extra))
+extraLearned=true
+assert(pcall(ReboundLoadouts.Review,ReboundLoadouts,extra))
+extra.spec=267
+assert(not pcall(ReboundLoadouts.Review,ReboundLoadouts,extra))
+extra.spec=63; extraLearned=false
+assert(not pcall(ReboundLoadouts.Save,ReboundLoadouts,'Racial',extra))
+""")
+print('PASS: additional click-only spells require active player book and matching spec; lost knowledge rejected')
