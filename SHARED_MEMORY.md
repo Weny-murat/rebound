@@ -1,7 +1,7 @@
 # Rebound — ortak ajan hafızası
 
 Son güncelleme: **3 Aralık 2026, Europe/Istanbul**.
-Güncel teslim: **Bridge 0.17.0 / Flutter web**.
+Güncel yerel çalışma: **Bridge 0.21.0 / Flutter web**, henüz commit/push yok.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
 
@@ -37,8 +37,9 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
 - İçe aktarma metni; named Raid/M+ setleri talent/macro/binding içerir. Gear değişimi yok.
 - Mage Portal/Teleport tek tek 42 giriş yerine iki toplu native flyout; tracking
   aksiyonları otomatik öneriye geri eklenmemeli.
-- Son karar: **önce arayüz/yerleşim sürekliliği, sonra WeakAuras**. WA henüz yapılmadı.
-  CI da önceki kararla ertelendi. Bunları sessizce kapsam içine alma.
+- 3 Aralık güncel karar: **36 Legion spec için WA paketleri** hazırlandı; hiçbir spec
+  popülerliğe göre atlanmadı. Paket kapsamı özel mekaniklerin tamamlandığı anlamına
+  gelmez. Canlı kabul bekliyor; CI ertelendi. Kullanıcı Git gönderimini sonraya bıraktı.
 - Kullanıcı açık oyunda başka iş yapıyor: **oyunu öne getirme, klavye/fare girdisi
   gönderme; canlı kontroller beklesin**. Kullanıcı bunu değiştirmedikçe koru.
 
@@ -107,8 +108,9 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
 5. Katalogdaki belirsiz replacement adayları: Affliction Shadow Bolt 232670;
    Assassination Sinister Strike 1752 / Eviscerate 196819; Discipline Flash Heal
    2061; Arcane Invisibility 66. Gerçek spec kitabı doğrulanmadan otomatik ekleme yapma.
-6. **Kullanıcı bir sonraki aşamayı başlattığında** WA'ya geç. Aşağıdaki gereksinim
-   kayıtlıdır; şu an geliştirilmiş/kurulmuş gibi sunma.
+6. WA 0.21.0: 36 paketin canlı import/iptal/reload ve görsel kabulü; healer group
+   sayımı, tank kaynakları, talent/spec geçişi. `docs/WEAKAURAS_ALL_SPECS.tr.md`
+   spec bazlı özel mekanik eksiklerini listeler. Genel otomatik update/merge yok.
 
 ### WeakAuras için kayıtlı beklenti
 
@@ -117,7 +119,8 @@ Sadece cooldown ikonları değil, spec mekaniklerini takip eden paketler isteniy
 son başarılı saldırı; aynı saldırıyı tekrarlama uyarısı. Tuşa basılması cast başarısı
 sayılmaz. Başarısız cast, channel, pet/auto attack, talent/spec değişimi ve reset
 kuralları Legion'da doğrulanmalı. “Son spell'i tekrarlama” ile “sırada şu spell'i
-kullan” rotasyon önerisi ayrı kapsamlardır. 36 spec için bu derinlikte inceleme yok.
+kullan” rotasyon önerisi ayrı kapsamlardır. 36 paketin temel kaynak/proc/aura/CD seçimi ve 756 talent envanteri var;
+bütün özel mekaniklerin derin incelemesi/canlı kabulü tamamlanmadı.
 Yerel WA hedefi önceki incelemede 2.16.3; ev ortamında sürümü yeniden doğrula.
 Mevcut kişisel WA gruplarının üzerine yazma. Ayrıntı: `docs/WEAKAURAS_PLAN.tr.md`.
 
@@ -138,7 +141,9 @@ Mevcut kişisel WA gruplarının üzerine yazma. Ayrıntı: `docs/WEAKAURAS_PLAN
 
 Bu makinedeki repo `C:\Repositories\rebound`, Flutter `C:\sdk\flutter\bin`,
 oyun `C:\Repositories\Tauri\Legion`. **Ev makinesinde yolları keşfet; varsayma.**
-Kurulu addon burada 0.17.0 ile eşitlendi; `backups/before-0.17.0` yerel yedeği var.
+Kurulu addon burada 0.21.0 ile eşitlendi; önceki dosya yedeği
+`backups/before-0.21.0-8370b8ba/ReboundBridge`. 0.18.0 zaten yüklenmişse /reload
+yeterli; ilk 0.17→0.18 geçişi yeni dosyalar nedeniyle tam restart ister.
 Tarayıcı profilini, oyun SavedVariables dosyalarını, hesap/karakter özel verilerini,
 referans addon arşivlerini ve `.vscode/` kişisel ayarlarını commit etme.
 
@@ -151,6 +156,9 @@ python tools/test_bridge.py
 python tools/test_binding_labels.py
 python tools/test_loadouts.py
 python tools/test_spellbook.py
+python tools/test_auras.py
+python tools/test_aura_catalog.py
+python tools/build_auras.py --check
 python tools/package_addon.py
 flutter build web --no-web-resources-cdn --no-wasm-dry-run
 ```
@@ -161,16 +169,52 @@ Python test bağımlılıkları `tools/requirements-test.txt`; kurulu değilse R
 Yalnız paket hazırlamak public yayın değildir. Oyun kurulumunu güncellemeden önce
 yerel yedek al; yeni dosya/TOC için tam istemci yeniden başlatması gerekebilir.
 
-## Son çalışma — 3 Aralık 2026
+## Güncel WA devam noktası — 0.21.0
 
-Dokümantasyon temizlendi: eski tarihli durum/inceleme dosyaları kaldırıldı, iki
-deneme kaydı `docs/LOCAL_TRIAL.tr.md` içinde birleştirildi. Güncel `docs/STATUS.md`
-ve doküman dizini eklendi; README, roadmap ve kabul kontrolü 0.17.0/V4 ile
-tutarlı hale getirildi. Özgün istemci raporu ve katalog audit verisi korundu.
-Ürün kodu ve oyun kurulumu değişmedi; yeni ürün testi/canlı kabul yapılmadı.
-Kullanıcı bu turda doküman değişikliklerinin Git’e gönderilmesini istedi.
+Önceki gönderilen commit `56178eb`. WA 0.18–0.21 değişiklikleri yerel ve henüz
+commit/push edilmedi. Kullanıcı tüm class/spec paketlerini hazırlamamızı istedi,
+Git gönderimi sonraki adım. Önceki push izni sürekli değildir.
 
-Doküman doğrulaması: yerel Markdown bağlantıları ve `git diff --check` başarılı; eski kaldırılmış dosyalara referans kalmadı.
+- `AuraDefinitions.lua`: ilk Destruction(v2), WW(v1), Frost DK(v1) manifestleri
+  korunur; 33 ek spec generated bölümde. `tools/aura_rules.py` seçilmiş aura ID,
+  talent alias, resource ve açık mekanik listeleri; `tools/build_auras.py` offline
+  üretici. `tools/data/legion_aura_evidence.json` yerel WA template kaynak hash/line
+  ve spell facts snapshot'ı. Kaynak executable kodu depoya kopyalanmadı.
+- 36 spec / 985 tracker / 756 talent envanteri. Mevcut bütün emitted talent kapıları
+  katalogla test edildi. `tracked` sadece native aura/CD bağının varlığıdır;
+  `review-required` mekanik tamamlanmış sayılmaz. Snapshot/guardian süreleri,
+  exact absorbs, gear/legendary/set ve rotasyon kararları açıkça listelenir.
+- Healer group aura: `unit=group`, ownOnly, unitCount, showLowest, >0 group count;
+  kendi aurası bulunan kişi sayısı/ilk expiry, raid frame veya heal prediction değil.
+  Brew Stagger native Power99, Blood/Unholy altı rune, Voidform/Festering Wound/
+  Bone Shield/Roll the Bones gibi temel proc/stack takipleri var.
+- Yeni paketlerde CD yalnız gerçek cooldown sırasında (GCD hariç), native learned
+  kontrolüyle; hazır spell listesi/rotasyon tavsiyesi değil. Sabit 8 sütunlu grid,
+  kısaltılmış iki satır caption; talent/proc kaybolunca diğer ikonların yeri değişmez.
+- WW tek custom TSU: kendi GUID + SPELL_CAST_SUCCESS whitelist; pet/tick/failed/
+  utility sayılmaz. Reload/world/death/spec reset; combat bitişinde reset yok.
+  ToD/FSK/channel eligibility sunucuda henüz doğrulanmadı. Hit Combo gerçek buff
+  stacki ayrıca okunur. Diğer paketler native trigger kullanır.
+- Import transport parent controlledChildren boş, çocuk parent alanı yok; gerçek
+  WA import çocukları oluşturup bağlar (eski childData nil hatasını tekrar üretme).
+  Tam kurulum korunur; yalnız doğrulanmış boş-parent hata kurtarması desteklenir.
+  Tek-seferlik güncelleme düğmesi eklenmez. Yenilemede kullanıcı yalnız ilgili
+  Rebound grubunu/çocuklarını silip yeniden import eder, gerekirse önce export alır.
+
+Doğrulama: `test_aura_catalog`, `test_auras` (yerel WA kaynak yolu ile), bridge,
+loadouts/native/recovery, binding labels, spellbook geçti. 36 grup gerçek yerel
+Transmission coroutine kodu kullanılarak birlikte mock ortamda kuruldu; UID/ad
+çakışması yok. Native Power/Stagger/Rune, solo-party-raid unit iteration ve custom
+CLEU forwarding kodu mock client ile yürütüldü. Bunlar canlı kabul değildir.
+Flutter kaynak değişmedi; web build geçti. ZIP, built web ZIP ve kurulu 13 addon
+dosyası kaynakla eşleşti. Kurulum yedeği `backups/before-0.21.0-8370b8ba/ReboundBridge`.
+Oyun odağı/girdisi, SavedVariables ve kişisel auralar değiştirilmedi.
+
+Sonraki adım: kullanıcı `/reload`, istediği spec'te `/rb → Auras → Open WA import`.
+WW özel kod inceleme/izin adımı kullanıcıya ait. Canlı görsel ve özel mekanik
+kabulünden önce bütün class'ları eksiksiz/canlı onaylı diye niteleme.
+Ayrıntı: `docs/WEAKAURAS_ALL_SPECS.tr.md`, `docs/aura-coverage.json`,
+`docs/WEAKAURAS_SPEC_AUDIT.tr.md`, `docs/WEAKAURAS_DESTRUCTION.tr.md`.
 
 ## Handoff kayıt kuralı
 

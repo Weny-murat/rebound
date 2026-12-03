@@ -1,0 +1,194 @@
+ReboundAuraTemplates = {}
+local function text(value,point,size)
+  return {type='subtext',text_text=value,text_anchorPoint=point or 'CENTER',
+    text_selfPoint='AUTO',text_font='Friz Quadrata TT',text_fontSize=size or 14,
+    text_fontType='OUTLINE',text_color={1,1,1,1},text_visible=true,text_justify='CENTER'}
+end
+local function base(def,regionType,all)
+  return {id=def.id,uid=def.uid,regionType=regionType,internalVersion=26,
+    version=all.templateVersion,semver='0.2.0',tocbuild=70300,
+    reboundAura={owner='Rebound',key=def.key,version=all.templateVersion},
+    load={use_class=true,class={single=all.class,multi={}},use_spec=true,spec={single=all.specIndex,multi={}}},
+    actions={init={},start={},finish={}},conditions={},
+    animation={start={type='none'},main={type='none'},finish={type='none'}},
+    triggers={activeTriggerMode=1,disjunctive='all'},
+    anchorFrameType='SCREEN',anchorPoint='CENTER',selfPoint='CENTER',
+    xOffset=0,yOffset=0,alpha=1,width=40,height=40,auto=true,icon=true,
+    config={},authorOptions={},subRegions={},color={1,1,1,1}}
+end
+local function trigger(data,t)
+  data.triggers[#data.triggers+1]={trigger=t,untrigger={}}
+end
+local function shardVisual(data)
+  -- Keep the native fractional Power trigger. The four boundaries mark whole
+  -- shards without new children, custom scripts, or changes to the import graph.
+  local width,height=tonumber(data.width),tonumber(data.height)
+  if not width or width<=0 or not height or height<=0 then error('Invalid Soul Shard bar dimensions.') end
+  local label=data.subRegions[2]
+  label.text_anchorPoint='CENTER'; label.text_selfPoint='CENTER'
+  label.text_anchorXOffset=0; label.text_anchorYOffset=height/2+12
+  label.text_fontSize=12
+  for i=1,4 do
+    local divider=text('|','CENTER',height+8)
+    divider.text_fontType='None'; divider.text_color={0.02,0.02,0.03,1}
+    divider.text_shadowXOffset=0; divider.text_shadowYOffset=0
+    divider.text_selfPoint='CENTER'; divider.text_anchorXOffset=width*(i/5-0.5)
+    data.subRegions[#data.subRegions+1]=divider
+  end
+end
+function ReboundAuraTemplates:Build(defs)
+  defs=defs or ReboundAuraDefinitions
+  local group=base(defs.group,'group',defs)
+  group.controlledChildren={}; group.scale=defs.specId==267 and 1 or 0.8; group.yOffset=-40
+  group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Built-in triggers only; live acceptance pending.'
+  local children={}
+  for _,def in ipairs(defs.trackers) do
+    local data=base(def,(def.kind=='power' or def.kind=='channel' or def.kind=='resource') and 'aurabar' or 'icon',defs)
+    -- Import transport is not an installed display graph. WA installs the group
+    -- before children, then links them itself (Transmission.importPendingData).
+    data.cooldown=true; data.cooldownSwipe=true; data.cooldownTextDisabled=true
+    if def.kind=='power' then
+      data.width=220; data.height=22; data.icon=false; data.texture='Blizzard'
+      data.orientation='HORIZONTAL'; data.barColor={0.65,0.25,0.9,1}; data.backgroundColor={0.05,0.03,0.08,0.8}
+      data.subRegions={{type='aurabar_bar'},text('Soul Shards: %power / %t')}
+      trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',
+        use_powertype=true,powertype=def.powerType,use_showCost=false})
+      shardVisual(data)
+    elseif def.kind=='own_aura' then
+      data.xOffset=-108; data.yOffset=-42; data.displayIcon=def.castId and GetSpellTexture(def.castId)
+      data.subRegions={text('%p'),text('Immolate','OUTER_BOTTOM',11)}
+      trigger(data,{type='aura2',unit='target',debuffType='HARMFUL',ownOnly=true,
+        useExactSpellId=true,auraspellids={tostring(def.auraId)},useName=false,
+        matchesShowOn='showAlways',unitExists=false})
+      trigger(data,{type='status',event='Unit Characteristics',unevent='auto',use_unit=true,
+        unit='target',use_attackable=true})
+      trigger(data,{type='status',event='Health',unevent='auto',use_unit=true,
+        unit='target',use_health=true,health_operator='>',health='0'})
+      data.conditions={{check={trigger=1,variable='buffed',value=0},changes={
+        {property='desaturate',value=true},{property='color',value={1,0.25,0.25,1}},
+        {property='sub.1.text_text',value='Missing'},
+      }}}
+    elseif def.kind=='charges' and not def.label then
+      data.xOffset=-36; data.yOffset=-42; data.displayIcon=def.castId and GetSpellTexture(def.castId)
+      data.subRegions={text('%charges/%maxCharges','INNER_TOP',13),text('%p','INNER_BOTTOM',11),text('Conflagrate','OUTER_BOTTOM',11)}
+      trigger(data,{type='status',event='Cooldown Progress (Spell)',unevent='auto',
+        spellName=def.castId,use_exact_spellName=true,use_genericShowOn=true,
+        genericShowOn='showAlways',track='charges',use_showgcd=false,use_ignoreSpellKnown=false})
+    elseif def.label then
+      data.xOffset=def.x; data.yOffset=def.y; data.displayIcon=def.castId and GetSpellTexture(def.castId)
+      data.subRegions={text('%p'),text(def.caption or def.label,'OUTER_BOTTOM',def.caption and 8 or 10)}
+      if def.talent then
+        data.load.use_talent=true; data.load.talent={single=def.talent,multi={}}
+      elseif def.talents then
+        data.load.use_talent=false; data.load.talent={multi={}}
+        for _,index in ipairs(def.talents) do data.load.talent.multi[index]=true end
+      end
+      if def.combat~=nil then data.load.use_combat=def.combat end
+      if def.kind=='resource' then
+        data.width=220; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
+        data.barColor={0.2,0.75,1,1}; data.backgroundColor={0.03,0.03,0.05,0.8}
+        data.subRegions={{type='aurabar_bar'},text(def.powerType==99 and 'Stagger: %percentpower%' or def.label..': %power / %t','CENTER',11)}
+        trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',use_powertype=true,powertype=def.powerType})
+      elseif def.kind=='rune' then
+        data.width=34; data.height=34
+        data.subRegions={text('%p'),text(def.label,'OUTER_BOTTOM',9)}
+        trigger(data,{type='status',event='Death Knight Rune',unevent='auto',use_rune=true,rune=def.rune,
+          use_genericShowOn=true,genericShowOn='showAlways'})
+        data.conditions={{check={trigger=1,variable='onCooldown',value=1},changes={{property='desaturate',value=true},{property='color',value={0.4,0.4,0.4,1}}}}}
+      elseif def.kind=='combo' then
+        data.subRegions={text('%n','OUTER_BOTTOM',11)}
+        trigger(data,{type='custom',custom_type='stateupdate',check='event',
+          events='COMBAT_LOG_EVENT_UNFILTERED PLAYER_ENTERING_WORLD PLAYER_SPECIALIZATION_CHANGED PLAYER_DEAD',
+          custom=ReboundAuraTemplates.comboTrigger})
+      elseif def.kind=='buff' or def.kind=='debuff' or def.kind=='multi_aura' or def.kind=='group_aura' then
+        local unit=def.kind=='buff' and 'player' or def.kind=='group_aura' and 'group' or def.kind=='multi_aura' and 'multi' or 'target'
+        trigger(data,{type='aura2',unit=unit,debuffType=(def.kind=='buff' or def.kind=='group_aura') and 'HELPFUL' or 'HARMFUL',
+          ownOnly=true,useExactSpellId=true,auraspellids={tostring(def.auraId)},useName=false,
+          matchesShowOn=def.missing and 'showAlways' or def.missingOnly and 'showOnMissing' or 'showOnActive',
+          unitExists=false,showClones=false,combineMode='showLowest',
+          useGroup_count=def.kind=='group_aura' or nil,group_countOperator='>',group_count='0'})
+        if def.stacks then data.subRegions[1].text_text='%s'; data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOM',10) end
+        if def.kind=='multi_aura' then data.subRegions[#data.subRegions+1]=text('%unitName','OUTER_TOP',10) end
+        if def.kind=='group_aura' then
+          data.subRegions[1].text_text='%unitCount'
+          data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOM',10)
+        end
+        if def.missing then
+          data.conditions={{check={trigger=1,variable='buffed',value=0},changes={
+            {property='desaturate',value=true},{property='color',value={1,0.25,0.25,1}},
+            {property='sub.1.text_text',value='Missing'},
+          }}}
+        end
+        if def.missingOnly then data.subRegions[1].text_text='Missing'; data.color={1,0.4,0.2,1} end
+        if def.kind=='debuff' then
+          trigger(data,{type='status',event='Unit Characteristics',unevent='auto',use_unit=true,unit='target',use_attackable=true})
+          trigger(data,{type='status',event='Health',unevent='auto',use_unit=true,unit='target',use_health=true,health_operator='>',health='0'})
+        end
+      elseif def.kind=='cooldown' or def.kind=='charges' then
+        trigger(data,{type='status',event='Cooldown Progress (Spell)',unevent='auto',spellName=def.castId,
+          use_exact_spellName=true,use_genericShowOn=true,genericShowOn=def.cooldownOnly and 'showOnCooldown' or 'showAlways',
+          track=def.kind=='charges' and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false})
+        if def.kind=='charges' then data.subRegions[1].text_text='%charges/%maxCharges' end
+      elseif def.kind=='service_cd' then
+        data.triggers.disjunctive='any'; data.triggers.activeTriggerMode=-10
+        for _,id in ipairs(def.spellIds) do
+          trigger(data,{type='status',event='Cooldown Progress (Spell)',unevent='auto',spellName=id,
+            use_exact_spellName=true,use_genericShowOn=true,genericShowOn='showOnCooldown',
+            track='auto',use_showgcd=false,use_ignoreSpellKnown=false})
+        end
+      elseif def.kind=='channel' then
+        data.width=220; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
+        data.barColor={1,0.4,0.1,1}; data.backgroundColor={0,0,0,0.7}
+        data.subRegions={{type='aurabar_bar'},text(def.label..' %p')}
+        trigger(data,{type='status',event='Cast',unevent='auto',use_unit=true,unit='player',use_spellId=true,spellId=tostring(def.castId)})
+      elseif def.kind=='low_mana' then
+        data.subRegions[1].text_text='Mana'; data.color={0.3,0.6,1,1}
+        trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',
+          use_powertype=true,powertype=0,use_percentpower=true,percentpower_operator='<',percentpower='20'})
+      elseif def.kind=='pet_missing' then
+        data.subRegions[1].text_text='No pet'; data.color={1,0.4,0.2,1}
+        trigger(data,{type='status',event='Conditions',unevent='auto',use_HasPet=false})
+      elseif def.kind=='item_missing' then
+        data.subRegions[1].text_text='Empty'; data.color={1,0.4,0.2,1}
+        trigger(data,{type='status',event='Item Count',unevent='auto',itemName=def.itemId,
+          use_count=true,count_operator='==',count='0',use_includeBank=false,use_includeCharges=false})
+      elseif def.kind=='item_cd' then
+        trigger(data,{type='status',event='Cooldown Progress (Item)',unevent='auto',itemName=def.itemId,
+          use_genericShowOn=true,genericShowOn='showOnCooldown'})
+      else error('Unsupported Rebound aura template: '..tostring(def.kind)) end
+      -- Do not warn a dead/ghost player to maintain buffs, mana or preparation.
+      if def.kind~='service_cd' and def.kind~='combo' then
+        trigger(data,{type='status',event='Conditions',unevent='auto',use_alive=true,use_vehicle=false,use_mounted=false,use_HasPet=def.petRequired and true or nil})
+      end
+    else
+      error('Unsupported Rebound aura template: '..tostring(def.kind))
+    end
+    children[#children+1]=data
+  end
+  return {d=group,c=children}
+end
+
+-- Legion CLEU passes arguments directly. Only player successful eligible casts
+-- change history; damage ticks, pets, failed casts and utility are ignored.
+ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
+  if event=='OPTIONS' then return false end
+  if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_DEAD' or event=='PLAYER_SPECIALIZATION_CHANGED' then
+    if event=='PLAYER_SPECIALIZATION_CHANGED' and (...)~='player' then return false end
+    aura_env.lastAttack=nil; aura_env.lastStamp=nil
+    if states[''] then states[''].show=false; states[''].changed=true; return true end
+    return false
+  end
+  if event~='COMBAT_LOG_EVENT_UNFILTERED' then return false end
+  local timestamp,subevent,_,sourceGUID,_,_,_,_,_,_,_,spellID=...
+  if subevent~='SPELL_CAST_SUCCESS' or sourceGUID~=UnitGUID('player') then return false end
+  local eligible={ [100780]=true,[100784]=true,[107428]=true,[113656]=true,
+    [101546]=true,[117952]=true,[123986]=true,[115098]=true,[116847]=true,
+    [152175]=true,[205320]=true,[115080]=true,[101545]=true }
+  if not eligible[spellID] then return false end
+  if aura_env.lastStamp==timestamp and aura_env.lastAttack==spellID then return false end
+  local repeated=aura_env.lastAttack==spellID
+  aura_env.lastAttack=spellID; aura_env.lastStamp=timestamp
+  states['']={show=true,changed=true,progressType='static',value=1,total=1,
+    icon=GetSpellTexture(spellID),name=repeated and 'Repeated - change attack' or 'Last attack - avoid repeat',spellId=spellID}
+  return true
+end]]

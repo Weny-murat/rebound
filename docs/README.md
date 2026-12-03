@@ -15,7 +15,10 @@ observations are deliberately separate.
 | [Coverage audit](catalog-coverage-audit.md) | Dated catalog/source comparison; not live certification |
 | [Destruction client evidence](client-report-26972-destruction.md) | Original build 26972 report findings |
 | [Addon references](ADDON_IMPORTS.md) | Third-party reference versions and adapter boundaries |
-| [WeakAuras proposal](WEAKAURAS_PLAN.tr.md) | Deferred design; not an installed/generated package |
+| [WeakAuras architecture](WEAKAURAS_PLAN.tr.md) | Active design: shared model, version adapter and acceptance gates |
+| [All 36 spec packages](WEAKAURAS_ALL_SPECS.tr.md) | Package coverage, 756 talent inventory and explicit mechanic gaps |
+| [WW/Frost mechanics](WEAKAURAS_SPEC_AUDIT.tr.md) | Successful-cast history, rune/proc rules and live acceptance |
+| [Destruction mechanics](WEAKAURAS_DESTRUCTION.tr.md) | Tracker priorities and all 21 talent decisions; P0 generated, live acceptance pending |
 
 Agents start with [shared memory](../SHARED_MEMORY.md) and update it after meaningful
 progress. Keep detailed observations in the trial log, current conclusions in Status,

@@ -1,8 +1,11 @@
 # Rebound durum raporu
 
-Son inceleme: **3 Aralık 2026**. Kaynak temeli: `4d50f98`;
-**Bridge 0.17.0 / Flutter web**, Legion **7.3.5 build 26972**, PvE.
-Bu rapor dokümantasyon temizliği sırasında güncellendi; bugün yeni oyun kabulü yapılmadı.
+Son inceleme: **3 Aralık 2026**. Son commit `56178eb`; ardından yerel, henüz gönderilmemiş değişiklikler:
+**Bridge 0.21.0 / Flutter web**, Legion **7.3.5 build 26972**, PvE.
+Bu rapor dokümantasyon temizliği ve ardından WeakAuras tasarımıyla güncellendi;
+ardından 0.18.0 prototipi kodlandı ve addon Lua testleri yeniden çalıştırıldı;
+kullanıcı WA importunda childData nil hatası bildirdi. 0.18.1 düzeltildi;
+yeniden canlı deneme bekleniyor.
 
 ## Mevcut durum
 
@@ -20,7 +23,8 @@ Bu rapor dokümantasyon temizliği sırasında güncellendi; bugün yeni oyun ka
 | Yardımcı bar | Bağımsız click-only Bar 6; spell ve Mage toplu Portal/Teleport. Arbitrary item/custom macro yerleşimi desteklenmez |
 | Yardımcı makrolar | Mount, tüketilebilir ve ekipman şablonları; Healthstone kullanımı ayrı aksiyon. Sahiplik ve gerçek kullanım testleri sınırlı |
 | Practice | Hız/doğruluk egzersizi; kalıcı ilerleme ve rotasyon eğitimi yok |
-| WeakAuras / CI | Ertelenmiş; Rebound aura üreticisi ve CI iş akışı henüz yok |
+| WeakAuras | 0.21.0 tüm 36 spec için kaynak/proc/aura/talent/CD paketleri ve native WA import önizlemesi; canlı kabul bekliyor, mevcut aura güncellemesi yok |
+| CI | Ertelenmiş; iş akışı henüz yok |
 | Dağıtım | Lokal web; public yayın, otomatik addon kurulumu veya hesap sistemi yok |
 
 Yeni profillerde Fixed ElvUI positions ve Shared role keys açıktır; bu alanları
@@ -28,6 +32,14 @@ olmayan eski JSON profilleri kapalı yüklenir. Tercihi değiştirmek mevcut tu�
 tek başına yeniden oluşturmaz; Generate ve kilit kuralları geçerlidir.
 
 ## Doğrulama kanıtı
+
+- **0.18.1:** bildirilen childData nil, gerçek yerel WA import coroutine koduyla
+  mock ortamda yeniden üretildi. Transport formatı düzeltildi; fresh import ve
+  boş-parent update testleri geçti. Kullanıcı onaylı dar kapsamlı kurtarma eklendi.
+
+- **3 Aralık 0.18.0:** yeni aura testleri ve bridge/labels/loadouts/spellbook geçti.
+  Yerel WA power/charge kaynak kodu mock API ile kontrol edildi. Kurulu addon 13
+  dosyada kaynakla eşleşiyor; gerçek WA import/tracker kabulü henüz yapılmadı.
 
 - **2 Aralık otomatik sonuçları:** 89 Flutter testi, temiz analiz, başarılı web build;
   bridge, binding labels, loadouts ve spellbook Lua testleri geçti. Lua oyun API'leri
@@ -51,12 +63,13 @@ Ayrıntı ve test koşulları: [deneme günlüğü](LOCAL_TRIAL.tr.md).
    fiziksel TR Q/mouse ve form/vehicle/ElvUI profil davranışları.
 3. Beş şüpheli kaynak varyantı: Affliction 232670, Assassination 1752/196819,
    Discipline 2061, Arcane 66. Gerçek kitap/replacement kanıtı olmadan otomatik ekleme yok.
-4. Kullanıcı sonraki aşamayı başlatınca spec mekaniklerini izleyen WeakAuras tasarımı.
-   WW Hit Combo stack ve son başarılı combo saldırısı gibi ihtiyaçlar kayıtlı;
-   bütün classlar için bu derinlikte inceleme henüz yapılmadı.
+4. WeakAuras: 36 spec paketi / 985 tracker tanımı / 756 talent envanteri hazır.
+   [Tüm spec kapsamı](WEAKAURAS_ALL_SPECS.tr.md) hangi özel mekaniklerin açık kaldığını
+   listeler. Paket bulunması bütün mekaniklerin tamamlanması değildir. Sırada canlı
+   import/görsel kabul ve spec bazlı özel mekaniklerin kanıtla kapatılması var.
 
 Canlı kontroller kullanıcının **oyunu arka planda bırak, canlı testleri beklet**
-tercihi nedeniyle bekliyor. WA/CI bu doküman temizliğinin kapsamına alınmadı.
+tercihi nedeniyle bekliyor. WA tasarım çalışması başladı; CI ertelenmiş durumda.
 Undo/history, kişisel erişim tercihleri, practice ilerlemesi, PvP ve bulut
 [sonraki ürün işleri](ROADMAP.md); mevcut kabul testlerinin yerine geçmez.
 
@@ -66,3 +79,10 @@ Eski tarihli durum raporu ve tamamlanmış inceleme listeleri kaldırıldı. İk
 deneme kaydı tek günlüğe birleştirildi; eski kurulum/protokol yönlendirmeleri
 kabul listesinde güncellendi. Doküman dizini eklendi. Kaynak audit verisi ve
 özgün istemci kanıtı korundu. Uygulama/addon kodu, kişisel ayarlar ve oyun dosyaları değişmedi.
+
+## 0.21.0 doğrulama
+
+36 paket birlikte gerçek yerel WA Transmission coroutine koduyla mock ortamda
+kuruldu; UID/ad çakışması yok. 756 talent envanteri, üretilen kapılar, kaynak,
+healer ownOnly/group sayımı, native Stagger/Rune ve paket izolasyonu otomatik
+kontrol edildi. Oyun öne getirilmedi; bunlar canlı kabul değildir.

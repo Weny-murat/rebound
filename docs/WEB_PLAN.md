@@ -1,6 +1,6 @@
 # Local web operation
 
-Current client: Flutter web with Bridge 0.17.0. Retired desktop source is available in Git history. The current workflow is
+Current client: Flutter web with Bridge 0.19.0. Retired desktop source is available in Git history. The current workflow is
 local development/testing; no public site or hosting destination is configured.
 
 ```powershell

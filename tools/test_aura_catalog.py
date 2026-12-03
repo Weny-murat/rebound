@@ -1,0 +1,95 @@
+"""All-spec source/manifest/transport tests; not live-client acceptance."""
+from pathlib import Path
+import json
+import sys
+import subprocess
+
+ROOT=Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(ROOT/'build/test_deps'))
+from lupa.lua51 import LuaRuntime
+from aura_rules import MECHANICS, RESOURCES, TALENT_ALIASES
+
+subprocess.run([sys.executable,str(ROOT/'tools/build_auras.py'),'--check'],check=True)
+catalog=json.loads((ROOT/'assets/data/legion_catalog.json').read_text(encoding='utf-8'))
+legacy=json.loads((ROOT/'assets/data/talents.json').read_text(encoding='utf-8'))
+audit=json.loads((ROOT/'docs/aura-coverage.json').read_text(encoding='utf-8'))
+evidence=json.loads((ROOT/'tools/data/legion_aura_evidence.json').read_text(encoding='utf-8'))
+runtime=LuaRuntime(unpack_returned_tuples=True)
+runtime.execute('''
+function GetSpellTexture(id) return 'texture'..id end
+function GetSpecialization() return specIndex end
+function GetSpecializationInfo() return specId end
+function UnitClass() return className,className end
+function InCombatLockdown() return false end
+function GetBuildInfo() return '7.3.5','26972' end
+function GetAddOnMetadata() return '2.16.3' end
+WeakAuras={regionTypes={icon={},aurabar={},group={}}}
+function WeakAuras.InternalVersion() return 26 end
+function WeakAuras.IsLoginFinished() return true end
+function WeakAuras.GetData() end
+function WeakAuras.GetDataByUID() end
+function WeakAuras.LoadOptions() return true end
+function WeakAuras.PreAdd() end
+function WeakAuras.Import(payload) lastPayload=payload; return true end
+''')
+for name in ('AuraDefinitions.lua','AuraTemplates.lua','Auras.lua'):
+    runtime.execute((ROOT/'addon/ReboundBridge'/name).read_text(encoding='utf-8'))
+g=runtime.globals()
+assert set(g.ReboundAuraPackages.keys())=={v['id'] for v in catalog.values()}
+assert len(audit['packages'])==36 and sum(len(p['talents']) for p in audit['packages'])==756
+seen_ids=set();seen_uids=set();group_count=0;tracker_count=0
+for label,record in catalog.items():
+    sid=record['id'];defs=g.ReboundAuraPackages[sid]
+    g.specId=sid;g.specIndex=defs.specIndex;g.className=defs['class']
+    assert g.ReboundAuras.OpenImport(g.ReboundAuras)[0]
+    payload=g.lastPayload
+    assert payload.d.id==defs.group.id and len(payload.c)>0
+    assert len(payload.d.controlledChildren)==0
+    group_count+=1
+    talents=[t for row in record.get('talents',legacy.get(label,[])) for t in row]
+    assert len(talents)==21
+    for d in [payload.d]+list(payload.c.values()):
+        assert d.id not in seen_ids and d.uid not in seen_uids,(label,d.id,d.uid)
+        seen_ids.add(d.id);seen_uids.add(d.uid)
+        assert len(d.uid)==11 and d.parent is None
+        assert d.load['class'].single==defs['class'] and d.load.spec.single==defs.specIndex
+    for index,definition in defs.trackers.items():
+        tracker_count+=1
+        display=payload.c[index];trigger=display.triggers[1].trigger
+        if definition.talent:
+            assert talents[definition.talent-1]['id']==definition.talentId,(label,definition.key)
+            assert display.load.talent.single==definition.talent
+        if definition.kind=='group_aura':
+            assert trigger.unit=='group' and trigger.ownOnly and trigger.debuffType=='HELPFUL'
+            assert not trigger.showClones and trigger.useGroup_count and trigger.group_count=='0'
+            assert trigger.group_countOperator=='>' and trigger.combineMode=='showLowest'
+            assert display.subRegions[1].text_text=='%unitCount'
+        if sid not in (267,269,251):
+            assert trigger.type!='custom'
+            if definition.auraId:
+                assert any(r['spellId']==definition.auraId and r['className']==defs['class'] and r['specIndex']==defs.specIndex and r['kind'] in ('buff','debuff') for r in evidence['records'])
+            if definition.kind=='cooldown':
+                assert trigger.genericShowOn=='showOnCooldown' and not trigger.use_showgcd and not trigger.use_ignoreSpellKnown
+    if sid in RESOURCES:
+        actual=[d.powerType for d in defs.trackers.values() if d.kind=='resource']
+        assert actual==RESOURCES[sid],label
+    # Fresh builder output must not share mutable imported data.
+    original=defs.trackers[1].key
+    payload.c[1].reboundAura.key='user-edit'
+    assert defs.trackers[1].key==original
+    assert g.ReboundAuraTemplates.Build(g.ReboundAuraTemplates,defs).c[1].reboundAura.key==original
+
+# Class-specific regressions: one count per recipient, not all buff instances;
+# Stagger is type99 (never Energy), and healer packages use Mana.
+def bykey(sid,key):
+    return next(d for d in g.ReboundAuraPackages[sid].trackers.values() if d.key==key)
+assert bykey(268,'power_99').powerType==99
+assert bykey(256,'aura_194384').kind=='group_aura'
+assert bykey(105,'aura_33763').kind=='group_aura'
+assert bykey(65,'aura_53563').kind=='group_aura'
+assert bykey(250,'aura_195181').stacks
+assert bykey(252,'aura_194310').stacks
+assert bykey(258,'aura_194249').stacks
+assert len([d for d in g.ReboundAuraPackages[260].trackers.values() if d.auraId in (193356,193357,193358,193359,199600,199603)])==6
+for sid in (65,256,257,264,270,105):assert bykey(sid,'power_0').powerType==0
+print(f'PASS: {group_count} independent spec packages, {tracker_count} trackers, 756 talent records, exact source/spec gates, unique IDs, isolated builds and healer/tank mechanic regressions (mocks).')

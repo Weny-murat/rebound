@@ -1,6 +1,6 @@
 # Rebound roadmap
 
-Current delivery: **Bridge 0.17.0 / local Flutter web**.
+Current delivery: **Bridge 0.19.0 / local Flutter web**.
 See [Status](STATUS.md) for the current evidence and [Feature set](FEATURE_SET.md)
 for implemented behavior. Public hosting is not configured.
 
@@ -18,13 +18,14 @@ for implemented behavior. Public hosting is not configured.
 
 Live tests are deferred while the user needs the game in the background.
 
-## Deferred: WeakAuras and automation
+## Active: WeakAuras architecture and Destruction
 
-The user chose layout continuity before WeakAuras. When that next phase is requested,
-use shared templates with spec-specific mechanics and native import review:
-[WeakAuras proposal](WEAKAURAS_PLAN.tr.md). Track successful casts and actual buffs,
+On December 3 the user started the WeakAuras design phase. The shared architecture
+and [Destruction matrix](WEAKAURAS_DESTRUCTION.tr.md) are documented. Bridge 0.19.0
+implements the Soul Shards / Immolate / Conflagrate prototype with native import
+review; next validate it in game before extending the tracker set: [architecture](WEAKAURAS_PLAN.tr.md). Track successful casts and actual buffs,
 not just keypresses; WW Hit Combo stacks and the last successful combo attack are
-recorded requirements. No all-class deep mechanics audit or generated pack exists.
+recorded requirements. No all-class deep mechanics audit exists; only the Destruction P0 pack is generated.
 
 CI and addon source/ZIP/version automation are deferred. Third-party ElvUI,
 WeakAuras and DBM configuration adapters require version-specific format, preview

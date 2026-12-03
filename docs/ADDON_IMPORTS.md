@@ -17,7 +17,9 @@ Future import work (not implemented):
 4. Define conflict handling, backup and restore for each adapter before writing settings.
 5. Verify on the actual Legion addon versions. Do not assume current-retail export strings work here.
 
-The web app currently exports only Rebound sets. It does not yet import/export ElvUI, WeakAuras or DBM configurations.
+The web app currently exports only Rebound sets, not third-party configurations.
+Bridge 0.18.0 separately generates a three-tracker Destruction prototype through
+`/rb → Auras` and opens the local WA 2.16.3 import preview; automatic updates are not supported.
 
 ## Installed aura inventory (local check, 2026-11-30)
 

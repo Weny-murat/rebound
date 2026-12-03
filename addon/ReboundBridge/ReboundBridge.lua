@@ -497,7 +497,7 @@ end
 local function menuButton(label,x,action)
   local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
   b:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
-  b:SetSize(132,28); b:SetPoint('TOPLEFT',x,-52); b:SetText(label); b:SetScript('OnClick',action)
+  b:SetSize(112,28); b:SetPoint('TOPLEFT',x,-52); b:SetText(label); b:SetScript('OnClick',action)
   return b
 end
 -- A scrolled multiline editor can overlap header controls on Legion clients.
@@ -506,7 +506,7 @@ for _,control in ipairs({close,learning,nativeRestore,reserveToggle,labelToggle,
 end
 menuButton('Import text',24,showImport)
 local creationRequest
-menuButton('Create macros',164,function()
+menuButton('Create macros',140,function()
   pending=nil; apply:Disable()
   if not ready() then return end
   local payload=input:GetText()
@@ -525,8 +525,8 @@ menuButton('Create macros',164,function()
   local count,message=ReboundCustomMacros:CreateMissing(payload)
   status:SetText(count and ('Created '..count..' character macros. Now click Preview, then Apply to bind them.') or message)
 end)
-menuButton('Client report',304,clientReport)
-menuButton('Character spells',444,function()
+menuButton('Client report',256,clientReport)
+menuButton('Character spells',372,function()
   if not ReboundSpellbook then status:SetText('Restart WoW completely to load the updated addon files, then try again.'); return end
   local ok,result=pcall(function() return ReboundSpellbook:Export() end)
   pending=nil; apply:Disable()
@@ -534,7 +534,12 @@ menuButton('Character spells',444,function()
   showOutput('Copy into the web planner: Character spells. No bindings changed.',result,true)
   status:SetText('Ctrl+C to copy. Active player/profession and current pet actions only; review before adding in the web planner.')
 end)
-menuButton('Help / first import',584,function()
+menuButton('Auras',488,function()
+  pending=nil; nativeReview=nil; apply:Disable()
+  if not ReboundAuras then status:SetText('Restart WoW completely to load the new Auras files.'); return end
+  input:ClearFocus(); output:ClearFocus(); f:Hide(); ReboundAuras:ShowUI()
+end)
+menuButton('Help',604,function()
   pending=nil; apply:Disable()
   showOutput('Help: one entry command, /rb.',
     'WEB IMPORT\n\n1. In the browser, choose your spec, talents and set name. Artifact actions are included; reserved actions become usable when learned and available.\n2. Choose Copy to WoW and copy the import string.\n3. Open /rb, click Import text and paste with Ctrl+V.\n4. Preview, then Sets: Review / Save twice, then Apply the saved set. Review macro bodies before saving. Talent changes require game permission outside combat.\n\nUNLEARNED ACTIONS\nReserve unlearned active-spec spells is enabled by default. Keep it enabled to prepare artifact keys before learning the ability. Native bars use a macro fallback. Learning an ability does not bypass equipment, resource or cooldown requirements.\n\nRECOVERY\nRestore last import restores previous keys and native slots for the current spec/binding set. Restore native layout uses the first native backup. If recovery fails, retry the operation shown in the error. Generated macros are retained.\n\nHEALTHSTONE\nUse Healthstone requires a stone in your bags. Preview shows its key.\n\nCLIENT REPORT\nClick Client report and copy the text. This is read-only. Apply and Restore are blocked during combat.')

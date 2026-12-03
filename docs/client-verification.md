@@ -1,4 +1,4 @@
-# Client acceptance — Bridge 0.17.0
+# Client acceptance — Bridge 0.19.0
 
 Target: Legion 7.3.5 build 26972. This is a checklist, not a declaration that every
 scenario passed. See the [dated trial log](LOCAL_TRIAL.tr.md) for observed results
@@ -9,7 +9,7 @@ Live game inputs are currently deferred at the user's request; resume only when 
 
 1. Back up the current web draft with Download JSON and preserve game SavedVariables.
 2. Follow the [user guide](USER_GUIDE.tr.md) to install the complete current addon
-   folder and restart WoW. Confirm Bridge 0.17.0 in `/rb → Client report`.
+   folder and restart WoW. Confirm Bridge 0.19.0 in `/rb → Client report`.
 3. Use a small disposable layout outside combat. Record spec/talents/pet, key
    commands, native slots and ElvUI profile before changing them.
 4. Current named-set exports start `REBOUND_SET:4:70305` and contain
@@ -80,3 +80,22 @@ Affliction 232670, Assassination 1752/196819, Discipline 2061, Arcane 66.
 Record date, Bridge/client versions, class/spec/talents/pet, exact actions and observed
 results in the trial log. Mark unavailable characters/conditions as pending. Do not
 label an entire class accepted from a single successful action.
+
+## Destruction WeakAuras P0 — 0.18.0, live pending
+
+Restart WoW fully, then `/rb → Auras → Open WA import` outside combat. This port
+requires WA 2.16.3/schema 26 and build 26972. Cancel the first preview: no group
+should be installed. Reopen and finish Import in WA. Verify:
+
+- Fractional shards agree with the game resource; reload retains the group.
+- Immolate uses only your own aura 157736; Missing appears only on a living,
+  attackable target. Another Warlock's DoT must not satisfy it; switch/clear targets.
+- Conflagrate shows actual charges and recharge, with no GCD-only cooldown.
+- Switch spec: group unloads. Return: group loads. Out-of-combat visibility is intentional.
+- Move/resize or edit a child in `/wa`; opening Auras again does not overwrite it
+  or create a second group. Partial installation/name/UID conflicts stop import.
+- Existing personal groups, keybindings, talents and native slots remain unchanged.
+
+No custom Lua is generated. Follow the [user guide](USER_GUIDE.tr.md) for manual
+backup/removal. Automated tests (including source-backed mock execution) do not
+certify the native WA import UI, actual aura ID/caster behavior or rendering.

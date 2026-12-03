@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.17.0** addon applies import strings in game.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.21.0** addon applies import strings in game.
 
 ## Use
 
@@ -21,7 +21,12 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups; this integration is not implemented yet.
+templates and spec-specific groups. Bridge 0.21.0 offers **all 36 Legion specs**
+through `/rb → Auras → Open WA import` for the reviewed WA 2.16.3 Legion port.
+Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
+use native triggers. See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)
+for the 756-talent inventory and explicit mechanic gaps. Package availability does
+not imply exhaustive mechanic or live-client certification. Installation finishes in WeakAuras.
 
 Start with the [documentation index](docs/README.md) and [current status](docs/STATUS.md).
 Dated observations are in the [trial log](docs/LOCAL_TRIAL.tr.md).
@@ -46,6 +51,8 @@ python tools/test_bridge.py
 python tools/test_binding_labels.py
 python tools/test_loadouts.py
 python tools/test_spellbook.py
+python tools/test_aura_catalog.py
+python tools/test_auras.py
 python tools/package_addon.py
 flutter build web --no-web-resources-cdn
 ```
@@ -72,3 +79,11 @@ Profiles stay in browser local storage; the app has no account or profile-upload
 - `docs/`: usage, scope, acceptance checklist and dated evidence.
 
 Track `pubspec.lock`. Do not commit local profiles, build outputs or game SavedVariables.
+
+WA catalog maintenance: edit `tools/aura_rules.py`, then run
+`python tools/build_auras.py`. The offline generator updates the 33 additional
+packages and coverage report; the original Destruction/WW/Frost packages keep
+their hand-authored IDs. `python tools/build_auras.py --check` detects drift.
+The checked-in evidence contains spell facts from the reviewed Legion WA template,
+not an executable copy of the third-party addon. New aura IDs need evidence and
+live acceptance, not just a matching name.

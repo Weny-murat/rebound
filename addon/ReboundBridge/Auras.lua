@@ -1,0 +1,181 @@
+-- Preview-only integration. WeakAuras owns installation and its own saved data.
+ReboundAuras = {}
+local function copy(value)
+  if type(value)~='table' then return value end
+  local result={}; for k,v in pairs(value) do result[k]=copy(v) end
+  return result
+end
+local function check()
+  if InCombatLockdown() then error('Leave combat before opening the aura import.') end
+  local version,build=GetBuildInfo()
+  if version~='7.3.5' or tostring(build)~='26972' then error('This aura prototype requires Legion 7.3.5 build 26972.') end
+  local index=GetSpecialization and GetSpecialization()
+  local spec=index and GetSpecializationInfo(index)
+  local defs=ReboundAuraPackages[spec]
+  if not defs or select(2,UnitClass('player'))~=defs.class then error('No matching Legion spec package. Select an active specialization, then reopen Auras.') end
+  if not WeakAuras then error('Enable WeakAuras 2.16.3 and restart WoW.') end
+  if GetAddOnMetadata('WeakAuras','Version')~='2.16.3' or not WeakAuras.InternalVersion or WeakAuras.InternalVersion()~=26 then
+    error('Unsupported WeakAuras version. This prototype targets the reviewed 2.16.3 Legion port (schema 26).')
+  end
+  for _,name in ipairs({'Import','GetData','GetDataByUID','LoadOptions','PreAdd','IsLoginFinished'}) do
+    if type(WeakAuras[name])~='function' then error('WeakAuras is missing '..name..'. Restart with the complete addon installed.') end
+  end
+  if not WeakAuras.IsLoginFinished() then error('Wait for WeakAuras login to finish, then try again.') end
+  if not WeakAuras.regionTypes or not WeakAuras.regionTypes.icon or not WeakAuras.regionTypes.aurabar or not WeakAuras.regionTypes.group then
+    error('WeakAuras regions are not ready. Wait for login to finish and try again.')
+  end
+  return defs
+end
+local function installed(defs)
+  local expected={defs.group}
+  for _,def in ipairs(defs.trackers) do expected[#expected+1]=def end
+  local found=0
+  local group
+  for _,def in ipairs(expected) do
+    local byName=WeakAuras.GetData(def.id)
+    local byUID=WeakAuras.GetDataByUID(def.uid)
+    local existing=byUID or byName
+    if existing then
+      local marker=existing.reboundAura
+      if marker and marker.owner=='Rebound' and marker.key==def.key and existing.uid==def.uid and
+          type(marker.version)=='number' and marker.version<defs.templateVersion then
+        error('Older Rebound package installed. Export a backup if needed, delete only this spec package group with its children in /wa, then import again.')
+      end
+      if not marker or marker.owner~='Rebound' or marker.key~=def.key or existing.uid~=def.uid or
+          marker.version~=defs.templateVersion or (byName and byUID and byName~=byUID) then
+        error('Aura name/UID conflict: '..def.id..'. Nothing overwritten. Inspect and back up the conflicting display in /wa.')
+      end
+      found=found+1
+      if def==defs.group then group=existing end
+    end
+  end
+  if found==0 then return false end
+  if found==1 and group and group.regionType=='group' and group.id==defs.group.id and not group.parent then
+    -- 0.18.0 could install only the parent, then fail while Options followed
+    -- its not-yet-installed child IDs. Only this exact empty-group case is repairable.
+    local allowed={}
+    for _,def in ipairs(defs.trackers) do allowed[def.id]=true end
+    for _,id in pairs(group.controlledChildren or {}) do
+      if not allowed[id] or WeakAuras.GetData(id) then
+        error('Partial group contains unrelated or existing children. Nothing changed; inspect it in /wa.')
+      end
+    end
+    return false,group
+  end
+  if found~=#expected or not group or group.regionType~='group' then
+    error('Partial Rebound aura installation. Nothing overwritten. Back up and inspect the group in /wa; remove the entire prototype there before a fresh import.')
+  end
+  local linked={}
+  for _,id in pairs(group.controlledChildren or {}) do
+    if not WeakAuras.GetData(id) then error('Partial Rebound group: a linked display is missing. Inspect it in /wa.') end
+    linked[id]=true
+  end
+  for _,def in ipairs(defs.trackers) do
+    local child=WeakAuras.GetDataByUID(def.uid)
+    if not linked[child.id] or child.parent~=group.id then
+      error('Partial Rebound group: trackers exist but their parent links are incomplete. Nothing overwritten; inspect it in /wa.')
+    end
+  end
+  -- This prototype deliberately never updates existing displays, including user edits.
+  return true
+end
+function ReboundAuras:Review()
+  local defs=check()
+  local complete,repair=installed(defs)
+  if repair then
+    return true,([[INCOMPLETE SPEC IMPORT: 0 / %d TRACKERS
+
+The Rebound group exists but none of its trackers were installed.
+
+Complete WA import first saves a copy of this empty group in Rebound's repair backup, then clears only its references to missing Rebound children. Existing auras are not removed or overwritten. The group's position/settings are preserved.
+
+WeakAuras will then offer an update of this same group. Finish the update there to add the missing trackers. Cancelling leaves a valid empty group; reopen Auras to retry.]]):format(#defs.trackers),repair
+  end
+  if complete then
+    return false,defs.group.id..[[ is already installed.
+
+To use a newer template, export a backup if needed, then delete only this group with its children in /wa. Reopen /rb > Auras and import again. Other personal auras stay untouched.]]
+  end
+  if defs.specId~=267 then
+    return true,defs.summary..[[
+
+Import includes only this spec. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
+
+Source-reviewed prototype; live acceptance and complete gear/set coverage are pending. Finish or cancel in the WeakAuras import window.]]
+  end
+  return true,[[DESTRUCTION - SELF-CONTAINED TRACKERS
+
+Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and Eradication; Havoc activity/CD, Rift, active talent cooldowns and Demonfire channel.
+
+Life Tap buff Missing appears in combat only with Empowered Life Tap selected. Low mana is a separate neutral warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included. No personal aura pack is assumed.
+
+Talent/spec gates update in game. Missing/ready checks do not cast anything. Built-in triggers only; no custom Lua or new bindings.
+
+Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/legendary coverage and server-specific aura behavior. This is not an all-class or fully live-certified package.
+
+Finish or cancel in the WeakAuras import window.]]
+end
+function ReboundAuras:OpenImport()
+  local allowed,message,repair=self:Review() -- Recheck spec, combat and conflicts immediately before opening.
+  if not allowed then return false,message end
+  local target
+  if repair then
+    if type(WeakAuras.Add)~='function' or type(WeakAuras.SetImporting)~='function' then
+      error('WeakAuras repair APIs are unavailable. Nothing changed.')
+    end
+    ReboundSettings=ReboundSettings or {}
+    ReboundSettings.auraRepairBackups=ReboundSettings.auraRepairBackups or {}
+    local backups=ReboundSettings.auraRepairBackups
+    -- Preserve the original failure snapshot across retries/cancelled previews.
+    backups[repair.uid]=backups[repair.uid] or copy(repair)
+    local cleaned=copy(repair); cleaned.controlledChildren={}
+    WeakAuras.Add(cleaned)
+    WeakAuras.SetImporting(false) -- The failed import coroutine never reached its cleanup.
+    target=WeakAuras.GetDataByUID(repair.uid)
+    if not target then error('Empty-group repair could not be confirmed. Original group is backed up.') end
+  end
+  local loaded=WeakAuras.LoadOptions()
+  if not loaded then error('WeakAuras options could not load. Wait for login to finish or enable WeakAurasOptions and try again.') end
+  -- Build fresh data: PreAdd/Import may mutate the supplied tables.
+  local payload=ReboundAuraTemplates:Build(check())
+  if target then payload.d=copy(target); payload.d.controlledChildren={} end
+  local ok,result,detail=pcall(WeakAuras.Import,payload,target)
+  if not ok then error('WeakAuras preview failed: '..tostring(result)) end
+  -- The inspected port returns false for a nil update target even after opening preview.
+  if result==false and detail~='Invalid update target. Importing as an unknown payload.' then
+    error('WeakAuras preview failed: '..tostring(detail))
+  end
+  if result==nil then error('WeakAuras preview did not confirm opening: '..tostring(detail)) end
+  return true,'WeakAuras preview requested. Finish or cancel in its Import window. This is not installation confirmation. Reopen Auras afterwards to check whether the group exists.'
+end
+function ReboundAuras:ShowUI()
+  if not self.frame then
+    local f=CreateFrame('Frame','ReboundAurasFrame',UIParent)
+    f:SetSize(600,430); f:SetPoint('CENTER'); f:SetFrameStrata('DIALOG'); f:EnableMouse(true)
+    f:SetBackdrop({bgFile='Interface/Tooltips/UI-Tooltip-Background',edgeFile='Interface/Tooltips/UI-Tooltip-Border',tile=true,tileSize=16,edgeSize=16,insets={left=4,right=4,top=4,bottom=4}})
+    f:SetBackdropColor(0.06,0.08,0.12,1)
+    f:SetMovable(true); f:SetClampedToScreen(true); f:RegisterForDrag('LeftButton')
+    f:SetScript('OnDragStart',function(s) s:StartMoving() end)
+    f:SetScript('OnDragStop',function(s) s:StopMovingOrSizing() end)
+    local title=f:CreateFontString(nil,'OVERLAY','GameFontNormalLarge')
+    title:SetPoint('TOP',0,-20); title:SetText('Rebound / Spec Auras')
+    local close=CreateFrame('Button',nil,f,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT',-4,-4)
+    local body=f:CreateFontString(nil,'OVERLAY','GameFontHighlight')
+    body:SetPoint('TOPLEFT',22,-55); body:SetSize(556,320); body:SetJustifyH('LEFT'); body:SetJustifyV('TOP')
+    local open=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+    open:SetSize(200,28); open:SetPoint('BOTTOM',0,20); open:SetText('Open WA import')
+    open:SetScript('OnClick',function()
+      open:Disable()
+      local ok,opened,msg=pcall(self.OpenImport,self)
+      if not ok then body:SetText(tostring(opened)); return end
+      body:SetText(msg)
+      if opened then f:Hide() end
+    end)
+    self.frame=f; self.body=body; self.open=open
+  end
+  local ok,allowed,message,repair=pcall(self.Review,self)
+  self.body:SetText(ok and message or tostring(allowed))
+  self.open:SetText(repair and 'Complete WA import' or 'Open WA import')
+  if ok and allowed then self.open:Enable() else self.open:Disable() end
+  self.frame:Show()
+end

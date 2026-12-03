@@ -102,3 +102,108 @@ listesi ve tarihsel kanıt ayrıldı. Uygulama/addon kodu ve oyun kurulumu deği
 otomatik ürün testleri veya canlı kontroller yeniden çalıştırılmadı.
 
 Doküman doğrulaması: yerel Markdown bağlantıları ve `git diff --check` başarılı; eski kaldırılmış dosyalara referans kalmadı.
+
+## 3 Aralık 2026 — WeakAuras tasarım incelemesi
+
+Kullanıcı WA aşamasını başlattı. Ortak manifest/şablon/adapter sözleşmesi ve
+Destruction mekanik/talent matrisi çıkarıldı. Kurulu WA 2.16.3 kaynakları salt
+okunur incelendi; Transmission hash'i önceki kayıtla aynı. Immolate aura/cast
+ayrımı, shard raw /10 ve yanlış Eradication talent index'i kaynakta görüldü.
+Tauri sayfaları web aracından erişilemedi; mevcut snapshot ve yerel WA kullanıldı.
+Kod, kurulu addon, kişisel auralar ve oyun değiştirilmedi. Bu kaynak incelemesidir,
+canlı kabul değil. Doküman linkleri, 21 talent ID kapsamı ve diff biçimi kontrol
+edildi; otomatik ürün testleri yeniden çalıştırılmadı.
+
+## 3 Aralık 2026 — Bridge 0.18.0 Destruction P0 prototipi
+
+Kullanıcı addon güncellemesi ve deneme istedi. Manifest, yerleşik WA şablonları,
+`/rb → Auras` review ve Open WA import eklendi. Shard, kendi Immolate ve Conflagrate
+izlenir; runtime/API ve kullanıcı gruplarına çakışma kapıları var. Mevcut grubu
+korumak için yeniden import no-op; otomatik update/merge bu sürümde yok.
+
+`test_auras.py`, bridge, labels, loadouts (native/recovery dahil), spellbook geçti.
+Yerel WA kaynak kodunun power dönüşümü 0/1.7/5 ve charge init akışı da mock API'lerle
+çalıştırıldı. Lua string yazım hatası testte bulunup paketlemeden önce düzeltildi.
+Bunlar canlı kabul değildir. Yeni Flutter testi koşulmadı; Flutter kaynakları değişmedi.
+
+Oyun klasörü yedeği `backups/before-0.18.0-3c1e4f16/ReboundBridge`; kurulu 13 dosya
+son kaynakla hash eşleşti. ZIP yenilendi. Oyun odak/girdisi ve kişisel aura değişikliği
+yok. Yeni TOC dosyaları için tam WoW yeniden başlatması, ardından kullanıcı WA import
+onayı gerekiyor. İlk gerçek tracker davranışları halen bekliyor.
+
+Web release build başarılı; web içindeki addon ZIP'i, indirilebilir ZIP ve kaynak 13 dosyada eşleşti. Doküman bağlantıları ve diff biçimi kontrol edildi.
+
+## 3 Aralık 2026 — canlı WA import hatası ve 0.18.1
+
+Kullanıcı 16:00:56 kayıtlı `WeakAurasOptions.lua:3018 childData nil` stack'ini
+paylaştı. 0.18.0 importu başarılı sayılmaz; parent kurulup çocuklar oluşmadan
+Options erişimi hata veriyor. Üretici artık installed graph yerine transport
+formatı verir: parent controlledChildren boş, child parent alanı yok; WA bağlar.
+
+Gerçek yerel Transmission install/import coroutine'i mock UI/storage ile çalıştırıldı:
+eski payload hatası yeniden üretildi; düzeltilmiş fresh import ve boş-parent update
+üç çocuğu kurup bağladı. Bu test canlı render/cast kabulü değildir. Sınırlı 0/3
+grup kurtarması onay ve yedekle eklendi; parent-link tamamlığı da kontrol edilir.
+Aura testleri geçti, ZIP ve web build yenilendi. 0.18.1 oyun klasörüne kuruldu;
+13 dosya kaynakla eşleşti. Yedek: backups/before-0.18.1-7b844e04/ReboundBridge.
+Kişisel WA verisine harici yazma yok. Kullanıcı /reload sonrası yeniden deneyecek.
+
+## 3 Aralık 2026 — 0.18.2 görsel shard sınırları
+
+Kullanıcı tam shard sayısını sayıya bakmadan okumak istedi. Kaynak barına dört
+ayırıcıyla beş eşit bölüm, yukarı taşınmış sayı etiketi ve mevcut aura için
+Update shard view eklendi. Native Power korunur; yeni tracker/child eklenmez.
+Tek aura yedeği, konum/trigger/diğer metin koruması, tekrar güncellemede ayırıcı
+çoğalmaması ve combat engeli mock testte geçti. Yerel WA import regresyonu geçti.
+Web build başarılı, ZIP/web/kaynak eşleşti; kurulu 13 dosya hash ile doğrulandı.
+Yedek: backups/before-0.18.2-efe58299/ReboundBridge. Canlı görsel kontrol bekliyor.
+
+## 3 Aralık 2026 — 0.18.3 arayüz sadeleştirme
+
+Kullanıcı tek seferlik shard görünümü için ayrı düğme istemedi. Update shard view,
+canlı aura güncelleme ve yeni auraVisualBackups yazımı kaldırıldı. Beş bölüm yeni
+importta korunur; güncelleme yolu yalnız Rebound grubunu silip yeniden importtir.
+Eski kişisel yedekler silinmedi. Aura regresyonları ve web build geçti; kurulu 13
+dosya kaynakla eşleşti. Dosya yedeği before-0.18.3-fd7ad575. Canlı kontrol yapılmadı.
+
+## 3 Aralık 2026 — 0.19.0 Life Tap ve Destruction kapsamı
+
+Kullanıcı eski auralara bağımlı olmayan kapsam istedi. 34 talent/context bağlı
+tracker üretildi; Life Tap buff ve düşük mana ayrı. Yerel WA'nın buffed koşulu,
+talent-index kontrolü ve import coroutine kodları mock API ile test edildi;
+mevcut dört Lua test paketi geçti. Web build ve kaynak/ZIP doğrulaması başarılı.
+0.19.0 kuruldu; 13 dosya hash eşleşti. Yedek before-0.19.0-b8bad942.
+Canlı oyun denemesi yapılmadı; aura/gear kapsamının kalan açıkları matriste yazılı.
+
+## 3 Aralık 2026 — 0.20.0 WW/Frost paketleri (arka plan)
+
+Aktif-spec registry ve bağımsız gruplar; 42 talent denetimi; Frost eski WA indeksleri
+katalogla düzeltildi. WW son başarılı cast hatırlatıcısı (1 custom TSU), Hit Combo
+native buff; Frost altı ayrı rune/proc/CD. Ayrıntı: [spec audit](WEAKAURAS_SPEC_AUDIT.tr.md).
+
+Aura, bridge, loadouts/native/recovery, labels, spellbook mock testleri geçti.
+Rune prototype, CLEU forwarding, üç spec gerçek Transmission coroutine testleri
+kurulu WA kaynak kodunu mock client/UI ile yürüttü; oyun içi kabul değildir.
+Web build ve source/ZIP/build-ZIP/kurulu13dosya eşleşmesi geçti.
+Kurulum yedeği `backups/before-0.20.0-bcb0a1ad/ReboundBridge`. Yeni dosya/TOC sırası
+üzerinden değişiklik yok; `/reload` içerikleri yükler. Oyun öne getirilmedi,
+SavedVariables değişmedi. Commit/push yok. Eligibility, aura ID ve görsel yerleşim
+canlı kontrolleri kullanıcıya bırakıldı; bütün spec kapsamı iddia edilmedi.
+
+## 3 Aralık 2026 — 0.21.0 / tüm 36 spec (arka plan)
+
+Kullanıcı tüm class/spec paketlerini istedi; hiçbir spec popülerliğe göre atlanmadı.
+33 paket offline üretici/rule/evidence snapshot'ıyla eklendi; ilk üç özel paket ve
+UID'leri korundu. 985 tracker, 756 talent envanteri. Bütün özel mekanikler bitmiş
+sayılmadı; per-spec açık işler ve review-required talentler raporda.
+Healer ownOnly/group count/earliest expiry; native Stagger99; ek DK rune paketleri;
+sabit grid ve iki satırlı kısa etiketler. Menü aktif spec'in paketini seçiyor.
+
+`test_aura_catalog.py`, `test_auras.py <yerel WA yolu>`, bridge, loadouts/native/
+recovery, labels ve spellbook geçti. Gerçek kurulu WA Transmission koduyla 36 grup
+aynı mock store'da birlikte kuruldu; ad/UID çakışması yok. Gerçek Power/Stagger/Rune,
+solo-party-raid iteration ve CLEU forwarding kaynak kodu mock ortamda test edildi.
+Bu tur hiçbir canlı oyun testi yapılmadı. Web build geçti. Kaynak/ZIP/builtZIP ve
+kurulu13dosya doğrulandı. Kurulum yedeği `backups/before-0.21.0-8370b8ba/ReboundBridge`.
+Yeni TOC dosyası yok; mevcut0.20kurulumda /reload yeterli. Oyun odağı/girdisi,
+SavedVariables, kişisel WA veya .vscode değiştirilmedi. Commit/push yapılmadı.

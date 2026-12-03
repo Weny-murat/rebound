@@ -155,7 +155,7 @@ print('Item and diagnostic checks passed: V4, cache checks, duplicates, mixed ma
 lua.execute('''
 assert(SLASH_REBOUNDBRIDGE1=='/rb'); assert(SLASH_REBOUNDBRIDGE2=='/rebound'); assert(SLASH_REBOUNDCHECK1==nil)
 local draft=input:GetText(); local saved=saves
-click('Help / first import'); assert(output:GetText():find('WEB IMPORT',1,true)); assert(output:GetText():find('/rb',1,true)); assert(input:GetText()==draft)
+click('Help'); assert(output:GetText():find('WEB IMPORT',1,true)); assert(output:GetText():find('/rb',1,true)); assert(input:GetText()==draft)
 click('Import text'); assert(input:GetText()==draft); assert(input.focused); assert(buttons['2. Apply changes'].disabled)
 input:SetText(payload); click('1. Preview'); assert(output:GetText():find('Incinerate',1,true)); assert(not buttons['2. Apply changes'].disabled)
 click('Client report'); assert(buttons['2. Apply changes'].disabled); assert(input:GetText()==payload); assert(saves==saved)
@@ -425,3 +425,15 @@ ReboundSpellbook.HasPlayerAction=function() return false end
 click('2. Apply changes'); assert(GetBindingAction('R')==previous)
 ''')
 print('Character spellbook UI and direct binding passed: read-only export, preserved draft, stale learned-action rejection.')
+
+lua.execute('''
+local draft=input:GetText(); local saved=saves
+click('Auras') -- Missing file after /reload must give a restart message, not mutate bindings.
+assert(buttons['2. Apply changes'].disabled and input:GetText()==draft)
+ReboundAuras={ShowUI=function() auraOpened=true end}
+click('Auras')
+assert(auraOpened and saves==saved and input:GetText()==draft)
+assert(buttons.Auras:GetFrameLevel()>input:GetFrameLevel())
+assert(not ReboundBridgeFrame:IsShown())
+''')
+print('Aura entry passed: missing module, dedicated review, preserved import draft, no binding save, stale Apply disabled.')

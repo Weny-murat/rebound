@@ -1,6 +1,6 @@
 # Rebound: web kullanım kılavuzu
 
-3 Aralık 2026 · Bridge 0.17.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+3 Aralık 2026 · Bridge 0.19.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## İlk düzen
 
@@ -87,7 +87,7 @@ Klavye editöründeki **ElvUI action bars**, Bridge'in oluşturacağı aksiyon b
 
 Spell listesindeki kilit simgesine veya klavye tuşunun menüsünde **Lock binding** düğmesine basın. **Generate recommended layout** kilitli atamaları korur; kalan tuşları yeniden önerir. Kilitli bir spell başka tuşa taşınamaz, kapatılamaz veya click-only yapılamaz; önce **Unlock binding** kullanın. Kilitli fiziksel tuş hariç tutulamaz. Talent değişimiyle tamamen kaybolan spell'in kilidi de kalkar. **Reset to default** kilitleri ve click-only yerleşimini temizler; önce JSON yedeği alın.
 
-Aktarım için güncel **Bridge 0.17.0** ZIP'ini kurun. `/rb → Import text → Preview → Sets` akışında **Native bars** açık olmalıdır; click-only yuvalar varsa başlangıçta otomatik işaretlenir. Review / Save ve Apply ile uygulayın. Bar 6'daki mevcut manuel aksiyonla çakışma varsa addon durur; önce o aksiyonu taşıyın. Click-only yuvaya oyun içinde bir tuş atanmışsa da aktarım durur. Bar içeriği değişiklikleri mevcut geri yükleme sistemine dahildir.
+Aktarım için güncel **Bridge 0.18.1** ZIP'ini kurun. `/rb → Import text → Preview → Sets` akışında **Native bars** açık olmalıdır; click-only yuvalar varsa başlangıçta otomatik işaretlenir. Review / Save ve Apply ile uygulayın. Bar 6'daki mevcut manuel aksiyonla çakışma varsa addon durur; önce o aksiyonu taşıyın. Click-only yuvaya oyun içinde bir tuş atanmışsa da aktarım durur. Bar içeriği değişiklikleri mevcut geri yükleme sistemine dahildir.
 
 ## Toplu seyahat menüleri
 
@@ -134,3 +134,109 @@ aktarılır. Import ve addon makro oluşturma akışı diğer custom macro'larla
 Mount sahipliği, uçuş izni, item miktarı ve ekipmanın kullanılabilir etkisi oyun
 tarafında belirlenir. Ortam şablonu önce yüzmeyi, sonra uçulabilir bölgeyi kontrol
 eder; uçuş iznini doğrulamaz ve mevcut mount'tan indirmez. Client denemesi bekliyor.
+
+## Destruction WeakAuras denemesi — Bridge 0.18.1
+
+1. Yeni Lua dosyaları eklendiğinden **WoW'u tamamen kapatıp açın**; yalnız /reload yeterli değil.
+2. Destruction karakterinde WeakAuras 2.16.3 ve WeakAurasOptions etkin olsun.
+3. Savaş dışında `/rb → Auras` açın. Üç takibin açıklamasını okuyun;
+   **Open WA import** ile WA'nın kendi önizlemesini açın ve orada **Import** ile tamamlayın.
+   Bu düğmeye basmak tek başına kurulum yapmaz; önizlemeden vazgeçebilirsiniz.
+4. Ekran ortasının altında kaynak barı ve iki ikon görünür. Immolate yalnız yaşayan,
+   saldırılabilir hedefte görünür: kendi DoT'unuz yoksa kırmızı Missing, varsa süre.
+   Conflagrate charge sayısı ve yenilenme süresini gösterir. Savaş dışında da açıktır.
+5. `/wa` içindeki **Rebound / Warlock / Destruction** grubunu taşıyıp ölçekleyebilirsiniz.
+   Her alt takibi WA Load seçeneklerinden kapatabilirsiniz. Spec değişince grup yüklenmez.
+
+İlk denemede shard parçalarını, Immolate cast/başka hedef/ölü hedef davranışını ve
+Conflagrate charge tüketimi/yenilenmesini karşılaştırın. Bunlar henüz canlı kabul
+almadı; hata metnini aynen kaydedin. Özel Lua script veya ses eklenmez.
+
+Auras'ı yeniden açmak mevcut paketi değiştirmez veya ikinci kopya üretmez. Bu ilk
+sürüm güncelleme/birleştirme yapmaz; konum ve kullanıcı düzenlemelerini korur.
+Eksik/çakışan kurulumda durur: önce `/wa` üzerinden export yedeği alın ve inceleyin.
+Baştan kurmak isterseniz yalnız Rebound grubunu tüm çocuklarıyla kendiniz kaldırın.
+Kişisel diğer grupları silmeyin. Keybind Restore, WA grubunu geri yüklemez.
+
+### 0.18.0 import hatasından dönüş — 0.18.1
+
+`ReloadTriggerOptions: childData nil` hatası parent grubun çocuklardan önce
+kurulurken mevcut olmayan çocuk isimlerine erişmesinden kaynaklanıyordu. 0.18.1
+aktarımı WA'nın kendi parent/child bağlantı sırasına bırakır.
+
+0.18.0 zaten yüklüyse dosyalar güncellendikten sonra `/reload` yeterlidir (TOC sürüm
+etiketi tam restart'a kadar eski kalabilir). `/rb → Auras` açın:
+
+- **INCOMPLETE ... 0 / 3 TRACKERS** görünürse **Complete WA import** kullanın.
+  Bu onay, boş Rebound grubunun kopyasını ReboundSettings.auraRepairBackups içinde
+  saklar ve yalnız eksik Rebound çocuk referanslarını temizler; WA önizlemesinde
+  aynı grubun güncellemesini tamamlayın. Konum/ayarlar korunur. İptal sonrası tekrar denenebilir.
+- Yeni kurulumsa **Open WA import** görünür.
+- Tam kurulumsa **already installed** görünür; üç tracker'ın parent bağlantıları da kontrol edilir.
+
+Yalnız tanınan boş Rebound parent otomatik tamamlamaya uygundur. Bazı çocuklar
+kurulmuşsa, yabancı referans/UID çakışması veya kopuk parent bağlantısı varsa işlem
+durur; hata metnini paylaşın. Kişisel auraları silmeyin. Bu kurtarma, genel aura
+update/merge veya kullanıcı değişikliklerini üzerine yazma özelliği değildir.
+
+### Beş bölümlü shard görünümü — 0.18.3
+
+Kaynak barı beş eşit bölümdür; her tam dolu bölüm bir shard. Örneğin 3.4,
+üç dolu bölüm ve dördüncünün %40 dolumudur. Sayı barın üstündedir.
+
+Şablon güncellemesi için: `/reload` yapın; `/wa` içinde yalnız **Rebound / Warlock /
+Destruction** grubunu çocuklarıyla silin, sonra `/rb → Auras → Open WA import` ile
+yeniden import edin. Kendi konum/ölçek düzenlemelerinizi saklamak istiyorsanız önce
+export yedeği alın. Diğer kişisel auraları silmeyin. Tek seferlik görünüm değişimi
+ için ayrı güncelleme düğmesi yoktur. Boyut değiştirirken grup ölçeğini kullanın;
+barın tek başına genişliğini değiştirmek sabit ayırıcı hizalarını değiştirmez.
+
+## Destruction mekanik paketi — 0.19.0
+
+Eski kişisel aura paketlerinize ihtiyaç duymaz. Life Tap takibi dahil edildi:
+Empowered Life Tap seçiliyken savaşta buff yoksa **Life Tap buff / Missing**,
+varsa kalan süre görünür. Bu bir buff eksikliği bildirimi; otomatik cast yapmaz.
+Düşük mana ayrı uyarıdır. Backdraft, Eradication, Havoc, aktif talent/artifact,
+pet/Sacrifice hazırlığı ve savunmalar da kendi load koşullarıyla pakettedir.
+
+`/reload` sonrası `/wa` içinde yalnız **Rebound / Warlock / Destruction** grubunu
+çocuklarıyla kaldırın; `/rb → Auras → Open WA import` ile yeniden aktarın. Kendi
+konum düzenlemelerinizi saklayacaksanız önce export yedeği alın. Talent değişince
+load koşulları yenilenir; yeniden import gerekmez. Ayrıntılar ve henüz doğrulanmayan
+mekanikler [Destruction matrisinde](WEAKAURAS_DESTRUCTION.tr.md).
+
+## 0.20.0 — Destruction, Windwalker ve Frost DK auraları
+
+Güncel addon dosyalarıyla `/reload` yap. İlgili karakter/spec'te `/rb → Auras →
+Open WA import` doğru spec grubunu açar; kurulumu WeakAuras penceresinde tamamla.
+WW'nin son saldırı göstergesi bir custom Lua tetikleyicisi içerir; import açıklamasını
+ve WA kod incelemesini değerlendir. Diğer takipler native tetikleyicilerdir.
+
+Son saldırı ikonu tekrar etmemek için hatırlatıcıdır; rotasyon önerisi değildir.
+Hit Combo gerçek buff stackini ayrıca gösterir. Frost rune ikonları yenilenirken
+gri/süreli, hazırken normaldir. Talent seçimleri ilgili takipleri açar/kapatır.
+[Spec audit](WEAKAURAS_SPEC_AUDIT.tr.md) kapsam ve kalan doğrulamaları listeler.
+Canlı kabul henüz yapılmadı. Önceki aynı paket varsa gerekirse export al, sadece o
+Rebound grubunu çocuklarıyla sil ve yeniden import et; kişisel diğer grupları koru.
+
+## 0.21.0 — bütün Legion spec'leri
+
+36 spec'in tümü desteklenen WA import paketine sahip. Addonu güncelle, `/reload`
+yap, istediğin spec'te `/rb → Auras → Open WA import` yolunu kullan. Menü aktif
+spec'i okur; ayrı class seçim ekranı gerekmiyor. Yeni Lua dosyası eklenmedi.
+
+Healer grup ikonlarının sayısı, senin ilgili auranın bulunduğu kişi sayısıdır;
+alttaki süre ilk bitecek eşleşmenindir. Başka healer'ın buff'ı sayılmaz.
+Yeni paketlerde cooldown ikonları yalnız CD sürerken görünür; hazır ikonların
+bulunmaması spellin eksik olduğu anlamına gelmez. Proc/buff ikonları etkisi
+varken görünür. Grid konumları talent değişince kaymaz; `/wa` ile grubun ölçeğini
+ve konumunu ayarlayabilirsin. Tanklarda rune, Bone Shield, Ironfur veya Stagger
+spec'e uygun gösterilir; hesaplanmış hasar/rotasyon tavsiyesi verilmez.
+
+WW dışındaki paketlerde custom Lua yok. Mevcut kişisel gruplar değişmez. Daha önce
+aynı Rebound paketi kuruluysa değişiklikleri almak için gerekirse export yedeği al,
+yalnız ilgili Rebound grubunu çocuklarıyla silip tekrar import et.
+
+[36 spec kapsam listesi](WEAKAURAS_ALL_SPECS.tr.md) açık kalan özel mekanikleri
+belirtir. 756 talentin envantere alınması, her etkileşimin canlı doğrulandığı veya
+bütün özel takiplerin tamamlandığı anlamına gelmez.
