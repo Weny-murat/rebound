@@ -23,7 +23,8 @@ See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
 templates and spec-specific groups; this integration is not implemented yet.
 
-For local verification, follow the [local trial guide](docs/LOCAL_TRIAL.tr.md).
+Start with the [documentation index](docs/README.md) and [current status](docs/STATUS.md).
+Dated observations are in the [trial log](docs/LOCAL_TRIAL.tr.md).
 
 ## Development
 
@@ -68,6 +69,6 @@ Profiles stay in browser local storage; the app has no account or profile-upload
 - `addon/ReboundBridge/`: Legion companion addon.
 - `assets/downloads/ReboundBridge.zip`: reproducible addon download, rebuilt by `tools/package_addon.py`.
 - `test/`, `tools/test_*.py`: Flutter and Lua regression checks.
-- `docs/`: usage, scope, roadmap and historical reviews.
+- `docs/`: usage, scope, acceptance checklist and dated evidence.
 
 Track `pubspec.lock`. Do not commit local profiles, build outputs or game SavedVariables.

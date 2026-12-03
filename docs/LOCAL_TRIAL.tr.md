@@ -1,162 +1,104 @@
-# Git öncesi yerel deneme — 0.15.4
+# Yerel deneme günlüğü
 
-Amaç: mevcut web sürümünü ve oyun aktarımını küçük, anlaşılır bir örnekle denemek.
-Bu deneme Git push veya yayınlama işlemi değildir.
+Bu dosya gözlem kaydıdır; güncel kurulum için [kullanım kılavuzu](USER_GUIDE.tr.md),
+tekrarlanacak kontroller için [kabul listesi](client-verification.md), son durum
+için [durum raporu](STATUS.md) kullanılmalıdır. Tarihsel bir başarı yeni sürümün
+aynı senaryoda denendiği anlamına gelmez. Yerel log/backuplar Git'e dahil değildir.
 
-## Hazırlık
+## 27–28 Kasım 2026 — kaynak ve istemci raporları
 
-- Web: `http://127.0.0.1:8085`. Ctrl+Shift+R ile güncelleyin.
-- Mevcut taslağınızı **Profile & downloads → Download JSON** ile yedekleyin.
-- Otomatik kayıt her spec/Raid-M+ için tek taslak tutar. Ad değiştirmek ikinci
-  taslak oluşturmaz. Yalıtılmış deneme için aynı tarayıcıda `http://localhost:8085`
-  kullanılabilir; bu adresin ayrı yerel kaydı vardır.
-- Oyun için **Download addon** ile Bridge 0.15.4'yi alın. ZIP içindeki
-  `ReboundBridge` klasörünü `Interface/AddOns` altına yerleştirip WoW'u yeniden başlatın.
+- Destruction kaynak/talent incelemesi öneri kurallarını ve item/pet ayrımını besledi.
+  Tooltip placeholder değerleri simülasyon verisi değildir; source flag tek başına
+  oyuncunun kullanabileceği spell kanıtı sayılmaz.
+- Drain Life öğrenilmiş, Drain Soul öğrenilmemiş raporlandı. Shadowburn seçilince
+  learned=true/known=false görüldü; Conflagrate replacement davranışı kanıtlanmadı.
+- Demonic Circle 48018 öğrenilmiş, 48020 öğrenilmemiş görüldü; teleport denenmedi.
+- Sacrifice sonrası pet yokken Command Demon learned=true/usable=false gözlendi;
+  bu kurulumda otomatik öneriyi bastırmayı destekler, bütün pet durumlarını kanıtlamaz.
+- Artifact sonradan takıldığında Rift learned/known/usable=true raporlandı;
+  gerçek cast ayrı kontrol olarak kaldı. Ham bulgular: [istemci kanıtı](client-report-26972-destruction.md).
 
-## 1. Web: Destruction
+## 30 Kasım 2026 — web ve native bar denemeleri
 
-1. **Warlock · Destruction**, **Raid**, set adı `TEST Raid` seçin.
-2. **Talents** içinde kullandığınız talentleri seçin. Artifact onay kutusu olmamalı.
-3. Incinerate'i kolay bir tuşa atayın ve kilitleyin. **Generate recommended layout**
-   düğmesine basın: aynı tuşta kalmalı, diğer öneriler kilitli tuşu kullanmamalı.
-4. **Demonic Gateway** ve **Ritual of Summoning**'i Bar 6'da iki ayrı yuvaya bırakın.
-   Tuşları kaldırılmalı. Generate sonrasında Bar 6'da ve tuşsuz kalmalılar.
-5. JSON indirin; sayfayı yenileyin. Kilit ve iki Bar 6 yuvası korunmalı.
-6. **Dungeon / Mythic+** seçin, adını `TEST M+` yapıp bir atamayı değiştirin.
-   Raid'e dönün: Raid taslağı önceki haliyle gelmeli. İndirdiğiniz JSON'u yükleyerek
-   aynı atama ve kilitlerin geri geldiğini kontrol edin.
-7. **Copy to WoW** çıktısını inceleyin. İki click-only spell için `SLOT:6:...`
-   satırları bulunmalı; Gateway/Ritual için doğrudan tuş satırı bulunmamalı.
+### Otomatik kontroller
 
-## 2. Web: Mage menüleri
+Flutter analiz ve ilk 76 test, utility eklerinden sonra 80 test geçti.
+Bridge, binding-label ve loadout testleri; web build ve yerel HTTP yanıtı başarılıydı.
+Recovery düzeltmeleri önceki 0.12/0.13 mock testlerinde son import slot/ayar dönüşü,
+profil hatası rollback, spec/binding-set yedeği, ek tuş kapasitesi, F8 kuyruğu ve
+makro önizlemesini kapsıyordu. Bunlar gerçek spec/combat kabulü değildir.
 
-1. Bir Mage spec'i seçin. Aramada **Teleport** ve **Portal** tek giriş olarak
-   görünmeli; şehir şehir liste olmamalı. Track ekleri bulunmamalı.
-2. İkisini Bar 6'ya koyun. Bu sürümde menülere web'den klavye tuşu atanmaz.
-3. Export `REBOUND_SET:3:70305` ile başlamalı ve `FLYOUT:TELEPORT` /
-   `FLYOUT:PORTAL` satırları içermeli.
+### Tarayıcı
 
-## 3. Oyun: küçük import ve geri dönüş
+Brave, ayrı `http://localhost:8085` origin'i kullanıldı; `127.0.0.1` taslakları korunmuştu.
+Destruction Incinerate R kilidi, Gateway Bar 6 yerleşimi, Generate ve sayfa yenileme
+sonrası korundu. Eski artifact toggle açıklaması düzeltildi.
+JSON dosyası indir/yükle, Raid/M+ ve Mage menüsü manuel turu tamamlanmış sayılmadı.
 
-1. Destruction karakterinde savaş dışında `/rb → Client report` açın. Bridge
-   sürümü 0.15.4 görünmeli. Raporu saklayın; spell'in listelenmesi öğrenildiği
-   anlamına gelmez. `learned`, `known`, `usable`, `catalogAction` alanlarını inceleyin.
-2. **Import text** içine TEST Raid çıktısını yapıştırın. **Preview → Sets**.
-   **Native bars** açık olsun. **Review / Save** ile inceleyip ikinci kez kaydedin.
-3. **Apply TEST Raid**: Incinerate tuşunu ve Bar 6'daki Gateway/Ritual konumlarını
-   kontrol edin. Tıklamayla kullanımda oyunun hedef/party/katılımcı koşulları geçerlidir.
-4. F8 ana barları gizlemeli; Bar 6 görünür ve tıklanabilir kalmalı. Tekrar F8 ile açın.
-5. TEST M+ setini de aktarıp kaydedin; Raid → M+ → Raid geçişini deneyin.
-   Talent değişiklikleri için oyunun izin verdiği bölge/tome koşullarını sağlayın.
-6. **Restore previous set** ile önceki sete dönüşü kontrol edin. Ayrı olarak
-   **Restore last import** tuş/slotları; **Restore native layout** ilk native
-   yedeği geri getirmeli. Bu üç düğmenin amaçları farklıdır.
-7. Mage karakteriniz varsa kendi spec'inin menülü setini aktarın. İki native menü
-   açılmalı, yalnız öğrenilmiş hedefler görünmeli. Mage yoksa bu testi bekliyor olarak bırakın.
+### Gerçek oyun — Destruction / MDung / ElvUI
 
-Manuel Bar 6 aksiyonuyla veya o yuvanın mevcut tuşuyla çakışmada addon durmalıdır.
-Beklenmeyen sonuçta diğer denemelere geçmeden mesajı ve import metnini saklayın.
-Talents kısmen değişmişse önce oyun içindeki gerçek seçimi kontrol edin.
-
-## Sonuç kaydı
-
-[Deneme kaydı](local-trial-results.md) otomatik, tarayıcı ve oyun sonuçlarını ayrı
-tutar. Başarısız adım için: adım numarası, beklenen/görülen sonuç, spec/talent,
-Bridge sürümü ve mümkünse Client report yeterlidir. Gerçek oyun kontrolleri
-geçmeden çalışma tamamıyla doğrulanmış sayılmaz.
+- Uzun import altında Preview tıklanamaması tekrar üretildi. Footer katmanı
+  düzeltildikten sonra Preview, Saved sets ekranını açtı (0.15.3).
+- 0.15.4'te MDung Channel Demonfire kaydı kullanıcının onayıyla geçersiz S1'den S'ye
+  düzeltildi. Restore native layout ve Apply MDung başarılı; altı utility yerleşimi,
+  Demonfire S ve Healthstone Shift+E görüldü. Bu aşamada çantada taş yoktu, cast denenmedi.
+- 40px ikon ve boş modifier satırının kaldırılması yeniden girişten sonra görüldü.
+  Eski ek slotlar ve Gateway'in ikincil 6 tuşu temizlendi; Gateway Z kaldı.
+  F8 savaş dışında gizle/göster çalıştı.
+- WeakAuras 2.16.3'te kişisel/raid grupları bulundu. Outline 1 Warlock/Affliction
+  koşullu olduğu için Destruction'da yüklenmiyordu. Ayrı Rebound/Destruction paketi
+  görülmedi; kişisel aura ayarları değiştirilmedi, raid trigger çalışması test edilmedi.
+- Masaüstü akışı kaldırıldı; import string ve geri yükleme korundu.
+  Tarihsel masaüstü kaynak ve ayrıntılı eski incelemeler Git geçmişindedir.
 
 ## 1 Aralık 2026 — Bridge 0.15.5 canlı kontrol
 
-Kurulu addon önce `backups/before-0.15.5` altına yedeklendi, kaynakla eşitlendi;
-eski DesktopImport.lua kaldırıldı. İndirilebilir ZIP ve yerel web derlemesi yenilendi.
+Kurulu addon yerel yedek sonrası kaynakla eşitlendi; eski DesktopImport.lua kaldırıldı.
+ZIP ve web derlemesi yenilendi. Bridge, loadout ve binding-label testleri geçti.
 
-Destruction / MDung üzerinde gözlenenler:
-- `/rb` menüsü açıldı; eski Load desktop düğmesi yok.
-- F8 öğrenme barlarını gizledi, sağdaki click-only Bar 6 açık kaldı;
-  ikinci F8 öğrenme barlarını geri getirdi (savaş dışında).
-- Bar 6 Create Healthstone cast'i tamamlandı. F ile Life Tap canı düşürdü;
+- `/rb` açıldı; Load desktop düğmesi yoktu.
+- F8 öğrenme barlarını gizledi, click-only Bar 6 açık kaldı; ikinci F8 geri açtı.
+  Bu savaş dışı testtir.
+- Bar 6 Create Healthstone cast'i tamamlandı. F Life Tap canı düşürdü;
   Shift+E taşı kullandı, can doldu, kullanım 3 → 2 oldu ve cooldown göründü.
-- Saved sets → Apply MDung başarılı; Restore previous set talent onayından
-  sonra tekrar Active set: MDung durumuna döndü. Bu aynı set kontrolüdür;
-  farklı talentli Raid/M+ geçişini veya spec yedeklerini kanıtlamaz.
-- Client report artık aktif kitap/pasif/diğer spec/pet ayrımını yapar.
+- Apply MDung ve talent onayı sonrası Restore previous set, Active set: MDung'a
+  döndü. **Aynı set kontrolüdür; farklı talentli Raid/M+ veya spec yedeğini kanıtlamaz.**
+- Kitap raporunda katalog dışı adaylar 686 Shadow Bolt, 5019 Shoot, 6603 Auto Attack,
+  26297 Berserking ve 195710 Honorable Medallion idi; pet yoktu. Otomatik eklenmedi.
+- Yeni rapor kodu çalışsa da `/reload` sonrası metadata 0.15.4 kalmıştı; diskte
+  TOC 0.15.5 idi. Dosya listesi/TOC değişikliğinde tam yeniden başlatma gerekir.
 
-Otomatik doğrulama: test_bridge.py, test_loadouts.py ve test_binding_labels.py
-başarılı; Flutter web derlemesi başarılı. Flutter kaynak kodu değiştirilmedi.
-Kalan: farklı talentli setler, spec A→B→A, combat F8 kuyruğu, gerçek mouseover rez,
-Mage flyout, meslek/ırk/pet kapsamı ve fiziksel klavye/mouse kontrolleri.
-WeakAuras ve CI bu turda ele alınmadı. Commit/push yapılmadı.
+## 2 Aralık 2026 — 0.16.0 ve karakter kütüphanesi
 
-Yeni rapor `/reload` sonrası oyunda açıldı: katalog dışı aktif kitap adayları
-686 Shadow Bolt, 5019 Shoot, 6603 Auto Attack, 26297 Berserking ve
-195710 Honorable Medallion. Pet yok; pet kitap slotu 0. Berserking ırk kapsamı
-açığını doğruluyor; diğer girdiler otomatik öneriye eklenmedi. Yeni rapor kodu
-çalışmasına rağmen GetAddOnMetadata sürümü bu açık oturumda 0.15.4 kaldı;
-diskteki TOC 0.15.5. Tam istemci yeniden başlatma sonrası sürüm etiketi tekrar
-kontrol edilmeli; `/reload` TOC metadata yenilenmesini kanıtlamıyor.
+Kullanıcının isteğiyle oyuna odak/girdi gönderilmedi; bu bölüm canlı kabul değildir.
+Character spells export ve web Review/Add optional, oyuncu/meslek/pet ayrımı,
+mevcut binding/kilit koruması ve key-only pet macro desteği eklendi.
+İlk kontrol: 84 Flutter testi, analiz, dört Lua test scripti ve web build başarılı.
 
-## 2 Aralık 2026 — Bridge 0.16.0, arka plan çalışması
+Sonraki düzeltmeler: güncel export'ta bulunmayan aksiyon uyarısı, kilitli aksiyonu
+reddeden tekli Remove, değiştirilmiş pet makrosunu koruma, ad/gövde çakışmasını
+reddetme ve metin değişince review iptali. 86 Flutter testi ve analiz geçti;
+web build yenilendi. Karakter/pet/profession round trip canlı denenmedi.
 
-Kullanıcının isteğiyle açık oyuna odaklanılmadı ve klavye/fare girdisi gönderilmedi.
-Bu bölüm gerçek oyun kabul testi değildir.
+## 2 Aralık 2026 — Bridge 0.17.0 yerleşim sürekliliği
 
-- `/rb → Character spells` oyuncu/genel, meslek kitabı ve mevcut petin aktif
-  girdilerini kopyalanabilir metin olarak verir. Pasif/gelecek seviye/başka spec/
-  gizli sekme ve flyout hedefleri alınmaz.
-- Web'de Character spells → Review spellbook → Add optional eklendi. Yanlış spec,
-  bozuk/yinelenen satırlar ve macro koşul/komut eklemeleri reddedilir.
-- Oyuncu girdileri isteğe bağlı spell, pet girdileri manuel cast makrosu olur.
-  Tuşlar/kilitler korunur; JSON ve reset sonrası otomatik öneriye girmezler.
-- Katalog dışı Bar 6 spell'i için aynı spec'in güncel oyuncu/meslek kitabı kontrol
-  edilir. Pet makroları hâlâ key-only; tarif/envanter/tinker taraması yok.
-- 84 Flutter testi, flutter analyze, dört Lua test scripti ve web build geçti.
-  Bunlar gerçek cast veya pet/profession API kabulünü kanıtlamaz.
-- Kurulu addon `backups/before-0.16.0-2026-12-02` altına yedeklendi. Güncel
-  dosyalar arka planda kopyalandı; yeni dosyalar için tam WoW yeniden başlatma gerekir.
+Fixed/Compact yerleşim, sabit ana sütun/satır aralığı ve ortak rol tuşları eklendi.
+Yeni profiller açık; alanı olmayan eski JSON kapalı. Named-set V4 LAYOUT metadata
+kullanır; V1–V3 uyumluluğu korunur. Ayrıntı: [feature set](FEATURE_SET.md).
 
-Kalan canlı kontroller: farklı talentli M+/Raid geçişi, spec A→B→A ve binding-set
-izolasyonu, combat F8 kuyruğu, mouseover Soulstone/Raise Ally, Mage seyahat menüsü,
-mount/potion/ekipman şablonları, fiziksel TR Q/mouse tuşları ve yeni Character spells
-aktarımı. Kaynak replacement varyantları uygun spec'lerde doğrulanana kadar
-otomatik kataloğa eklenmedi. WeakAuras/CI ertelenmiş durumda; commit/push yok.
+- **89 Flutter testi geçti; flutter analyze temiz, web build başarılı.**
+- `test_bridge.py`, `test_binding_labels.py`, `test_loadouts.py`, `test_spellbook.py`
+  geçti. Loadout testleri native/recovery kapsamını içerir. Yeni V4 mock senaryoları
+  fixed/compact, 12 sütun, boş satır aralığı ve previous-set koordinat dönüşünü kapsar.
+- ZIP/kaynak eşleşmesi doğrulandı. Yerel oyun klasörü yedekten sonra güncellendi.
+  Oyun odak/girdisi yok; kullanıcının yeniden başlatması test başarısı sayılmaz.
+- Kaynak ve ortak hafıza `4d50f98` ile Git'e gönderildi. WA ve CI ertelendi.
 
-## 2 Aralık 2026 — web karakter kütüphanesi düzeltmeleri
+## 3 Aralık 2026 — dokümantasyon temizliği
 
-Kullanıcı canlı kontrollerin beklemesini ve arka planda devam edilmesini istedi.
-Oyuna odak/girdi gönderilmedi; addon kaynakları bu turda değişmedi.
+İki deneme dosyası burada birleştirildi; geçersiz kurulum sürümleri ve tamamlanmış
+inceleme listeleri güncel yönergelerden çıkarıldı. Güncel durum, kullanım, kabul
+listesi ve tarihsel kanıt ayrıldı. Uygulama/addon kodu ve oyun kurulumu değişmedi;
+otomatik ürün testleri veya canlı kontroller yeniden çalıştırılmadı.
 
-- Yeni spellbook incelemesi, önce eklenmiş ama bu export'ta olmayan aksiyonları
-  ayrı uyarıyla gösterir. Eksik görünmek otomatik silme veya kullanılmazlık kanıtı değildir.
-- Tek tek Remove seçilen aksiyonun binding/enabled/öneri/Bar 6 kaydını temizler;
-  diğer atamalara dokunmaz. Kilitli atama kaldırılmaz; JSON geri yüklemede kaldırılan
-  karakter aksiyonu yeniden eklenmez.
-- Kullanıcının değiştirdiği pet makrosu otomatik içe aktarılmış aksiyon olarak
-  silinmez. Aynı makro adında farklı gövde varsa ekleme durur, mevcut makro korunur.
-- Yapıştırılan export düzenlenince önceki inceleme iptal edilir; tekrar Review gerekir.
-- Flutter analyze temiz, tüm 86 test geçti. Log: build/remaining-fixes-tests-2026-12-02.log.
-  Yerel web derlemesi yenilendi. Bu değişiklikler henüz commit/push edilmedi.
-
-Kalan kapsam değişmedi: gerçek set/spec/combat/rez/flyout/physical-input kontrolleri
-ve şüpheli replacement varyantları canlı doğrulama bekliyor. WeakAuras ve CI önceki
-kararla ertelendi. Undo/history, reach preferences ve practice progression yol
-haritasındaki sonraki ürün özellikleridir; bu test kapanışının tamamlandı ölçütü değildir.
-
-## 2 Aralık 2026 — yerleşim sürekliliği / Bridge 0.17.0
-
-- Yeni profillerde Fixed ElvUI positions açık. Ana barlar 12 sütun, Normal/Shift/
-  Alt/Ctrl satır yükseklikleri sabit; boş satırlar görünmez ama yerleri ayrılır.
-  S ve modifier+S ilgili barın 12. düğmesinde kalır. Ek tuşların kapasiteye göre
-  slot seçimi bu garantinin dışında; Bar 6'nın bağımsız kullanıcı konumu korunur.
-- Compact seçeneği eski sıkışık satır düzenini korur. V4 set zarfı LAYOUT metadata
-  taşır; eski V1–V3 aktarımı desteklenir. Güncel web çıktısı Bridge 0.17.0 ister.
-- Ortak görev tercihi: interrupt Shift+R/Mouse4, defansif Shift+F/Mouse5,
-  mobility Shift+V, Healthstone Shift+E, combat rez Shift+Q. Öncelik sırasıyla
-  ayrılır; kilitli/mevcut korunan atama ve hariç tuşlar önceliklidir. Generate
-  dışındaki tercih değişikliği mevcut atamaları yeniden yazmaz.
-- Eski JSON profilleri iki tercihi kapalı yükler; yeni profiller açık başlar.
-- 89 Flutter testi ve analiz geçti. Lua paketleri geçti; yeni V4 testi sabit
-  koordinat, compact, boş satır ve Restore previous set geri dönüşünü kapsıyor.
-- Yerel web ve ZIP güncellendi; oyun klasörü before-0.17.0 yedeği sonrası eşitlendi.
-  Canlı oyuna odak/girdi gönderilmedi. Görsel oyun kabulü hâlâ bekliyor.
-- WeakAuras bu turda uygulanmadı; kullanıcının isteğiyle sonraki aşamada.
-  Yeni değişiklikler henüz commit/push edilmedi.
+Doküman doğrulaması: yerel Markdown bağlantıları ve `git diff --check` başarılı; eski kaldırılmış dosyalara referans kalmadı.

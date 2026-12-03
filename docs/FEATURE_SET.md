@@ -31,7 +31,7 @@ Implemented behavior is distinct from acceptance on the actual game server.
 Legacy binding payloads V1–V5 remain supported. Named-set envelopes V1 carry
 metadata; V2 adds click-only spell slots; V3 adds typed Portal/Teleport flyouts;
 V4 adds required FIXED/COMPACT layout metadata. New web exports require Bridge 0.17.0.
-Use Bridge 0.17.0 for current exports. A native flyout is found in the actual
+A native flyout is found in the actual
 spellbook using known destination IDs; no fixed flyout ID or English name is assumed.
 
 Old JSON individual travel slots collapse into one menu per kind. Their direct
@@ -52,8 +52,8 @@ action in every spec. Real-client utility template acceptance remains pending.
 Flutter tests cover editor/profile/model behavior. Lua 5.1 mock tests cover import,
 macro preflight, slot recovery, saved sets and flyout placement. They cannot prove
 real casts, native flyout interaction, Turkish physical keys or ElvUI behavior in
-the game. Use the [local trial](LOCAL_TRIAL.tr.md) and
-[game checklist](client-verification.md) before the next Git push.
+the game. Use the [game checklist](client-verification.md) for acceptance and the
+[trial log](LOCAL_TRIAL.tr.md) for dated evidence.
 
 [User guide](USER_GUIDE.tr.md) · [coverage audit](catalog-coverage-audit.md) ·
 [remaining work](ROADMAP.md).

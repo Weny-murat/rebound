@@ -1,6 +1,6 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **2 Aralık 2026, Europe/Istanbul**.
+Son güncelleme: **3 Aralık 2026, Europe/Istanbul**.
 Güncel teslim: **Bridge 0.17.0 / Flutter web**.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
@@ -81,7 +81,7 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
 
 ## Son doğrulama ve sınırları
 
-- 0.17.0 kaynak için **89 Flutter testi geçti**, `flutter analyze` temiz;
+- 2 Aralık 2026 tarihinde 0.17.0 kaynak için **89 Flutter testi geçti**, `flutter analyze` temiz;
   `flutter build web --no-web-resources-cdn --no-wasm-dry-run` başarılı.
 - `test_bridge.py`, `test_binding_labels.py`, `test_loadouts.py`, `test_spellbook.py`
   geçti. Loadout paketi native/recovery testlerini de çalıştırır.
@@ -133,7 +133,8 @@ Mevcut kişisel WA gruplarının üzerine yazma. Ayrıntı: `docs/WEAKAURAS_PLAN
 | Named set/talent/backup | `addon/ReboundBridge/Loadouts.lua` |
 | Testler | `test/`, `tools/test_*.py` |
 | Güncel kapsam/kılavuz | `docs/FEATURE_SET.md`, `docs/USER_GUIDE.tr.md`, `docs/ROADMAP.md` |
-| Tarihsel canlı kayıt | `docs/LOCAL_TRIAL.tr.md`, `docs/client-verification.md` |
+| Güncel durum / doküman dizini | `docs/STATUS.md`, `docs/README.md` |
+| Tarihsel gözlem / kabul kontrolü | `docs/LOCAL_TRIAL.tr.md` / `docs/client-verification.md` |
 
 Bu makinedeki repo `C:\Repositories\rebound`, Flutter `C:\sdk\flutter\bin`,
 oyun `C:\Repositories\Tauri\Legion`. **Ev makinesinde yolları keşfet; varsayma.**
@@ -159,6 +160,17 @@ Python test bağımlılıkları `tools/requirements-test.txt`; kurulu değilse R
 `assets/downloads/ReboundBridge.zip` yeniden üretilmeli; web build de güncellenmeli.
 Yalnız paket hazırlamak public yayın değildir. Oyun kurulumunu güncellemeden önce
 yerel yedek al; yeni dosya/TOC için tam istemci yeniden başlatması gerekebilir.
+
+## Son çalışma — 3 Aralık 2026
+
+Dokümantasyon temizlendi: eski tarihli durum/inceleme dosyaları kaldırıldı, iki
+deneme kaydı `docs/LOCAL_TRIAL.tr.md` içinde birleştirildi. Güncel `docs/STATUS.md`
+ve doküman dizini eklendi; README, roadmap ve kabul kontrolü 0.17.0/V4 ile
+tutarlı hale getirildi. Özgün istemci raporu ve katalog audit verisi korundu.
+Ürün kodu ve oyun kurulumu değişmedi; yeni ürün testi/canlı kabul yapılmadı.
+Kullanıcı bu turda doküman değişikliklerinin Git’e gönderilmesini istedi.
+
+Doküman doğrulaması: yerel Markdown bağlantıları ve `git diff --check` başarılı; eski kaldırılmış dosyalara referans kalmadı.
 
 ## Handoff kayıt kuralı
 

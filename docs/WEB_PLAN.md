@@ -26,4 +26,4 @@ installation require a full game restart; ordinary addon content updates can use
 
 Future static hosting is technically possible, but is outside the current trial.
 Accounts, cloud sync, share links and third-party addon configuration adapters are
-not implemented. See [local trial](LOCAL_TRIAL.tr.md).
+not implemented. See the [acceptance checklist](client-verification.md).

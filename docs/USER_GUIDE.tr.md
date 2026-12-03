@@ -1,6 +1,6 @@
 # Rebound: web kullanım kılavuzu
 
-2 Aralık 2026 · Bridge 0.17.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+3 Aralık 2026 · Bridge 0.17.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## İlk düzen
 
@@ -32,7 +32,7 @@ Import metni talent seçimi, makrolar ve tuş düzenini taşır. Web sitesi oyun
 
 ElvUI etiketleri ve native bar yerleşimi addon tarafındadır. F8 görünürlük değişikliği savaşta ertelenebilir. İlk denemede temel spell, Healthstone, mouseover makro ve geri yüklemeyi güvenli bir alanda doğrulayın. Browser/işletim sistemi bazı tuşları yakalayabilir; son kontrolü oyunda yapın.
 
-## ElvUI bar yerleşimi ve kilitler (Bridge 0.17.0)
+## ElvUI yerleşimi ve ortak rol tuşları
 
 **Keyboard settings → Fixed ElvUI positions** açıkken ana satırlar 12 sütun
 genişliğinde tutulur. S normal satırın 12. düğmesidir; Shift+S, Alt+S, Ctrl+S de
@@ -51,7 +51,7 @@ rotasyon değil, ortak görev tercihidir. Ayarı açmak tek başına atamaları 
 Generate kilitleri korur, kilitsiz önerileri yeniden düzenler. Eski JSON profillerinde
 iki seçenek kapalı kalır; yeni profillerde açıktır.
 
-### Irk, meslek ve pet yeteneklerini ekleme
+## Irk, meslek ve pet yeteneklerini ekleme
 
 1. Güncel addonu kurun. Yeni dosyaların ve TOC sürümünün yüklenmesi için WoW'u
    tamamen kapatıp yeniden açın; yalnız `/reload` sürüm bilgisini yenilemeyebilir.
@@ -79,6 +79,8 @@ tekrar aktarmalısınız. Düzenlediğiniz pet makrolarını **Macros** üzerind
 aynı isimde farklı bir makronun üzerine yazılmaz. Eklediklerinizi **Download JSON**
 ile yedekleyebilirsiniz. Addon geçersiz hale gelen katalog dışı Bar 6 aksiyonunu reddeder.
 
+## Bar 6 ve atama kilitleri
+
 Klavye editöründeki **ElvUI action bars**, Bridge'in oluşturacağı aksiyon barlarını gösterir. Canlı ElvUI profilinizi web'e okumaz. Normal/Shift/Alt/Ctrl yuvalarına spell bırakmak ilgili tuş atamasını değiştirir. Bar 1'deki ek tuşların kesin boş yuva konumu oyundaki mevcut duruma bağlıdır.
 
 **Bar 6 · click only** yuvalarına Demonic Gateway veya Ritual of Summoning gibi yetenekleri sürükleyin; alternatif olarak yuvaya tıklayıp spell seçin. Bu işlem spell'in tuş atamasını kaldırır ve Generate'in tekrar tuş vermesini engeller. Bar 6'da 12 yuva vardır. Oyun içinde sağda iki sütun halinde görünür; F8 bu yardımcı barı gizlemez. Yuvalar JSON ve Raid/M+ setleriyle saklanır. Yuva menüsündeki **Clear slot** yerleşimi kaldırır; yeniden tuş isterseniz klavyeye bırakın.
@@ -87,7 +89,7 @@ Spell listesindeki kilit simgesine veya klavye tuşunun menüsünde **Lock bindi
 
 Aktarım için güncel **Bridge 0.17.0** ZIP'ini kurun. `/rb → Import text → Preview → Sets` akışında **Native bars** açık olmalıdır; click-only yuvalar varsa başlangıçta otomatik işaretlenir. Review / Save ve Apply ile uygulayın. Bar 6'daki mevcut manuel aksiyonla çakışma varsa addon durur; önce o aksiyonu taşıyın. Click-only yuvaya oyun içinde bir tuş atanmışsa da aktarım durur. Bar içeriği değişiklikleri mevcut geri yükleme sistemine dahildir.
 
-## Toplu seyahat menüleri — 0.17.0
+## Toplu seyahat menüleri
 
 Mage listesinde yalnız **Teleport** ve **Portal** bulunur. Bar 6'ya sürükleyin
 veya yuvaya tıklayıp seçin. Bunlar click-only native flyout menüleridir; açıldığında
@@ -102,7 +104,7 @@ Hunter **Play Dead / Wake Up / Fetch** isteğe bağlı listede kalır.
 Aktarım için **Bridge 0.17.0** gerekir. `/rb` içinde Native bars açık şekilde seti
 uygulayın. İstemcinin spellbook'unda öğrenilmiş ilgili flyout yoksa addon değişiklik
 yapmadan durur. Menü açılması ve hedef seçimi için son kontrolü oyunda yapın.
-## Mount, tüketilebilir ve ekipman kısayolları
+## Native düzenin temizliği ve geri yükleme
 
 Native düzende yalnız atama bulunan tuş satırları gösterilir. İkonlar 40 piksel,
 boş yuvaların çerçeveleri gizlidir. Normal/Shift/Alt/Ctrl barlarında eski, tuşsuz
@@ -114,6 +116,8 @@ Native düzen yedeğinde mount varsa Mount Journal araması/filtreleri nedeniyle
 bulunamayan mount için işlem durur; arama ve filtreleri temizleyip tekrar deneyin.
 Geri yüklenen eski bir talent spell'i artık öğrenilmemişse yuvası cast makrosuyla
 korunur; spell tekrar kullanılabilir olduğunda çalışır.
+
+## Mount, tüketilebilir ve ekipman kısayolları
 
 **Macros → Items & utility** ile kara/uçan/su mount'u, ortama göre mount,
 flask, combat/invisibility potion veya kemer/pelerin/trinket şablonu oluşturun.

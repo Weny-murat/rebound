@@ -1,113 +1,82 @@
-# 7.3.5 client verification — Bridge 0.17.0
+# Client acceptance — Bridge 0.17.0
 
-Begin with the [local trial](LOCAL_TRIAL.tr.md). Current acceptance results are
-recorded in [the trial log](local-trial-results.md); dated reports below are historical evidence.
+Target: Legion 7.3.5 build 26972. This is a checklist, not a declaration that every
+scenario passed. See the [dated trial log](LOCAL_TRIAL.tr.md) for observed results
+and [current status](STATUS.md) for priorities. Mock tests are not live acceptance.
+Live game inputs are currently deferred at the user's request; resume only when authorized.
 
-These checks require the actual server/client. Automated mock tests are **not**
-evidence of real-client compatibility. A user-supplied Destruction report from
-build 26972 establishes some spell availability, not successful casts or imports.
-See [initial and follow-up findings](client-report-26972-destruction.md).
+## Prepare
 
-## Read-only report
+1. Back up the current web draft with Download JSON and preserve game SavedVariables.
+2. Follow the [user guide](USER_GUIDE.tr.md) to install the complete current addon
+   folder and restart WoW. Confirm Bridge 0.17.0 in `/rb → Client report`.
+3. Use a small disposable layout outside combat. Record spec/talents/pet, key
+   commands, native slots and ElvUI profile before changing them.
+4. Current named-set exports start `REBOUND_SET:4:70305` and contain
+   `LAYOUT:FIXED` or `LAYOUT:COMPACT`. Binding payload versions are a separate protocol.
+5. Review Preview / Sets / Review before Save and Apply. Compare actual behavior,
+   not just success messages. Preserve the small payload and report on failure.
 
-Start here before applying bindings. The current report covers every Legion spec; older
-reports from the four-spec build remain useful for those specs. Update the entire
-addon folder, including all files listed in the current `.toc`. Restart the client
-for first installation or changed file lists/bindings declarations; `/reload` is
-sufficient for ordinary content updates to already loaded files.
+Client report is read-only. A diagnostic candidate or usable=true does not prove
+ownership or a successful cast. Compare learned/known, actual spellbook and cast
+behavior. Capture before/after reports for talents, forms and active pets; selecting
+Sacrifice is not the same as casting it. Original [Destruction evidence](client-report-26972-destruction.md)
+remains useful only for the reported conditions.
 
-1. Install the current `addon/ReboundBridge` folder and restart WoW or reload UI.
-2. Select the intended spec/talents and summon the relevant pet.
-3. Open `/rb` and click **Client report**; copy the selected report with Ctrl+C.
-4. Paste the entire report as text in chat, with your class/spec and summoned pet.
-   It contains client build, class/spec, selected talents, pet existence/family,
-   equipped main/off hand, spell availability/usability/overrides/descriptions and Healthstone
-   count. It contains no character/account name and performs no writes or casts.
-5. Repeat for Supremacy Doomguard/Infernal and Sacrifice if used. Run after casting
-   Sacrifice as well as selecting its talent: talent selection alone is not the buff.
+## Web checks
 
-The current report combines the current spec's source candidates with player spellbook
-IDs. A candidate in the report is not a claim that it is learned or castable.
-This reveals unexpected server-specific spell IDs without auto-binding them.
-For new specs, compare baseline, each chosen active talent, artifact availability and
-talent replacements before importing. Healers should check their dispel and heal
-targets; Druids should check form-dependent actions and Rebirth; Demonology should
-check Felguard/Felstorm and independently selected Service pets. Repeat in the
-relevant form or with the appropriate pet when usability changes.
+- Lock Incinerate on R, exclude another physical key, free a movement key and
+  Generate: preserve the lock/exclusion and allow the freed key for a suitable spell.
+- Put Gateway/Ritual on Bar 6. Generate and reload must preserve click-only placement.
+  The lock/Gateway scenario passed in the browser on November 30; recheck changed paths.
+- Download/upload JSON; change Raid/M+ and spec, then return. Confirm each draft,
+  talents, macros and locks. A renamed draft is not a second browser save slot.
+- Compare Fixed/Compact previews. Old JSON without continuity fields stays off;
+  new profiles default on. Changing the setting alone must not reassign existing keys.
+- Mage shows one Portal and one Teleport menu, both Bar 6 only. Old individual
+  destinations migrate without altering unrelated locks. Tracking additions stay absent.
 
-The report is in a separate output view, never in the import text field. It
-invalidates any prior preview; **Import text** returns to your preserved draft.
+## Game acceptance matrix
 
-## Manual behavior checks
+Previous observations below are scoped to the tested version and Destruction
+setup. All other scenarios remain pending on the current client.
 
-The 2026-11-30 [code review](code-review-2026-11-30.md) found native restore
-and profile rollback gaps. Bridge 0.12.0 addresses R1/R2/R4 in code and integrated
-mock tests; live acceptance is still pending. Direct and native layout restore are
-separate tests; a success message alone is not evidence of full recovery.
-
-Use a small test profile and review the addon preview outside combat. Record the
-observed result rather than assuming the planner's recommendation proves it.
-
-| Check | Expected observation | Status |
+| Scenario | Required observation | Evidence / remaining boundary |
 | --- | --- | --- |
-| Artifact availability | Check learned flag against equipped artifact and actual spellbook availability | 2026-11-28: Scepter equipped, Rift learned/known/usable=true; actual cast pending |
-| Drain Life / Drain Soul | Spellbook and report establish which action exists for each Warlock spec | Destruction: Drain Life learned=true, Drain Soul learned=false; other specs pending |
-| Shadowburn / Conflagrate | Compare learned/override values and usable spellbook entries before/after talent; decide replacement behavior from this client | Pending |
-| Demonic Circle | One binding summons then teleports as described by the source; verify movement-slow removal separately | Earlier 48018 learned=true; latest setup learned=false. Cast/teleport test with ability learned pending |
-| Command Demon | Felhunter interrupts; Doomguard Shadow Lock; Infernal Meteor Strike; Imp healing; Voidwalker taunt; Succubus knockback | Pending |
-| Sacrifice | Determine whether a usable pet command is retained on this server; default remains suppressed until proven | 2026-11-28: user reports sacrificed pet, pet exists=false, Command Demon learned=true but usable=false; supports suppression in this setup |
-| Service | Permanent pet is unchanged when the independently selected Service demon is summoned | Pending |
-| Healthstone | With stone in bags and health missing, bound item uses a charge; it does not create a stone | 2026-12-01 Destruction: created from Bar 6, Life Tap F lowered health, Shift+E restored health and reduced charges 3 → 2; cooldown displayed |
-| No Healthstone | Preview warns if item name is cached; missing cache blocks preview and asks to inspect/create a stone | Pending |
-| Soulstone mouseover | Dead friendly mouseover has priority, then dead friendly target; check group-frame mouseover and actual combat resurrection rules | Pending |
-| Raise Ally mouseover | Same target priority, respecting game resource/combat restrictions | Pending |
-| Restore | Previous spell, item, macro and movement bindings restored after a small import | Pending |
-| Physical input | Turkish/English Q, Shift/Alt/Ctrl, side buttons and arrow movement trigger the intended keys | Pending |
+| Native import and basic restore | Actual slots and keys match reviewed actions | MDung Apply and native restore observed Nov 30; current 0.17 retest pending |
+| Fixed/Compact continuity | Main columns `1 2 3 4 5 Q E R T F G S`; S at button 12, reserved gaps do not shift other rows; Compact packs rows | 0.17 mock coverage only; live pending |
+| Extras and Bar 6 | Reclaim inactive extra keys, preserve active/manual actions; utility position independent | Old icon/secondary-key cleanup observed Nov 30; churn/collision acceptance pending |
+| F8 | Hide/show learning bars; Bar 6 remains visible; hidden bars do not intercept clicks; combat requests apply after combat | Outside-combat hide/show and Bar 6 observed Dec 1; combat/click-interception pending |
+| Different-talent M+ → Raid → M+ | Confirm talents, bodies, bindings and Restore previous set under game restrictions | Same MDung reapply/restore only observed Dec 1; different sets pending |
+| Spec A → B → A / binding sets | Separate recoverable backups survive both spec and account/character binding contexts | Mock coverage only |
+| Restore last import / native layout | Former actions and keys return; first native backup remains distinct | Full spell/item/macro/movement round trip and restart pending |
+| Failure recovery | Profile/settings/slots recover or a retryable backup remains; missing ElvUI never destroys backup | Mock coverage only |
+| Review and macro capacity | First review does not mutate; stale preview rejected; full scopes block placement; retained partial macros reported | Live pending |
+| Targeting | Soulstone/Raise Ally prioritize dead friendly mouseover then target; other friendly/enemy/empty targets obey preview | Real casts, group frames and combat rez pending |
+| Healthstone | Create and use are separate; missing health consumes a charge and heals | Dec 1: Create from Bar 6, Life Tap F, Shift+E use and 3 → 2 charges observed; absent/uncached stone handling pending |
+| Warlock talents/artifact | Verify Shadowburn replacement, Circle summon/teleport and Rift cast | Availability reports only; cast/replacement pending |
+| Pet/Sacrifice/Service | Correct pet action, suppression/availability, independent Service summon | No-pet unusable Command Demon report supports suppression; pet behavior pending |
+| Mage flyouts | Only learned destinations, actual destination selection, restoration | Mock coverage only |
+| Utility templates | Actual ground/flying/aquatic mount, consumable and equipment usage | Ownership, permissions, inventory and execution pending |
+| Forms/vehicles/other ElvUI profiles | Correct pages, labels and unchanged unrelated profile | Live pending |
+| Physical keys | TR/EN Q, modifier combinations, side mouse and remapped movement agree with planner | Live pending |
 
-When reporting a failure include the client report, selected talents, pet and the
-small import payload. Avoid changing several unrelated variables between attempts.
+## Character spells round trip — pending
 
-## Native ElvUI acceptance — pending
+1. Copy `/rb → Character spells` into the matching web spec. Review and add a racial,
+   profession book action and current pet ability. Existing keys/locks must remain.
+2. Bind the player action or place it on Bar 6, export, apply and cast. Pet additions
+   are key-only cast macros requiring the matching pet/client language.
+3. Export again with a missing pet or a different character. Missing entries should
+   be flagged, not silently deleted. Locked removal must fail; other keys must remain.
+4. An edited pet macro must survive reimport/removal; a same-name/different-body
+   conflict must stop addition. Changing pasted text must invalidate the prior review.
+5. Extra Bar 6 spells absent from the current active player/profession book must be
+   rejected. A saved export is not live ownership synchronization.
 
-Saved sets are implemented. Verify M+ → Raid → M+ on the same spec with different
-talents and actions, rested/tome restrictions, refusal during combat, delayed
-talent confirmation, timeout, logout persistence and Restore previous set.
-Test that sparse talent metadata leaves other rows unchanged. Talent changes
-are server operations and may be partial even when binding application is stopped.
+Validate suspicious source variants in their actual specs before adding defaults:
+Affliction 232670, Assassination 1752/196819, Discipline 2061, Arcane 66.
 
-Use a disposable small layout and record both key commands and slot contents
-before/after. These scenarios have not been accepted in the actual client.
-
-| Scenario | Required observation |
-| --- | --- |
-| Direct import then Learning UI | Fixed positions, exact actions, native hotkeys and cooldowns agree |
-| Reimport A → B then Restore last import | Old action A and its key return; R1 automated regression passes |
-| Failed native setup | Slots, keys and ElvUI profile/settings recover, or retain a retryable backup; R2 mocks pass |
-| Spec A → B → A | Original backup survives separately for each spec/set; R4 mocks pass |
-| Extra-key churn | Historical keys are reclaimed, active keys/manual actions stay in place; 0.13 mocks pass |
-| F8 outside/inside combat | Real hide/show outside combat, queued request after combat; confirm hidden bars do not intercept clicks |
-| Native preview/confirm | First click makes no changes, second applies reviewed bodies/positions; stale review is rejected |
-| Mouseover | Friendly/enemy/dead/empty mouseover and targets follow the documented rules |
-| Macro capacity | Full scopes block placement; partial creation reports retained macros |
-| Pet/vehicle/form changes | Correct active pages, native labels and availability markers |
-| Other ElvUI profile | Rebound refresh/toggle does not unexpectedly affect it |
-| Restart and restore | Backup, active profile and bindings remain consistent |
-
-Keep dated Destruction report observations separate from these pending behavior
-checks. Source changes do not establish successful in-game results.
-
-## Current web/native additions
-
-Verify Generate preserves spell locks; Bar 6 click-only spells stay unbound; JSON reload and per-mode drafts preserve both. Test grouped Mage Portal/Teleport flyouts and restore on a Mage, with learned destinations. Individual travel entries and the two tracking additions must be absent. Old JSON destination migration retires those direct keys while preserving other locks.
-
-## 0.17.0 character spellbook acceptance — pending
-
-After fully restarting WoW, copy `/rb → Character spells` into the matching web
-spec. Review and add Berserking; check existing bindings/locks are unchanged.
-Bind it or place it on Bar 6, export a named set and apply. Repeat with a profession
-book action and a currently summoned pet ability; pet macros require the matching
-pet and use the client language. Test a missing pet and a different character/race:
-book export is a snapshot, not automatic ownership synchronization. Extra Bar 6
-player spells must be rejected when absent from the current active spellbook.
-No live inputs were sent on 2026-12-02 at the user's request to keep the game in
-the background. The 84 Flutter tests and Lua suites do not replace these checks.
+Record date, Bridge/client versions, class/spec/talents/pet, exact actions and observed
+results in the trial log. Mark unavailable characters/conditions as pending. Do not
+label an entire class accepted from a single successful action.
