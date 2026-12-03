@@ -57,7 +57,7 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==2)
+  assert(data.internalVersion==26 and data.reboundAura.version==3)
   assert(not data.load.use_combat) -- visible outside combat for the trial
 end
 for i,data in ipairs(p.c) do
@@ -176,7 +176,7 @@ assert(imports==before and group.xOffset==999 and lastPayload.c[1].triggers[1].t
 assert(ReboundAuras.UpdateShardView==nil)
 group.reboundAura.version=1
 fails(function() ReboundAuras:Review() end,'Older Rebound package')
-group.reboundAura.version=3
+group.reboundAura.version=4
 fails(function() ReboundAuras:Review() end,'conflict')
 ''')
 
@@ -277,6 +277,15 @@ if len(sys.argv) > 1:
     function UnitPowerType() return 7 end
     rawPower=17
     ''')
+    known_start=source.index('function WeakAuras.IsSpellKnown(spell, pet)')
+    known_end=source.index('function WeakAuras.IsSpellKnownIncludingPet',known_start)
+    lua.execute(source[known_start:known_end])
+    lua.execute('''
+    function IsPlayerSpell(id) return id==17877 end
+    function IsSpellKnown() return false end
+    assert(WeakAuras.IsSpellKnown(17877)) -- user's learned=true / known=false report
+    assert(not WeakAuras.IsSpellKnown(999999))
+    ''')
     start = source.index('function WeakAuras.UnitPowerDisplayMod')
     end = source.index('function WeakAuras.GetNumSetItemsEquipped', start)
     lua.execute(source[start:end])
@@ -325,6 +334,22 @@ if len(sys.argv) > 1:
     assert(comboStates[''] and comboStates[''].spellId==100780)
     ''')
     lua.globals().chargePrototype = lua.execute('return ' + prototype('Cooldown Progress (Spell)'))
+    # Execute the actual WA cache selector and generated DK show condition.
+    start=generic.index('  function WeakAuras.GetSpellCooldown(id,')
+    end=generic.index('  function WeakAuras.GetSpellCharges',start)
+    lua.execute('''
+    spellKnown={[49020]=true}
+    spellCds={FetchSpellCooldown=function() return 20,10 end}
+    spellCdsRune={FetchSpellCooldown=function() return 0,0 end}
+    function WeakAuras.GetSpellCharges() return nil,nil,nil end
+    ''')
+    lua.execute(generic[start:end])
+    for ignore_rune, expected in [(False, True), (True, False)]:
+        trigger=lua.table_from(dict(spellName=49020,use_exact_spellName=True,
+            genericShowOn='showOnCooldown',use_matchedRune=ignore_rune))
+        generated_dk=lua.globals().chargePrototype.init(trigger)
+        assert lua.execute('state={}\n'+generated_dk+'\nreturn not not genericShowOn') == expected
+    # Restore the charge fixture below; no game globals are modified.
     generated = lua.eval('chargePrototype.init(ReboundAuraTemplates:Build().c[3].triggers[1].trigger)')
     lua.execute('''
     function WeakAuras.GetSpellCooldown(spell,runes,gcd,ignoreKnown,track)

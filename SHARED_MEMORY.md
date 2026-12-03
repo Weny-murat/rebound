@@ -1,7 +1,8 @@
 # Rebound — ortak ajan hafızası
 
 Son güncelleme: **3 Aralık 2026, Europe/Istanbul**.
-Güncel yerel çalışma: **Bridge 0.21.0 / Flutter web**, henüz commit/push yok.
+Güncel çalışma: **Bridge 0.21.1 / Flutter web**. İlk WA teslimi `47af6c7` gönderildi;
+inceleme düzeltmelerinin gerçek HEAD/gönderim durumunu Git ile kontrol et.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
 
@@ -39,7 +40,7 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
   aksiyonları otomatik öneriye geri eklenmemeli.
 - 3 Aralık güncel karar: **36 Legion spec için WA paketleri** hazırlandı; hiçbir spec
   popülerliğe göre atlanmadı. Paket kapsamı özel mekaniklerin tamamlandığı anlamına
-  gelmez. Canlı kabul bekliyor; CI ertelendi. Kullanıcı Git gönderimini sonraya bıraktı.
+  gelmez. Canlı kabul bekliyor; CI ertelendi. Kullanıcı Git gönderimini ve ardından ayrıntılı incelemeyi istedi.
 - Kullanıcı açık oyunda başka iş yapıyor: **oyunu öne getirme, klavye/fare girdisi
   gönderme; canlı kontroller beklesin**. Kullanıcı bunu değiştirmedikçe koru.
 
@@ -141,8 +142,8 @@ Mevcut kişisel WA gruplarının üzerine yazma. Ayrıntı: `docs/WEAKAURAS_PLAN
 
 Bu makinedeki repo `C:\Repositories\rebound`, Flutter `C:\sdk\flutter\bin`,
 oyun `C:\Repositories\Tauri\Legion`. **Ev makinesinde yolları keşfet; varsayma.**
-Kurulu addon burada 0.21.0 ile eşitlendi; önceki dosya yedeği
-`backups/before-0.21.0-8370b8ba/ReboundBridge`. 0.18.0 zaten yüklenmişse /reload
+Kurulu addon burada 0.21.1 ile eşitlendi; önceki dosya yedeği
+`backups/before-0.21.1-5d83876b/ReboundBridge`. 0.18.0 zaten yüklenmişse /reload
 yeterli; ilk 0.17→0.18 geçişi yeni dosyalar nedeniyle tam restart ister.
 Tarayıcı profilini, oyun SavedVariables dosyalarını, hesap/karakter özel verilerini,
 referans addon arşivlerini ve `.vscode/` kişisel ayarlarını commit etme.
@@ -169,14 +170,15 @@ Python test bağımlılıkları `tools/requirements-test.txt`; kurulu değilse R
 Yalnız paket hazırlamak public yayın değildir. Oyun kurulumunu güncellemeden önce
 yerel yedek al; yeni dosya/TOC için tam istemci yeniden başlatması gerekebilir.
 
-## Güncel WA devam noktası — 0.21.0
+## Güncel WA devam noktası — 0.21.1
 
-Önceki gönderilen commit `56178eb`. WA 0.18–0.21 değişiklikleri yerel ve henüz
-commit/push edilmedi. Kullanıcı tüm class/spec paketlerini hazırlamamızı istedi,
-Git gönderimi sonraki adım. Önceki push izni sürekli değildir.
+İlk WA teslimi `47af6c7` ile origin/main'e gönderildi. Kullanıcı ardından detaylı
+inceleme istedi; hataları karakter karakter kendisinin bulmasını beklememek gerekir.
+Bu tur 0.21.1 düzeltmeleri ve denetim raporu hazırlandı. Gerçek HEAD/gönderim için
+`git log` ve remote karşılaştırmasını kullan; commit kimliğini tahmin etme.
 
-- `AuraDefinitions.lua`: ilk Destruction(v2), WW(v1), Frost DK(v1) manifestleri
-  korunur; 33 ek spec generated bölümde. `tools/aura_rules.py` seçilmiş aura ID,
+- `AuraDefinitions.lua`: ilk Destruction(v3), WW(v2), Frost DK(v2) manifestleri
+  korunur; 33 ek spec generated bölümde; Blood/Unholy v2, diğerleri v1. `tools/aura_rules.py` seçilmiş aura ID,
   talent alias, resource ve açık mekanik listeleri; `tools/build_auras.py` offline
   üretici. `tools/data/legion_aura_evidence.json` yerel WA template kaynak hash/line
   ve spell facts snapshot'ı. Kaynak executable kodu depoya kopyalanmadı.
@@ -207,7 +209,7 @@ Transmission coroutine kodu kullanılarak birlikte mock ortamda kuruldu; UID/ad
 çakışması yok. Native Power/Stagger/Rune, solo-party-raid unit iteration ve custom
 CLEU forwarding kodu mock client ile yürütüldü. Bunlar canlı kabul değildir.
 Flutter kaynak değişmedi; web build geçti. ZIP, built web ZIP ve kurulu 13 addon
-dosyası kaynakla eşleşti. Kurulum yedeği `backups/before-0.21.0-8370b8ba/ReboundBridge`.
+dosyası kaynakla eşleşti. Kurulum yedeği `backups/before-0.21.1-5d83876b/ReboundBridge`.
 Oyun odağı/girdisi, SavedVariables ve kişisel auralar değiştirilmedi.
 
 Sonraki adım: kullanıcı `/reload`, istediği spec'te `/rb → Auras → Open WA import`.
@@ -223,3 +225,24 @@ bölümleri değiştir. “Çalışıyor” yerine hangi testin hangi ortamda ge
 Yeni bir engel varsa sebebini ve kullanıcıdan gereken somut adımı belirt. Uzun
 konuşma dökümü, gizli veri ve varsayımsal başarı ekleme. Commit kimliğini aynı
 commitin içine tahmin ederek yazma; güncel teslimi `git log` ile bul.
+
+## 0.21.1 son inceleme
+
+`docs/WEAKAURAS_REVIEW.tr.md` 36 spec satırı ve test/kapsam ayrımını kaydeder.
+306 talentte aura/CD bağı var; 450 review-required. Bu, 450 eksik aura veya
+306 tamamlanmış mekanik demek değildir. Aktif takip/special-case kapsamı kapanmadı.
+
+Düzeltmeler: bütün DK spell CD'lerine native use_matchedRune=true (Ignore Rune CD);
+Destro/WW/Frost ikon grid'i kompakt8sütun, channel üstte, kaynak/rune yerleri korunur;
+Auras UI expectedSpec saklar, spec değişirse Import çağrılmadan yeniden review ister.
+Manifest sürümleri arttı, UID'ler korundu. Kullanıcı yalnız ilgili eski Rebound
+grubunu silip yeniden import eder; tek-seferlik update düğmesi yok.
+
+Yeni testler: native WA cache seçicisi/prototype ile rune açlığı eski hatası;
+36 paketin etiket payıyla768yüksekliğe sığması; stale-spec import çağrısının olmaması.
+Gerçek WA known helper, Shadowburn learned=true/known=false verisini kabul ediyor.
+SubText offset alanları actual modify'da kontrol edildi ve doğru oldukları için
+değiştirilmedi. Yeni kontroller mock/source-backed; canlı kabul yapılmadı.
+
+0.21.1: aura/catalog, bridge, loadouts/native/recovery, labels, spellbook ve web build geçti.
+Kaynak/ZIP/build ZIP/kurulu13dosya eşleşti; yedek `backups/before-0.21.1-5d83876b/ReboundBridge`.

@@ -56,6 +56,11 @@ for label,record in catalog.items():
     for index,definition in defs.trackers.items():
         tracker_count+=1
         display=payload.c[index];trigger=display.triggers[1].trigger
+        # 768px-high baseline, including two caption lines below each icon.
+        bottom=(display.yOffset-display.height/2-(24 if display.regionType=='icon' else 0))*payload.d.scale+payload.d.yOffset
+        assert bottom>=-368,(label,definition.key,bottom)
+        if trigger.event=='Cooldown Progress (Spell)' and defs['class']=='DEATHKNIGHT':
+            assert trigger.use_matchedRune,(label,definition.key,'Rune starvation must not become spell cooldown')
         if definition.talent:
             assert talents[definition.talent-1]['id']==definition.talentId,(label,definition.key)
             assert display.load.talent.single==definition.talent
@@ -92,4 +97,11 @@ assert bykey(252,'aura_194310').stacks
 assert bykey(258,'aura_194249').stacks
 assert len([d for d in g.ReboundAuraPackages[260].trackers.values() if d.auraId in (193356,193357,193358,193359,199600,199603)])==6
 for sid in (65,256,257,264,270,105):assert bykey(sid,'power_0').powerType==0
+g.specId=251;g.specIndex=2;g.className='DEATHKNIGHT'
+prior=g.lastPayload
+allowed,message=g.ReboundAuras.OpenImport(g.ReboundAuras,267)
+assert not allowed and 'Specialization changed' in message
+# Rejected stale review never invokes WA.Import.
+assert runtime.eval('function(a,b) return a==b end')(g.lastPayload,prior)
+assert g.ReboundAuras.OpenImport(g.ReboundAuras,251)[0]
 print(f'PASS: {group_count} independent spec packages, {tracker_count} trackers, 756 talent records, exact source/spec gates, unique IDs, isolated builds and healer/tank mechanic regressions (mocks).')

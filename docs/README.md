@@ -16,6 +16,7 @@ observations are deliberately separate.
 | [Destruction client evidence](client-report-26972-destruction.md) | Original build 26972 report findings |
 | [Addon references](ADDON_IMPORTS.md) | Third-party reference versions and adapter boundaries |
 | [WeakAuras architecture](WEAKAURAS_PLAN.tr.md) | Active design: shared model, version adapter and acceptance gates |
+| [WA detailed review](WEAKAURAS_REVIEW.tr.md) | Confirmed defects, fixes, per-spec checks and evidence limits |
 | [All 36 spec packages](WEAKAURAS_ALL_SPECS.tr.md) | Package coverage, 756 talent inventory and explicit mechanic gaps |
 | [WW/Frost mechanics](WEAKAURAS_SPEC_AUDIT.tr.md) | Successful-cast history, rune/proc rules and live acceptance |
 | [Destruction mechanics](WEAKAURAS_DESTRUCTION.tr.md) | Tracker priorities and all 21 talent decisions; P0 generated, live acceptance pending |

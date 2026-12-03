@@ -19,6 +19,16 @@ end
 local function trigger(data,t)
   data.triggers[#data.triggers+1]={trigger=t,untrigger={}}
 end
+local function compactCaption(value)
+  local lines={}; local line=''
+  for word in value:gmatch('%S+') do
+    if #line>0 and #line+#word+1>14 then lines[#lines+1]=line; line=word
+    else line=line=='' and word or line..' '..word end
+  end
+  if line~='' then lines[#lines+1]=line end
+  if #lines>2 then return lines[1]..'\n'..lines[2]..'...' end
+  return table.concat(lines,'\n')
+end
 local function shardVisual(data)
   -- Keep the native fractional Power trigger. The four boundaries mark whole
   -- shards without new children, custom scripts, or changes to the import graph.
@@ -41,7 +51,7 @@ function ReboundAuraTemplates:Build(defs)
   local group=base(defs.group,'group',defs)
   group.controlledChildren={}; group.scale=defs.specId==267 and 1 or 0.8; group.yOffset=-40
   group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Built-in triggers only; live acceptance pending.'
-  local children={}
+  local children={}; local compactIndex=0
   for _,def in ipairs(defs.trackers) do
     local data=base(def,(def.kind=='power' or def.kind=='channel' or def.kind=='resource') and 'aurabar' or 'icon',defs)
     -- Import transport is not an installed display graph. WA installs the group
@@ -127,7 +137,8 @@ function ReboundAuraTemplates:Build(defs)
       elseif def.kind=='cooldown' or def.kind=='charges' then
         trigger(data,{type='status',event='Cooldown Progress (Spell)',unevent='auto',spellName=def.castId,
           use_exact_spellName=true,use_genericShowOn=true,genericShowOn=def.cooldownOnly and 'showOnCooldown' or 'showAlways',
-          track=def.kind=='charges' and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false})
+          track=def.kind=='charges' and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false,
+          use_matchedRune=defs.class=='DEATHKNIGHT'})
         if def.kind=='charges' then data.subRegions[1].text_text='%charges/%maxCharges' end
       elseif def.kind=='service_cd' then
         data.triggers.disjunctive='any'; data.triggers.activeTriggerMode=-10
@@ -163,6 +174,19 @@ function ReboundAuraTemplates:Build(defs)
     else
       error('Unsupported Rebound aura template: '..tostring(def.kind))
     end
+    if defs.compactLayout then
+      if data.regionType=='icon' and def.kind~='rune' then
+        data.xOffset=(compactIndex%8-3.5)*68
+        data.yOffset=-96-math.floor(compactIndex/8)*62
+        compactIndex=compactIndex+1
+        for _,sub in ipairs(data.subRegions) do
+          if sub.type=='subtext' and sub.text_anchorPoint=='OUTER_BOTTOM' then
+            sub.text_fontSize=8
+            if not sub.text_text:find('%%') then sub.text_text=compactCaption(sub.text_text) end
+          end
+        end
+      elseif def.kind=='channel' then data.xOffset=0; data.yOffset=-48 end
+    end
     children[#children+1]=data
   end
   return {d=group,c=children}
@@ -189,6 +213,6 @@ ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
   local repeated=aura_env.lastAttack==spellID
   aura_env.lastAttack=spellID; aura_env.lastStamp=timestamp
   states['']={show=true,changed=true,progressType='static',value=1,total=1,
-    icon=GetSpellTexture(spellID),name=repeated and 'Repeated - change attack' or 'Last attack - avoid repeat',spellId=spellID}
+    icon=GetSpellTexture(spellID),name=repeated and 'Repeated\nchange attack' or 'Last attack\navoid repeat',spellId=spellID}
   return true
 end]]

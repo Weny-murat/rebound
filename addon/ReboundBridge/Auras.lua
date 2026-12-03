@@ -115,7 +115,11 @@ Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/leg
 
 Finish or cancel in the WeakAuras import window.]]
 end
-function ReboundAuras:OpenImport()
+function ReboundAuras:OpenImport(expectedSpec)
+  local reviewed=check()
+  if expectedSpec and reviewed.specId~=expectedSpec then
+    return false,'Specialization changed. Reopen Auras to review the active spec package before importing.'
+  end
   local allowed,message,repair=self:Review() -- Recheck spec, combat and conflicts immediately before opening.
   if not allowed then return false,message end
   local target
@@ -166,7 +170,7 @@ function ReboundAuras:ShowUI()
     open:SetSize(200,28); open:SetPoint('BOTTOM',0,20); open:SetText('Open WA import')
     open:SetScript('OnClick',function()
       open:Disable()
-      local ok,opened,msg=pcall(self.OpenImport,self)
+      local ok,opened,msg=pcall(self.OpenImport,self,self.reviewedSpec)
       if not ok then body:SetText(tostring(opened)); return end
       body:SetText(msg)
       if opened then f:Hide() end
@@ -174,6 +178,8 @@ function ReboundAuras:ShowUI()
     self.frame=f; self.body=body; self.open=open
   end
   local ok,allowed,message,repair=pcall(self.Review,self)
+  local index=GetSpecialization and GetSpecialization()
+  self.reviewedSpec=ok and index and GetSpecializationInfo(index) or nil
   self.body:SetText(ok and message or tostring(allowed))
   self.open:SetText(repair and 'Complete WA import' or 'Open WA import')
   if ok and allowed then self.open:Enable() else self.open:Disable() end

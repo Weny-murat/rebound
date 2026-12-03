@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.21.0** addon applies import strings in game.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. The companion **Rebound Bridge 0.21.1** addon applies import strings in game.
 
 ## Use
 
@@ -21,7 +21,7 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups. Bridge 0.21.0 offers **all 36 Legion specs**
+templates and spec-specific groups. Bridge 0.21.1 offers **all 36 Legion specs**
 through `/rb → Auras → Open WA import` for the reviewed WA 2.16.3 Legion port.
 Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
 use native triggers. See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)

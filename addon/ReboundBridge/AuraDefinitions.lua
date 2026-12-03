@@ -1,6 +1,6 @@
 -- Reviewed against the local Legion WeakAuras 2.16.3 port. No executable payloads.
 ReboundAuraDefinitions = {
-  templateVersion=2, specId=267, specIndex=3, class='WARLOCK',
+  templateVersion=3, compactLayout=true, specId=267, specIndex=3, class='WARLOCK',
   group={id='Rebound / Warlock / Destruction',uid='RB267Group1',key='warlock.destruction'},
   trackers={
     {id='Rebound / Destruction / Soul Shards',uid='RB267Shard1',key='soul_shards',kind='power',powerType=7},
@@ -55,7 +55,7 @@ add('infernal','Infernal CD','cooldown',1122,nil,72,-458,{talents={17,18},combat
 -- Explicit registry: importing one spec never changes another spec's ownership.
 ReboundAuraPackages = {[267]=ReboundAuraDefinitions}
 local function package(spec,index,class,label)
-  local d={templateVersion=1,specId=spec,specIndex=index,class=class,label=label,
+  local d={templateVersion=2,compactLayout=true,specId=spec,specIndex=index,class=class,label=label,
     group={id='Rebound / '..label,uid='RB'..spec..'Group1',key=class..'.'..spec},trackers={}}
   ReboundAuraPackages[spec]=d
   return function(key,label,kind,castId,auraId,options)
@@ -615,7 +615,7 @@ ReboundAuraPackages[258] = {templateVersion=1,specId=258,specIndex=3,label="Prie
     {key="cd_193223",label="Surrender to Madness CD",kind="cooldown",uid="C2580193223",castId=193223,cooldownOnly=true,combat=true,talent=21,talentId=193223,x=170.0,y=-200,caption="Surrender to\nMadness CD",id="Rebound / Priest / Shadow / Surrender to Madness CD"},
   }
 }
-ReboundAuraPackages[250] = {templateVersion=1,specId=250,specIndex=1,label="Death Knight / Blood",group={id="Rebound / Death Knight / Blood",uid="RB250Group1",key="DEATHKNIGHT.250"},summary="DEATH KNIGHT / BLOOD - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: Recent damage window for Death Strike, exact Blood Shield absorb and Bone Shield urgency.\n\nGear/set interactions and live-client acceptance remain pending.",class="DEATHKNIGHT",
+ReboundAuraPackages[250] = {templateVersion=2,specId=250,specIndex=1,label="Death Knight / Blood",group={id="Rebound / Death Knight / Blood",uid="RB250Group1",key="DEATHKNIGHT.250"},summary="DEATH KNIGHT / BLOOD - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: Recent damage window for Death Strike, exact Blood Shield absorb and Bone Shield urgency.\n\nGear/set interactions and live-client acceptance remain pending.",class="DEATHKNIGHT",
   trackers={
     {key="power_6",label="Runic Power",kind="resource",uid="P2500000006",castId=nil,powerType=6,x=0,y=38,id="Rebound / Death Knight / Blood / Runic Power"},
     {key="rune_1",label="Rune 1",kind="rune",uid="R2500000001",castId=nil,rune=1,x=-105.0,y=-4,id="Rebound / Death Knight / Blood / Rune 1"},
@@ -663,7 +663,7 @@ ReboundAuraPackages[250] = {templateVersion=1,specId=250,specIndex=1,label="Deat
     {key="cd_206977",label="Blood Mirror CD",kind="cooldown",uid="C2500206977",castId=206977,cooldownOnly=true,combat=true,talent=20,talentId=206977,x=34.0,y=-324,caption="Blood Mirror\nCD",id="Rebound / Death Knight / Blood / Blood Mirror CD"},
   }
 }
-ReboundAuraPackages[252] = {templateVersion=1,specId=252,specIndex=3,label="Death Knight / Unholy",group={id="Rebound / Death Knight / Unholy",uid="RB252Group1",key="DEATHKNIGHT.252"},summary="DEATH KNIGHT / UNHOLY - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: Multi-target wounds, Dark Transformation/guardian durations and Apocalypse wound decisions.\n\nGear/set interactions and live-client acceptance remain pending.",class="DEATHKNIGHT",
+ReboundAuraPackages[252] = {templateVersion=2,specId=252,specIndex=3,label="Death Knight / Unholy",group={id="Rebound / Death Knight / Unholy",uid="RB252Group1",key="DEATHKNIGHT.252"},summary="DEATH KNIGHT / UNHOLY - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: Multi-target wounds, Dark Transformation/guardian durations and Apocalypse wound decisions.\n\nGear/set interactions and live-client acceptance remain pending.",class="DEATHKNIGHT",
   trackers={
     {key="power_6",label="Runic Power",kind="resource",uid="P2520000006",castId=nil,powerType=6,x=0,y=38,id="Rebound / Death Knight / Unholy / Runic Power"},
     {key="rune_1",label="Rune 1",kind="rune",uid="R2520000001",castId=nil,rune=1,x=-105.0,y=-4,id="Rebound / Death Knight / Unholy / Rune 1"},

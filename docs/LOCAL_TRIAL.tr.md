@@ -207,3 +207,18 @@ Bu tur hiçbir canlı oyun testi yapılmadı. Web build geçti. Kaynak/ZIP/built
 kurulu13dosya doğrulandı. Kurulum yedeği `backups/before-0.21.0-8370b8ba/ReboundBridge`.
 Yeni TOC dosyası yok; mevcut0.20kurulumda /reload yeterli. Oyun odağı/girdisi,
 SavedVariables, kişisel WA veya .vscode değiştirilmedi. Commit/push yapılmadı.
+
+## 3 Aralık 2026 — Git gönderimi ve 0.21.1 ayrıntılı inceleme
+
+İlk paketler origin/main'e `47af6c7` ile gönderildi; .vscode/yedekler hariç.
+Ardından 36 paketin source/manifest/WA adapter kontrolleri yapıldı. Üç doğrulanmış
+kusur düzeltildi: DK rune açlığını spell CD sanma; ilk3paketin768yükseklikte taşması;
+review sırasında spec değişince yanlış açıklamayla paket açılması. Regresyonlar
+native WA source-backed ve mock client testleriyle geçti. Ayrıntı ve 36satırlı
+kapsam `WEAKAURAS_REVIEW.tr.md`. 306 bağlı / 450 review-required talent; hiçbir
+sayı canlı veya mekanik eksiksizlik kabulü değildir.
+
+Aura/catalog, bridge, loadouts/native/recovery, labels, spellbook testleri ve web
+build geçti. Kaynak/ZIP/buildZIP/kurulu13dosya eşleşti. Addon0.21.1 yedekli kuruldu:
+`backups/before-0.21.1-5d83876b/ReboundBridge`. Oyun odağı/SavedVariables değişmedi.
+Düzeltmeler ayrı commit ile aynı origin/main'e gönderim için hazırlandı.

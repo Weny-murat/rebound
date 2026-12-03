@@ -1,7 +1,7 @@
 # Rebound durum raporu
 
 Son inceleme: **3 Aralık 2026**. Son commit `56178eb`; ardından yerel, henüz gönderilmemiş değişiklikler:
-**Bridge 0.21.0 / Flutter web**, Legion **7.3.5 build 26972**, PvE.
+**Bridge 0.21.1 / Flutter web**, Legion **7.3.5 build 26972**, PvE.
 Bu rapor dokümantasyon temizliği ve ardından WeakAuras tasarımıyla güncellendi;
 ardından 0.18.0 prototipi kodlandı ve addon Lua testleri yeniden çalıştırıldı;
 kullanıcı WA importunda childData nil hatası bildirdi. 0.18.1 düzeltildi;
@@ -86,3 +86,11 @@ kabul listesinde güncellendi. Doküman dizini eklendi. Kaynak audit verisi ve
 kuruldu; UID/ad çakışması yok. 756 talent envanteri, üretilen kapılar, kaynak,
 healer ownOnly/group sayımı, native Stagger/Rune ve paket izolasyonu otomatik
 kontrol edildi. Oyun öne getirilmedi; bunlar canlı kabul değildir.
+
+## 0.21.1 inceleme düzeltmeleri
+
+İlk paketler `47af6c7` ile gönderildi. Sonraki [detaylı denetim](WEAKAURAS_REVIEW.tr.md)
+DK rune/CD karışması, ilk üç grubun düşük yükseklikte taşması ve spec değişiminde
+eski review ile import açılması sorunlarını düzeltti. Her birine regresyon eklendi.
+306 talentte aura/CD bağı var; 450 talentin özel takip gereksinimi açık. 36 paket
+mevcudiyeti bütün mekaniklerin tamamlandığı anlamına gelmez.
