@@ -28,6 +28,10 @@ local status = f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
 status:SetPoint('TOPLEFT',24,-550); status:SetSize(690,85); status:SetJustifyH('LEFT'); status:SetJustifyV('TOP')
 status:SetText('Paste import text, then preview. Apply overwrites the listed keys in the current account/character binding set. Restore overwrites those keys with the previous values.')
 local pending, apply, nativeReview
+local function setNativeReview(review)
+  nativeReview=review
+  learning:SetText(review and 'Apply' or 'Learning UI')
+end
 local function currentSpec()
   local index=GetSpecialization and GetSpecialization()
   return index and GetSpecializationInfo and GetSpecializationInfo(index)
@@ -60,7 +64,7 @@ labelToggle:SetScript('OnClick',function(self)
   if ReboundBindingLabels then ReboundBindingLabels:SetEnabled(self:GetChecked()) end
 end)
 local function showOutput(heading,text,selectAll)
-  nativeReview=nil
+  setNativeReview(nil)
   input:ClearFocus(); scroll:Hide(); outputScroll:Show(); outputScroll:SetVerticalScroll(0)
   section:SetText(heading); output:SetText(text)
   if selectAll then output:SetFocus(); output:HighlightText() else output:ClearFocus() end
@@ -72,7 +76,7 @@ mouseoverText:SetPoint('LEFT',mouseoverToggle,'RIGHT',4,0); mouseoverText:SetTex
 mouseoverToggle:SetChecked(ReboundSettings.nativeMouseover~=false)
 mouseoverToggle:SetScript('OnClick',function(self)
   ReboundSettings.nativeMouseover=self:GetChecked() and true or false
-  pending=nil; nativeReview=nil; if apply then apply:Disable() end
+  pending=nil; setNativeReview(nil); if apply then apply:Disable() end
   status:SetText('Native targeting preference changed. Preview the layout again.')
 end)
 local function nativePreview()
@@ -80,22 +84,22 @@ local function nativePreview()
   pending=nil; if apply then apply:Disable() end
   local ok,err=pcall(function()
     if nativeReview then
-      local reviewed=nativeReview; nativeReview=nil
+      local reviewed=nativeReview; setNativeReview(nil)
       ReboundGuide:Setup(nil,reviewed)
       status:SetText('Native layout applied. Restore native layout returns to the original setup.')
     else
       local reviewed=ReboundGuide:Preview()
-      showOutput('Native preview: review macros and placement, then click Learning UI again.',reviewed.text)
-      nativeReview=reviewed
-      status:SetText('Nothing applied. Review target conditions and macro capacity above. Click Learning UI again to confirm.')
+      showOutput('Native preview: review macros and placement, then click Apply (top right).',reviewed.text)
+      setNativeReview(reviewed)
+      status:SetText('Nothing applied. Review target conditions and macro capacity above. Click Apply (top right) to confirm.')
     end
   end)
-  if not ok then nativeReview=nil; status:SetText(tostring(err)) end
+  if not ok then setNativeReview(nil); status:SetText(tostring(err)) end
 end
 learning:SetScript('OnClick',nativePreview)
-if ReboundGuide then ReboundGuide.OpenPreview=function() nativeReview=nil; f:Show(); nativePreview() end end
+if ReboundGuide then ReboundGuide.OpenPreview=function() setNativeReview(nil); f:Show(); nativePreview() end end
 local function showImport()
-  nativeReview=nil
+  setNativeReview(nil)
   pending=nil; if apply then apply:Disable() end
   output:ClearFocus(); outputScroll:Hide(); scroll:Show()
   section:SetText('Import: paste the web app export here (Ctrl+V), then Preview.')
@@ -392,13 +396,13 @@ SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
   if command=='ui' then
     -- A command opens a fresh review; repeating it must never apply a layout.
-    nativeReview=nil; f:Show(); nativePreview(); return
+    setNativeReview(nil); f:Show(); nativePreview(); return
   end
   if f:IsShown() then f:Hide() else f:Show(); showImport() end
 end
 input:SetScript('OnEscapePressed',function(self) self:ClearFocus(); f:Hide() end)
 output:SetScript('OnEscapePressed',function(self) self:ClearFocus(); f:Hide() end)
-f:SetScript('OnHide',function() input:ClearFocus(); output:ClearFocus(); pending=nil; nativeReview=nil; apply:Disable() end)
+f:SetScript('OnHide',function() input:ClearFocus(); output:ClearFocus(); pending=nil; setNativeReview(nil); apply:Disable() end)
 
 -- Read-only evidence collection; never changes bindings or casts abilities.
 local function clientReport()
@@ -535,7 +539,7 @@ menuButton('Character spells',372,function()
   status:SetText('Ctrl+C to copy. Active player/profession and current pet actions only; review before adding in the web planner.')
 end)
 menuButton('Auras',488,function()
-  pending=nil; nativeReview=nil; apply:Disable()
+  pending=nil; setNativeReview(nil); apply:Disable()
   if not ReboundAuras then status:SetText('Restart WoW completely to load the new Auras files.'); return end
   input:ClearFocus(); output:ClearFocus(); f:Hide(); ReboundAuras:ShowUI()
 end)

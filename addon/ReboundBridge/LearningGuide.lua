@@ -248,14 +248,14 @@ local function restoreBackup(backup)
   end
   if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
 end
-local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured'}
+local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured','reboundResourceOriginal'}
 local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions'}
 local function captureProfile()
   local E=engine()
   local current=E.data:GetCurrentProfile()
   local source=E.data.profiles and E.data.profiles.Rebound
   if current=='Rebound' or not source then source=E.data.profile end
-  local snapshot={current=current,fields={}}
+  local snapshot={current=current,fields={},classbarCaptured=true,classbar=copy(source.unitframe and source.unitframe.units and source.unitframe.units.player and source.unitframe.units.player.classbar)}
   for _,key in ipairs(profileFields) do snapshot.fields[key]=copy(source[key]) end
   return snapshot
 end
@@ -273,6 +273,11 @@ local function restoreProfile(snapshot)
   local target=E.data.profiles and E.data.profiles.Rebound
   if not target and E.data:GetCurrentProfile()=='Rebound' then target=E.data.profile end
   if target then
+    local player=target.unitframe and target.unitframe.units and target.unitframe.units.player
+    if player then
+      local original=snapshot.classbarCaptured and snapshot.classbar or target.reboundResourceOriginal
+      if original then replace(player.classbar,original) end
+    end
     for _,key in ipairs(profileFields) do
       local value=snapshot.fields[key]
       if type(value)=='table' and type(target[key])=='table' then replace(target[key],value)
@@ -441,6 +446,42 @@ function api:Plan(rows)
   end
   return plan
 end
+local function hasClassResourceAura()
+  if not WeakAuras or not WeakAuras.GetDataByUID then return false end
+  local index=GetSpecialization and GetSpecialization()
+  local spec=index and GetSpecializationInfo and GetSpecializationInfo(index)
+  local defs=ReboundAuraPackages and ReboundAuraPackages[spec]
+  if not defs then return false end
+  local group=WeakAuras.GetDataByUID(defs.group.uid)
+  if not group or (group.load and group.load.use_never) then return false end
+  for _,def in ipairs(defs.trackers) do
+    if def.kind=='rune' or def.kind=='power' or
+      (def.kind=='resource' and ({[4]=true,[7]=true,[9]=true,[12]=true,[16]=true})[def.powerType]) then
+      local data=WeakAuras.GetDataByUID(def.uid)
+      if not data or not data.reboundAura or data.reboundAura.owner~='Rebound' or
+        (data.load and data.load.use_never) then return false end
+      -- All class resource segments (e.g. six runes) must be present.
+    end
+  end
+  for _,def in ipairs(defs.trackers) do
+    if def.kind=='rune' or def.kind=='power' or
+      (def.kind=='resource' and ({[4]=true,[7]=true,[9]=true,[12]=true,[16]=true})[def.powerType]) then return true end
+  end
+  return false
+end
+function api:RefreshResources()
+  if InCombatLockdown() or not ElvUI or not ElvUI[1] then return end
+  local E=ElvUI[1]
+  if not E.data or E.data:GetCurrentProfile()~='Rebound' then return end
+  local db=E.data.profile
+  local player=db.unitframe and db.unitframe.units and db.unitframe.units.player
+  if not player or not player.classbar or not db.reboundResourceOriginal then return end
+  local enabled=db.reboundResourceOriginal.enable and not hasClassResourceAura() or false
+  if player.classbar.enable~=enabled then
+    player.classbar.enable=enabled
+    E:UpdateAll(true)
+  end
+end
 local function profile(plan)
   local E=engine()
   local previous=E.data:GetCurrentProfile()
@@ -464,6 +505,27 @@ local function profile(plan)
       db.movers['ElvAB_'..bar]='BOTTOM,ElvUIParent,BOTTOM,0,'..y
     end
     if plan.fixedPositions or config.enabled then y=y+46 end
+  end
+  -- Reserve the bottom centre for all five learning rows, including empty
+  -- fixed rows. Group frames belong to the left, never on top of key labels.
+  for _,name in ipairs({'Party','Raid','Raid40'}) do
+    db.movers['ElvUF_'..name..'Mover']='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,330'
+  end
+  db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-300,300'
+  db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,300,300'
+  db.movers.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-300,270'
+  db.movers.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,300,270'
+  -- Cast bars follow their owning frame instead of retaining old centre movers.
+  for _,unit in ipairs({'Player','Target','Focus'}) do
+    db.movers['ElvUF_'..unit..'CastbarMover']='BOTTOMLEFT,ElvUF_'..unit..',TOPLEFT,0,8'
+  end
+  db.movers.ElvUF_PlayerCastbarMover='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28'
+  db.movers.ElvUF_PetCastbarMover='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-8'
+  local player=db.unitframe and db.unitframe.units and db.unitframe.units.player
+  if player and player.classbar then
+    if not db.reboundResourceOriginal then db.reboundResourceOriginal=copy(player.classbar) end
+    player.classbar.detachFromFrame=false
+    player.classbar.enable=db.reboundResourceOriginal.enable and not hasClassResourceAura() or false
   end
   local utility=db.actionbar.bar6
   utility.enabled=false; utility.showGrid=false
@@ -525,6 +587,7 @@ function api:Preview(imported,cleared)
   local account,character=GetNumMacros()
   local lines={'NATIVE LAYOUT PREVIEW — no bindings, bars or macros changed.',
     'Only assigned rows are shown (40px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
+    'Party/raid frames move to the left; player/target frames sit above the learning bars. Restore returns their previous positions.',
     'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
     'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
     'Generated macros remain after restore. Custom macros are never rewritten. F8 visibility changes wait until combat ends.'}
@@ -701,4 +764,10 @@ SlashCmdList.REBOUNDGUIDE=function() api:Toggle() end
 local events=CreateFrame('Frame')
 events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
 for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
-events:SetScript('OnEvent',function() api:Refresh() end)
+events:SetScript('OnEvent',function() api:Refresh(); api:RefreshResources() end)
+local resourceElapsed=0
+-- Imports/deletions in WA do not emit a standard WoW event.
+events:SetScript('OnUpdate',function(_,elapsed)
+  resourceElapsed=resourceElapsed+elapsed
+  if resourceElapsed>=2 then resourceElapsed=0; api:RefreshResources() end
+end)

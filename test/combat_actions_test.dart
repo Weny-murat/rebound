@@ -12,7 +12,8 @@ void main() {
       expect(stone.id, -5512);
       expect(stone.gameId, 5512);
       expect(stone.iconId, 6201);
-      expect(p.bindings[-5512], startsWith('SHIFT-'));
+      expect(p.bindings[-5512], isNotNull);
+      expect(p.bindings[-5512]!.split('-').last, isNot('E')); // E is strafe.
       expect(p.bindings.containsKey(6201), isFalse);
       final exported = p.export();
       expect(exported, startsWith('REBOUND:4:70305'));
@@ -83,8 +84,8 @@ void main() {
     final p = Profile('Warlock · Destruction')..suggest();
     final before = Map<int, String>.of(p.bindings);
     p.setPveMode('dungeon');
-    expect(p.bindings[5782], startsWith('SHIFT-'));
-    expect(p.bindings[710], startsWith('SHIFT-'));
+    expect(p.bindings[5782]!.contains('-'), isFalse);
+    expect(p.bindings[710]!.contains('-'), isFalse);
     for (final entry in before.entries) {
       expect(p.bindings[entry.key], entry.value);
     }

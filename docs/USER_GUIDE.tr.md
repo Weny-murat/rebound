@@ -1,6 +1,6 @@
 # Rebound: web kullanım kılavuzu
 
-3 Aralık 2026 · Bridge 0.19.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+4 Aralık 2026 · Bridge 0.21.6. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## İlk düzen
 
@@ -229,14 +229,57 @@ Healer grup ikonlarının sayısı, senin ilgili auranın bulunduğu kişi sayı
 alttaki süre ilk bitecek eşleşmenindir. Başka healer'ın buff'ı sayılmaz.
 Yeni paketlerde cooldown ikonları yalnız CD sürerken görünür; hazır ikonların
 bulunmaması spellin eksik olduğu anlamına gelmez. Proc/buff ikonları etkisi
-varken görünür. Grid konumları talent değişince kaymaz; `/wa` ile grubun ölçeğini
+varken görünür. Gizlenen ikonların yerini görünür ikonlar doldurur; `/wa` ile grubun ölçeğini
 ve konumunu ayarlayabilirsin. Tanklarda rune, Bone Shield, Ironfur veya Stagger
 spec'e uygun gösterilir; hesaplanmış hasar/rotasyon tavsiyesi verilmez.
 
-WW dışındaki paketlerde custom Lua yok. Mevcut kişisel gruplar değişmez. Daha önce
+Tüm paketlerde yerleşim için custom Lua vardır; WW son saldırı takibi ayrıca custom tetikleyici kullanır. Mevcut kişisel gruplar değişmez. Daha önce
 aynı Rebound paketi kuruluysa değişiklikleri almak için gerekirse export yedeği al,
 yalnız ilgili Rebound grubunu çocuklarıyla silip tekrar import et.
 
 [36 spec kapsam listesi](WEAKAURAS_ALL_SPECS.tr.md) açık kalan özel mekanikleri
 belirtir. 756 talentin envantere alınması, her etkileşimin canlı doğrulandığı veya
 bütün özel takiplerin tamamlandığı anlamına gelmez.
+
+## 0.21.6 — ortak kompakt aura görünümü
+
+Bütün 36 spec aynı dinamik düzeni kullanır: 32×32 ikonlar, 4px aralık ve en fazla
+8 sütun. Eksik satır ortalanır; gizlenen ikonlar boş yuva bırakmaz. Kaynaklar alt
+merkezde, ikonlar hemen üstlerinde durur. Varsayılan alt kenar ekran tabanından
+280 UI piksel yukarıdadır; öğrenme barlarına yer bırakır. Spell isimleri ikon
+altında yazmaz. Süre/stack/charge/grup sayısı ve gerekli uyarılar korunur. Channel barı
+spell adını tekrarlamaz; kaynak türü ve gerektiğinde hedef kimliği okunur kalır.
+Spell isimleri /wa düzenleme listesinde bulunmaya devam eder.
+
+/reload sonrası görünümü yenilemek için yalnız kullandığın eski Rebound grubunu
+çocuklarıyla silip /rb → Auras ile yeniden import et. Kişisel başka grupları silme.
+
+## 0.21.4 — öğrenme düzenini uygulama
+
+`/rb → Learning UI` yalnız önizleme açar. Aynı üst sağ düğmenin adı **Apply**
+olur; yerleşimi kontrol ettikten sonra buna basın. Menüden çıkınca veya hata
+olunca yeniden önizleme gerekir. Party/raid çerçeveleri solda; oyuncu/hedef
+çerçeveleri öğrenme barlarının üstündedir. Learning UI yeniden uygulandığında
+bu konumlar tekrar ayarlanır. `Restore native layout` eski konumları da geri getirir.
+Güncel addon yüklendikten sonra `/reload` yeterlidir.
+
+Öneri motoru bütün spec'lerde öneriye dahil edilen bütün aksiyonlar için Normal → Shift →
+Alt → Ctrl sırasını kullanır. Shared role keys açıkken ortak rol kısayolları,
+mouse tercihleri ve kilitli atamalar önceliklidir. Opsiyonel aksiyonlar da aynı havuzu kullanır; önceliği düşük
+olanlar daha sonra yerleşir ancak boş katman atlamaz. Güncel öneriyi almak için web sayfasını yenileyip
+Generate kullanın; kayıtlı düzen yüklenirken veya talent değiştirirken mevcut
+atamalar kendiliğinden taşınmaz.
+
+## 0.21.5 — castbar ve sınıf kaynakları
+
+Learning UI uygulanınca castbarlar kendi oyuncu/hedef/focus/pet çerçevelerine
+bağlanır. Rebound WA paketindeki ilgili class-resource trackerları kuruluysa
+ElvUI'nin ikinci chi/shard/rune vb. göstergesi gizlenir. Paket eksik/silinmiş veya
+Never load seçiliyse eski ElvUI classbar ayarı geri gelir; combat bitişi beklenir.
+Kişisel WA paketleri ve özel load koşulları otomatik tanınmaz. Classbar fallback
+oyuncu çerçevesine bağlıdır. Restore eski classbar ayarını geri getirir.
+Kurulum güncellemesi ardından savaş dışında /reload → /rb ui → Apply gerekir.
+
+Yerleşim Lua kodu yalnız görünür öğelerin konumunu hesaplar; import sırasında
+custom code uyarısı çıkması Lua hatası değildir. Mevcut WA grupları otomatik
+değiştirilmez. Kişisel konum/ölçek ayarları için `/wa` kullanılabilir.

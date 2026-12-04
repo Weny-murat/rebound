@@ -120,6 +120,8 @@ class _WorkshopState extends State<Workshop> {
         next.keyboardLayout = profile.keyboardLayout;
         next.keyboardAppearance = profile.keyboardAppearance;
         next.sideButtons = profile.sideButtons;
+        next.sharedRoleKeys = profile.sharedRoleKeys;
+        next.fixedBarPositions = profile.fixedBarPositions;
         next.setName = '';
         next.movement
           ..clear()
@@ -341,7 +343,7 @@ class _WorkshopState extends State<Workshop> {
         SwitchListTile(
           title: const Text('Shared role keys across classes'),
           subtitle: const Text(
-            'Interrupt: Shift+R / Mouse4 · Defense: Shift+F / Mouse5 · Movement ability: Shift+V · Healthstone: Shift+E · Combat rez: Shift+Q. Used by Generate; locked or occupied keys win.',
+            'Interrupt: Shift+R / Mouse4 · Defense: Shift+F / Mouse5 · Movement ability: Shift+V · Healthstone: Shift+E · Combat rez: Shift+Q. Role keys take precedence over layer order. Generate skips movement, excluded and occupied keys; locks win.',
           ),
           value: profile.sharedRoleKeys,
           onChanged: (v) => change(() => profile.sharedRoleKeys = v),

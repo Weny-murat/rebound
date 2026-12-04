@@ -307,10 +307,17 @@ class Profile {
       throw const FormatException('A profile supports up to 32 custom macros.');
     }
     final inherited = bindings[macro.id] ?? bindings[macro.replacesSpellId];
+    final inheritsLock =
+        lockedBindings.contains(macro.id) ||
+        lockedBindings.contains(macro.replacesSpellId);
     macros.removeWhere((m) => m.id == macro.id);
     macros.add(macro);
     if (_macroIncluded(macro) && inherited != null) {
       bindings[macro.id] = inherited;
+      if (inheritsLock) {
+        lockedBindings.remove(macro.replacesSpellId);
+        lockedBindings.add(macro.id);
+      }
     }
     suggest(preserveBindings: true);
   }
@@ -318,6 +325,7 @@ class Profile {
   void removeMacro(int id) {
     final macro = macroFor(id);
     if (macro == null) return;
+    final wasLocked = lockedBindings.remove(id);
     final key = bindings.remove(id);
     macros.removeWhere((m) => m.id == id);
     enabled.remove(id);
@@ -326,6 +334,7 @@ class Profile {
         key != null &&
         !bindings.containsValue(key)) {
       bindings[macro.replacesSpellId!] = key;
+      if (wasLocked) lockedBindings.add(macro.replacesSpellId!);
     }
     suggest(preserveBindings: true);
   }
@@ -336,12 +345,17 @@ class Profile {
   bool sideButtons = false;
   bool fixedBarPositions = true;
   bool sharedRoleKeys = true;
-  String? sharedRoleKey(Ability a) {
-    if (a.isMacro) {
-      final replacement = macroFor(a.id)?.replacesSpellId;
-      final original = abilities.where((s) => s.id == replacement).firstOrNull;
-      return original == null ? null : sharedRoleKey(original);
-    }
+  Ability roleAbility(Ability a) {
+    final replacement = macroFor(a.id)?.replacesSpellId;
+    return [
+          ...abilities,
+          ...chosenTalents.expand((t) => t.grants),
+        ].where((spell) => spell.id == replacement).firstOrNull ??
+        a;
+  }
+
+  String? sharedRoleKey(Ability action) {
+    final a = roleAbility(action);
     if (a.id == -5512) return 'SHIFT-E';
     if ([20707, 61999, 20484].contains(a.id)) return 'SHIFT-Q';
     if (a.role == 'Interrupt' ||
@@ -650,7 +664,7 @@ class Profile {
             )
             .map((a) => a.id),
       );
-    // Separate budgets: rotation uses Normal, combat utility uses Shift.
+    // Automatic combat actions fill Normal, then Shift, Alt and Ctrl.
     // Freed movement keys are easy spell keys; occupied/excluded keys stay out.
     const easy = [
       'S',
@@ -703,8 +717,9 @@ class Profile {
         .where(base.contains)
         .map((key) => 'SHIFT-$key')
         .toList();
-    final normalPool = [...base, ...shiftPool];
-    final optionalPool = [
+    final candidates = [
+      ...base,
+      ...shiftPool,
       for (final modifier in ['ALT-', 'CTRL-'])
         ...base.map((key) => '$modifier$key'),
     ];
@@ -723,7 +738,7 @@ class Profile {
         final key = sharedRoleKey(a);
         if (key != null &&
             !isKeyExcluded(key) &&
-            !movement.containsValue(key) &&
+            !movement.containsValue(key.split('-').last) &&
             !bindings.containsValue(key)) {
           bindings[a.id] = key;
         }
@@ -731,13 +746,14 @@ class Profile {
     }
     for (final a in ordered) {
       if (bindings.containsKey(a.id)) continue;
-      final rank = recommendation(a.id).priority ?? 90;
+      final role = roleAbility(a);
       final petInterrupt =
-          a.id == 119898 && ['felhunter', 'doomguard'].contains(activePet);
-      final interrupt = a.id == 47528 || petInterrupt || a.role == 'Interrupt';
+          role.id == 119898 && ['felhunter', 'doomguard'].contains(activePet);
+      final interrupt =
+          role.id == 47528 || petInterrupt || role.role == 'Interrupt';
       final mouse = interrupt
           ? 'BUTTON4'
-          : a.role == 'Defensive'
+          : role.role == 'Defensive'
           ? 'BUTTON5'
           : null;
       if (sideButtons &&
@@ -747,26 +763,8 @@ class Profile {
         bindings[a.id] = mouse;
         continue;
       }
-      final isRotation = rank <= 22;
-      final isOptional = !recommendation(a.id).automatic;
-      final preferredShift = interrupt
-          ? 'SHIFT-R'
-          : a.role == 'Defensive' ||
-                [108416, 194679, 219809, 206977].contains(a.id)
-          ? 'SHIFT-F'
-          : [111400, 212552, 48018].contains(a.id)
-          ? 'SHIFT-V'
-          : null;
-      final candidates = isRotation
-          ? normalPool
-          : isOptional
-          ? optionalPool
-          : [
-              if (preferredShift != null && shiftPool.contains(preferredShift))
-                preferredShift,
-              ...shiftPool,
-              ...optionalPool,
-            ];
+      // Inclusion controls whether to suggest an action; priority controls its
+      // turn. Every included action uses the same ordered key pool.
       final key = candidates
           .where((key) => !bindings.containsValue(key))
           .firstOrNull;

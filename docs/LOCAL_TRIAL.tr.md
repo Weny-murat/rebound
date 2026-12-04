@@ -222,3 +222,103 @@ Aura/catalog, bridge, loadouts/native/recovery, labels, spellbook testleri ve we
 build geçti. Kaynak/ZIP/buildZIP/kurulu13dosya eşleşti. Addon0.21.1 yedekli kuruldu:
 `backups/before-0.21.1-5d83876b/ReboundBridge`. Oyun odağı/SavedVariables değişmedi.
 Düzeltmeler ayrı commit ile aynı origin/main'e gönderim için hazırlandı.
+
+## 4 Aralık 2026 — WW etiket sadeleştirme / web
+
+WW spell isimleri ikon altından kaldırıldı, süre/stack korunup son saldırı uyarısı
+ikon içine taşındı; grid48x48, WW manifest3, addon0.21.2. Kullanıcı import metninin
+Lua hatası değil custom-code uyarısı olduğunu açıkladı. Aura/catalog testleri ve
+web build geçti; kurulu13dosya hash eşleşti; yedek before-0.21.2-18ffd303.
+Lokal8085 sunucusu gizli arka plan sürecinde HTTP200 döndürdü. Oyun odağı/girdi yok.
+Git commit/push yapılmadı; yeni görünüm canlı kabul edilmedi.
+
+## 4 Aralık 2026 — 0.21.3 ortak etiket politikası
+
+Kullanıcı WW özel yaklaşımı yerine tüm spec'lerde isim etiketsiz görünüm istedi.
+Builder bütün36spec'e48x48grid ve dış isim etiketsiz ikon uygular; süre/stack/uyarı
+korunur. Channel ismi kaldırıldı; kaynak/hedef anlamı korunur. Manifestler v4.
+Aura/catalog testleri, yerel WA source-backed mock kontrolleri ve web build geçti;
+kurulu13dosya ve ZIP'ler kaynakla eşleşti. Yedek before-0.21.3-7b5fd90e.
+Oyun odağı/SavedVariables değişmedi; canlı görsel kabul ve Git gönderimi yapılmadı.
+
+## 4 Aralık 2026 — Learning UI canlı kısayol kontrolü
+
+Kullanıcının açık izniyle çalışan Monk istemcisi öne getirildi. `/rb` menüsünde
+Show bindings kutusu zaten işaretliydi. Learning UI ilk tıklamada değişiklik
+yapmadan native yerleşim önizlemesini açtı; ikinci tıklamada başarılı uygulama
+mesajı geldi. Panel kapatıldıktan sonra alttaki ElvUI butonlarında normal
+Q/E/R/F/G/S ve Shift etiketleri görsel olarak doğrulandı. Uygulama Rebound ElvUI
+profiline geçti ve önizlemedeki mevcut atamaları yerleştirdi. Spell kullanımı,
+combat veya spec geçişi denenmedi; WA kabul testi değildir. Addon kaynak kodu
+değişmedi. İki aşamalı aynı düğme akışı kullanıcı açısından belirsiz kalıyor.
+
+## 4 Aralık 2026 — 0.21.4 uygulanabilir önizleme ve çerçeveler
+
+Learning UI → Apply etiket geçişi eklendi. Party/raid solda, player/target ve
+pet/targettarget bar alanının üstüne taşındı. Bridge lifecycle ve native/loadouts/
+recovery mock testleri, paketleme ve web build geçti. Kurulum yedekli yapıldı,
+kaynak dosyalarının hashleri eşleşti (before-0.21.4-ed64a3a5). Bu sürümde canlı
+party/raid görünümü doğrulanmadı; önceki 0.21.3 kısayol gözlemiyle karıştırılmamalı.
+
+## 4 Aralık — genel öneri sıralaması regresyonu
+
+WW örneği üzerinden ortak suggest motorunda utility aksiyonlarının normal havuzu
+atladığı bulundu. Tüm spec'ler için düzeltildi; shared role/mouse/kilit ve optional
+hazırlık istisnaları korundu. 36 spec katman kontrolü, WW 2/3/4 kilit/excluded
+regresyonları dahil 91 Flutter testi geçti. Analyze temiz, lokal web build başarılı.
+Tarayıcıdaki kişisel profil yeniden yazılmadı; kullanıcı Generate ile günceller.
+Canlı oyun testi veya push yapılmadı.
+
+## 4 Aralık — opsiyonel aksiyon katman istisnasının kaldırılması
+
+Kullanıcının eklediği opsiyonel aksiyonların boş Shift tuşlarını atlayıp Alt'a
+geçmesine yol açan ayrı havuz da kaldırıldı. Bütün dahil aksiyonlar aynı aday
+listesini kullanır; priority, inclusion ve tuş uygunluğu ayrı sorumluluklardır.
+36 spec üzerinde opsiyonel seçimler, exclusions ve preserve true/false ile
+alt katmanda boş uygun tuş kalmaması kontrol edildi. 92 Flutter testi geçti.
+Kişisel kayıtlı profil otomatik yeniden dağıtılmadı; Generate ile güncellenir.
+
+## 4 Aralık — öneri denetimi
+
+Ortak rol hareket filtresi, macro rol/kilit aktarımı ve yeni spec tercih devralma
+hataları düzeltildi. 95 Flutter testi ve analyze geçti; rapor
+RECOMMENDATION_AUDIT.tr.md. Denetim client kabulü değildir; oyun kontrol edilmedi.
+
+## 4 Aralık — party/raid çakışması canlı tekrar kontrol
+
+Açık Monk istemcisinde /moveui Party Frames'ın Shift barını örttüğünü gösterdi.
+Kurulu LearningGuide güncel kaynakla hash eşleşiyordu; mevcut yerleşim eskiydi.
+/reload, /rb ui önizlemesi, Apply sonrası Party solda göründü. /moveui ile Party,
+Raid ve Raid40 sınırlarının sol alana taşındığı ve barlarla kesişmediği doğrulandı.
+1922×1112 pencere: grup alanları x17–561/y605–781; barlar x704–1217/y997–1084.
+Move UI tekrar kilitlendi. Gerçek raid katılımcıları/combat denenmedi. Kod değişmedi.
+
+## 4 Aralık — 0.21.5 classbar/castbar düzeltmesi
+
+Native/loadout/recovery ve bridge mock testleri geçti. Yeni test: WA chi varken
+ElvUI classbar kapalı, tracker yok/Never load olduğunda fallback, combat erteleme,
+castbar anchor ve classbar detach ayarları. Yedek before-0.21.5-c8c17296.
+Açık istemcide eski çift chi görüldü; karakterin senaryosu ilerlediği için reload
+ve Apply yapılmadı. Yeni görünüm canlı doğrulanmış sayılmamalı.
+
+## 0.21.6 — tüm spec'lerde kompakt dinamik WA yerleşimi
+
+36 paketin templateVersion değeri 5; group yerine dynamicgroup. Ortak customGrow
+sunum Lua kodu görünür öğeleri toplar: altta 284px kaynak/channel barları, sonra
+rune satırı, üstte 32px ikonlar / 4px boşluk / en fazla 8 sütun. Son satır ortalanır.
+Ekran BOTTOM anchor y=280 UIpx, scale=1 bütün spec'lerde aynı. Gizlenen ikonların
+sabit yuvaları artık boşluk bırakmaz; kaynaklar ikon görünürlüğüyle yer değiştirmez.
+Dış spell isimleri yok; shard sayısı bar içinde, hedef kimliği ikon içinde.
+AuraTemplates/Auras, v5 manifestler ve üretici güncellendi; kullanılmayan üretilmiş
+sabit grid koordinatları kaldırıldı. README/kılavuz/all-spec kapsam notları güncel.
+Tüm paketlerin import'u artık sunum amaçlı custom Lua içerir (WW mechanic trigger
+ayrıca custom). Kullanıcı grupları otomatik değiştirilmez; güncellemek için ilgili
+eski Rebound grubunu çocuklarıyla kaldırıp /rb → Auras üzerinden tekrar import eder.
+
+Doğrulama: 36 spec / 985 tracker katalog, actual installed WA dynamicgroup grow
+adapter ile dolu/seyrek/boş kümeler, çakışma ve 768px baseline sınırları geçti.
+WA import coroutine, loadouts ve bridge testleri geçti. Bunlar kaynak destekli
+mock testlerdir; yeni yerleşim canlı istemcide henüz kabul edilmedi. ZIP ve lokal
+web build yenilendi. Kurulu addonun bütün dosyaları hash ile doğrulandı; yedek
+backups/before-0.21.6-67fee21d. Oyuna girdi verilmedi; /reload ve eski ilgili WA
+grubunu kaldırıp yeniden import etme kullanıcıda. Git gönderimi yapılmadı.

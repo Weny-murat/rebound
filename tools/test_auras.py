@@ -21,7 +21,7 @@ function GetAddOnMetadata() return version end
 function GetSpellTexture(id) return 'icon'..id end
 function SetBinding() error('Auras must never write bindings') end
 function LearnTalent() error('Auras must never change talents') end
-WeakAuras={regionTypes={icon={},aurabar={},group={}}}
+WeakAuras={regionTypes={icon={},aurabar={},group={},dynamicgroup={}}}
 function WeakAuras.InternalVersion() return schema end
 function WeakAuras.IsLoginFinished() return login end
 function WeakAuras.GetData(id) return displays[id] end
@@ -52,12 +52,12 @@ lua.execute('''
 assert(ReboundAuras:Review())
 assert(imports==0 and next(displays)==nil) -- Review is read-only.
 local p=ReboundAuraTemplates:Build()
-assert(#p.c==#ReboundAuraDefinitions.trackers and #p.d.controlledChildren==0 and p.d.regionType=='group')
+assert(#p.c==#ReboundAuraDefinitions.trackers and #p.d.controlledChildren==0 and p.d.regionType=='dynamicgroup')
 local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==3)
+  assert(data.internalVersion==26 and data.reboundAura.version==5)
   assert(not data.load.use_combat) -- visible outside combat for the trial
 end
 for i,data in ipairs(p.c) do
@@ -66,7 +66,7 @@ end
 local power=p.c[1].triggers[1].trigger
 assert(power.event=='Power' and power.powertype==7 and power.unit=='player')
 assert(p.c[1].subRegions[2].text_text:find('%%power')) -- no integer stacks formatter
-assert(#p.c[1].subRegions==6 and p.c[1].subRegions[2].text_anchorYOffset>p.c[1].height/2)
+assert(#p.c[1].subRegions==6 and p.c[1].subRegions[2].text_anchorYOffset==0)
 for i=1,4 do
   local divider=p.c[1].subRegions[i+2]
   assert(divider.text_text=='|')
@@ -81,7 +81,7 @@ assert(p.c[2].triggers[3].trigger.health_operator=='>' and p.c[2].triggers[3].tr
 local cd=p.c[3].triggers[1].trigger
 assert(cd.spellName==17962 and cd.track=='charges' and not cd.use_showgcd)
 assert(not cd.use_ignoreSpellKnown and cd.genericShowOn=='showAlways')
--- No custom script/action paths anywhere in generated data.
+-- Mechanic triggers remain native; the separately tested customGrow is layout-only.
 local function noCode(t)
   for k,v in pairs(t) do
     assert(k~='custom' and k~='customText' and k~='customTriggerLogic' and k~='do_custom')
@@ -176,7 +176,7 @@ assert(imports==before and group.xOffset==999 and lastPayload.c[1].triggers[1].t
 assert(ReboundAuras.UpdateShardView==nil)
 group.reboundAura.version=1
 fails(function() ReboundAuras:Review() end,'Older Rebound package')
-group.reboundAura.version=4
+group.reboundAura.version=99
 fails(function() ReboundAuras:Review() end,'conflict')
 ''')
 

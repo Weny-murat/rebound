@@ -1,0 +1,61 @@
+"""Pack all 36 aura manifests; run the installed WA grow adapter when provided."""
+from pathlib import Path
+import sys
+ROOT=Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(ROOT/'build/test_deps'))
+from lupa.lua51 import LuaRuntime
+lua=LuaRuntime()
+lua.execute("function GetSpellTexture(id) return tostring(id) end")
+for name in ['AuraDefinitions.lua','AuraTemplates.lua']:
+    lua.execute((ROOT/'addon/ReboundBridge'/name).read_text(encoding='utf-8'))
+if len(sys.argv)>1:
+    lua.execute("""
+    WeakAuras={IsCorrectVersion=function() return true end,RegisterRegionType=function() end,
+      ActivateAuraEnvironment=function() end,LoadFunction=function(code) return assert(loadstring(code))() end}
+    function LibStub() return {} end
+    function geterrorhandler() return function(err) error(err) end end
+    function wipe(t) for k in pairs(t) do t[k]=nil end end
+    local original=xpcall
+    function xpcall(fn,handler,...) local args={...}; return original(function() return fn(unpack(args)) end,handler) end
+    """)
+    lua.execute((Path(sys.argv[1])/'RegionTypes/dynamicgroup.lua').read_text(encoding='utf-8'))
+lua.execute("""
+local count=0
+for _,defs in pairs(ReboundAuraPackages) do
+  local p=ReboundAuraTemplates:Build(defs)
+  assert(p.d.regionType=='dynamicgroup' and p.d.scale==1 and p.d.yOffset==280)
+  assert(p.d.anchorPoint=='BOTTOM' and p.d.selfPoint=='BOTTOM')
+  local grow=WeakAuras and WeakAuras.GrowFunctions.CUSTOM(p.d) or assert(loadstring('return '..p.d.customGrow))()
+  for mode=1,4 do
+    local active={}
+    for i,d in ipairs(p.c) do
+      if mode==1 or mode==2 and i%2==0 or mode==3 and (i==1 or i==#p.c) then
+        active[#active+1]={data=d}
+      end
+    end
+    local pos={}; grow(pos,active)
+    assert(#pos==#active)
+    local rectangles={}
+    for i,r in ipairs(active) do
+      local x,y=pos[i][1],pos[i][2]
+      assert(y>=0 and y+r.data.height+280<=736,defs.group.id..' exceeds 768px baseline')
+      local box={x-r.data.width/2,x+r.data.width/2,y,y+r.data.height}
+      for _,b in ipairs(rectangles) do
+        assert(box[2]<=b[1] or box[1]>=b[2] or box[4]<=b[3] or box[3]>=b[4],defs.group.id..' overlaps')
+      end
+      rectangles[#rectangles+1]=box
+    end
+  end
+  -- Even widely separated hidden slots must pack adjacent visible icons.
+  local icons={}
+  for _,d in ipairs(p.c) do if d.reboundAura.layout=='icon' then icons[#icons+1]={data=d} end end
+  if #icons>=2 then
+    local active={icons[1],icons[#icons]}; local pos={}; grow(pos,active)
+    assert(pos[1][2]==pos[2][2] and pos[2][1]-pos[1][1]==36)
+  end
+  count=count+1
+end
+assert(count==36)
+""")
+print('PASS: all 36 layouts, full/sparse/empty active sets, no overlaps, compact gaps, common anchor and 768px bounds (mock geometry).')
+

@@ -23,7 +23,7 @@ function UnitClass() return className,className end
 function InCombatLockdown() return false end
 function GetBuildInfo() return '7.3.5','26972' end
 function GetAddOnMetadata() return '2.16.3' end
-WeakAuras={regionTypes={icon={},aurabar={},group={}}}
+WeakAuras={regionTypes={icon={},aurabar={},group={},dynamicgroup={}}}
 function WeakAuras.InternalVersion() return 26 end
 function WeakAuras.IsLoginFinished() return true end
 function WeakAuras.GetData() end
@@ -56,9 +56,10 @@ for label,record in catalog.items():
     for index,definition in defs.trackers.items():
         tracker_count+=1
         display=payload.c[index];trigger=display.triggers[1].trigger
-        # 768px-high baseline, including two caption lines below each icon.
-        bottom=(display.yOffset-display.height/2-(24 if display.regionType=='icon' else 0))*payload.d.scale+payload.d.yOffset
-        assert bottom>=-368,(label,definition.key,bottom)
+        if display.regionType=='icon':
+            assert all(sub.text_anchorPoint!='OUTER_BOTTOM' for sub in display.subRegions.values()),(label,definition.key)
+        # Active-region geometry is exercised by test_aura_layout.py.
+        assert display.xOffset==0 and display.yOffset==0
         if trigger.event=='Cooldown Progress (Spell)' and defs['class']=='DEATHKNIGHT':
             assert trigger.use_matchedRune,(label,definition.key,'Rune starvation must not become spell cooldown')
         if definition.talent:

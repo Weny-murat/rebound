@@ -8,7 +8,10 @@ void main() {
     'common roles use same keys across specs and blocked keys fall back',
     () {
       for (final spec in catalogs.keys) {
-        final p = Profile(spec)..suggest();
+        final p = Profile(spec);
+        p.assignMovement('STRAFELEFT', 'A');
+        p.assignMovement('STRAFERIGHT', 'D');
+        p.suggest();
         expect(p.bindings[-5512], 'SHIFT-E', reason: spec);
         final interrupts = p.active
             .where((a) => p.sharedRoleKey(a) == 'SHIFT-R')

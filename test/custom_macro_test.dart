@@ -19,7 +19,7 @@ void main() {
     final p = Profile('Warlock · Destruction')..suggest();
     final id = p.nextMacroId;
     p.upsertMacro(burst(id));
-    expect(p.bindings[id], startsWith('SHIFT-'));
+    expect(p.bindings[id]!.contains('-'), isFalse);
     final firstKey = p.bindings[id];
     expect(p.export(), startsWith('REBOUND:5:70305'));
     expect(p.export(), contains(burst(id).export(firstKey!)));

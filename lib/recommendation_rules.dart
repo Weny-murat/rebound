@@ -74,7 +74,7 @@ Recommendation recommendAbility(
   if (pveMode == 'dungeon' && [30283, 5782, 710, 45524].contains(id)) {
     return Recommendation(
       id == 30283 ? 30 : 34,
-      'Dungeon / Mythic+ control: nearby Shift access. Use only when appropriate for the pull.',
+      'Dungeon / Mythic+ control: prioritized combat access. Use only when appropriate for the pull.',
     );
   }
   if (spec == 'Warlock · Destruction') {
@@ -106,7 +106,7 @@ Recommendation recommendAbility(
   if (id == 20707 || id == 61999 || id == 20484) {
     return const Recommendation(
       29,
-      'Combat resurrection: urgent in-combat access; a nearby Shift key is recommended.',
+      'Combat resurrection: urgent in-combat access; shared role preference applies when enabled.',
     );
   }
   if (id == 108503) {

@@ -13,21 +13,11 @@ local function base(def,regionType,all)
     animation={start={type='none'},main={type='none'},finish={type='none'}},
     triggers={activeTriggerMode=1,disjunctive='all'},
     anchorFrameType='SCREEN',anchorPoint='CENTER',selfPoint='CENTER',
-    xOffset=0,yOffset=0,alpha=1,width=40,height=40,auto=true,icon=true,
+    xOffset=0,yOffset=0,alpha=1,width=32,height=32,auto=true,icon=true,
     config={},authorOptions={},subRegions={},color={1,1,1,1}}
 end
 local function trigger(data,t)
   data.triggers[#data.triggers+1]={trigger=t,untrigger={}}
-end
-local function compactCaption(value)
-  local lines={}; local line=''
-  for word in value:gmatch('%S+') do
-    if #line>0 and #line+#word+1>14 then lines[#lines+1]=line; line=word
-    else line=line=='' and word or line..' '..word end
-  end
-  if line~='' then lines[#lines+1]=line end
-  if #lines>2 then return lines[1]..'\n'..lines[2]..'...' end
-  return table.concat(lines,'\n')
 end
 local function shardVisual(data)
   -- Keep the native fractional Power trigger. The four boundaries mark whole
@@ -36,8 +26,8 @@ local function shardVisual(data)
   if not width or width<=0 or not height or height<=0 then error('Invalid Soul Shard bar dimensions.') end
   local label=data.subRegions[2]
   label.text_anchorPoint='CENTER'; label.text_selfPoint='CENTER'
-  label.text_anchorXOffset=0; label.text_anchorYOffset=height/2+12
-  label.text_fontSize=12
+  label.text_anchorXOffset=0; label.text_anchorYOffset=0
+  label.text_fontSize=11
   for i=1,4 do
     local divider=text('|','CENTER',height+8)
     divider.text_fontType='None'; divider.text_color={0.02,0.02,0.03,1}
@@ -48,17 +38,21 @@ local function shardVisual(data)
 end
 function ReboundAuraTemplates:Build(defs)
   defs=defs or ReboundAuraDefinitions
-  local group=base(defs.group,'group',defs)
-  group.controlledChildren={}; group.scale=defs.specId==267 and 1 or 0.8; group.yOffset=-40
+  local group=base(defs.group,'dynamicgroup',defs)
+  group.controlledChildren={}; group.scale=1
+  group.anchorPoint='BOTTOM'; group.selfPoint='BOTTOM'; group.yOffset=280
+  group.grow='CUSTOM'; group.customGrow=ReboundAuraTemplates.compactGrow
+  group.sort='none'; group.animate=false; group.useLimit=false
+  group.space=4; group.rowSpace=4; group.columnSpace=4
   group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Built-in triggers only; live acceptance pending.'
-  local children={}; local compactIndex=0
+  local children={}
   for _,def in ipairs(defs.trackers) do
     local data=base(def,(def.kind=='power' or def.kind=='channel' or def.kind=='resource') and 'aurabar' or 'icon',defs)
     -- Import transport is not an installed display graph. WA installs the group
     -- before children, then links them itself (Transmission.importPendingData).
     data.cooldown=true; data.cooldownSwipe=true; data.cooldownTextDisabled=true
     if def.kind=='power' then
-      data.width=220; data.height=22; data.icon=false; data.texture='Blizzard'
+      data.width=284; data.height=22; data.icon=false; data.texture='Blizzard'
       data.orientation='HORIZONTAL'; data.barColor={0.65,0.25,0.9,1}; data.backgroundColor={0.05,0.03,0.08,0.8}
       data.subRegions={{type='aurabar_bar'},text('Soul Shards: %power / %t')}
       trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',
@@ -95,12 +89,12 @@ function ReboundAuraTemplates:Build(defs)
       end
       if def.combat~=nil then data.load.use_combat=def.combat end
       if def.kind=='resource' then
-        data.width=220; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
+        data.width=284; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
         data.barColor={0.2,0.75,1,1}; data.backgroundColor={0.03,0.03,0.05,0.8}
         data.subRegions={{type='aurabar_bar'},text(def.powerType==99 and 'Stagger: %percentpower%' or def.label..': %power / %t','CENTER',11)}
         trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',use_powertype=true,powertype=def.powerType})
       elseif def.kind=='rune' then
-        data.width=34; data.height=34
+        data.width=32; data.height=32
         data.subRegions={text('%p'),text(def.label,'OUTER_BOTTOM',9)}
         trigger(data,{type='status',event='Death Knight Rune',unevent='auto',use_rune=true,rune=def.rune,
           use_genericShowOn=true,genericShowOn='showAlways'})
@@ -148,9 +142,9 @@ function ReboundAuraTemplates:Build(defs)
             track='auto',use_showgcd=false,use_ignoreSpellKnown=false})
         end
       elseif def.kind=='channel' then
-        data.width=220; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
+        data.width=284; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
         data.barColor={1,0.4,0.1,1}; data.backgroundColor={0,0,0,0.7}
-        data.subRegions={{type='aurabar_bar'},text(def.label..' %p')}
+        data.subRegions={{type='aurabar_bar'},text('%p')}
         trigger(data,{type='status',event='Cast',unevent='auto',use_unit=true,unit='player',use_spellId=true,spellId=tostring(def.castId)})
       elseif def.kind=='low_mana' then
         data.subRegions[1].text_text='Mana'; data.color={0.3,0.6,1,1}
@@ -174,19 +168,27 @@ function ReboundAuraTemplates:Build(defs)
     else
       error('Unsupported Rebound aura template: '..tostring(def.kind))
     end
-    if defs.compactLayout then
-      if data.regionType=='icon' and def.kind~='rune' then
-        data.xOffset=(compactIndex%8-3.5)*68
-        data.yOffset=-96-math.floor(compactIndex/8)*62
-        compactIndex=compactIndex+1
-        for _,sub in ipairs(data.subRegions) do
-          if sub.type=='subtext' and sub.text_anchorPoint=='OUTER_BOTTOM' then
-            sub.text_fontSize=8
-            if not sub.text_text:find('%%') then sub.text_text=compactCaption(sub.text_text) end
-          end
+    -- Shared visual policy for every spec: icons communicate spells; only
+    -- state (time, stacks, counts, target identity and warnings) uses text.
+    if data.regionType=='icon' then
+      local kept={}
+      for _,sub in ipairs(data.subRegions) do
+        if sub.type~='subtext' or sub.text_anchorPoint~='OUTER_BOTTOM' then
+          kept[#kept+1]=sub
+        elseif def.kind=='combo' then
+          sub.text_anchorPoint='INNER_BOTTOM'; sub.text_fontSize=8
+          kept[#kept+1]=sub
         end
-      elseif def.kind=='channel' then data.xOffset=0; data.yOffset=-48 end
+      end
+      for _,sub in ipairs(kept) do
+        if sub.type=='subtext' and sub.text_anchorPoint=='OUTER_TOP' then
+          sub.text_anchorPoint='INNER_TOP'; sub.text_fontSize=8
+        end
+      end
+      data.subRegions=kept
     end
+    data.xOffset=0; data.yOffset=0
+    data.reboundAura.layout=def.kind=='rune' and 'rune' or data.regionType=='aurabar' and 'bar' or 'icon'
     children[#children+1]=data
   end
   return {d=group,c=children}
@@ -215,4 +217,32 @@ ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
   states['']={show=true,changed=true,progressType='static',value=1,total=1,
     icon=GetSpellTexture(spellID),name=repeated and 'Repeated\nchange attack' or 'Last attack\navoid repeat',spellId=spellID}
   return true
+end]]
+
+-- Presentation only: pack visible trackers without holes or spell-specific rules.
+-- BOTTOM anchoring keeps resources fixed above the five learning bar rows.
+ReboundAuraTemplates.compactGrow = [[function(positions, active)
+  local bars,runes,icons={},{},{}
+  for i,region in ipairs(active) do
+    local layout=region.data.reboundAura and region.data.reboundAura.layout
+    local bucket=layout=='bar' and bars or layout=='rune' and runes or icons
+    bucket[#bucket+1]=i
+  end
+  local y=0
+  for _,i in ipairs(bars) do
+    positions[i]={0,y,true}
+    y=y+(active[i].data.height or 18)+4
+  end
+  if #runes>0 then
+    for n,i in ipairs(runes) do positions[i]={(n-(#runes+1)/2)*36,y,true} end
+    y=y+36
+  end
+  for start=1,#icons,8 do
+    local count=math.min(8,#icons-start+1)
+    for n=1,count do
+      local i=icons[start+n-1]
+      positions[i]={(n-(count+1)/2)*36,y,true}
+    end
+    y=y+36
+  end
 end]]

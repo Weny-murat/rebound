@@ -4,6 +4,156 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rebound/model.dart';
 
 void main() {
+  test('All specs: included optional actions cannot skip an available lower layer', () {
+    const keys = [
+      'S',
+      'A',
+      'D',
+      'W',
+      'E',
+      'Q',
+      'R',
+      'F',
+      '1',
+      '2',
+      '3',
+      '4',
+      'T',
+      'G',
+      'Z',
+      'X',
+      'C',
+      'V',
+      '5',
+    ];
+    const layers = ['', 'SHIFT-', 'ALT-', 'CTRL-'];
+    for (final spec in catalogs.keys) {
+      for (final excluded in <Set<String>>[
+        {},
+        {'E', 'Q', 'R', 'F', 'T', 'G', 'Z', 'X', 'C', 'V'},
+      ]) {
+        for (final preserve in [false, true]) {
+          final p = Profile(spec)..sharedRoleKeys = false;
+          p.setExcludedKeys(excluded);
+          p.suggest();
+          final before = Map<int, String>.of(p.bindings);
+          for (final a in p.available.toList()) {
+            if (a.id != -900001 && a.id != -900002) {
+              p.setSpellIncluded(a.id, true);
+            }
+          }
+          p.suggest(preserveBindings: preserve);
+          if (preserve) {
+            for (final entry in before.entries) {
+              expect(p.bindings[entry.key], entry.value);
+            }
+          }
+          for (final key in p.bindings.values) {
+            final layer = key.startsWith('CTRL-')
+                ? 3
+                : key.startsWith('ALT-')
+                ? 2
+                : key.startsWith('SHIFT-')
+                ? 1
+                : 0;
+            for (var lower = 0; lower < layer; lower++) {
+              for (final base in keys.where(
+                (k) => !p.movement.containsValue(k) && !excluded.contains(k),
+              )) {
+                expect(
+                  p.bindings.containsValue('${layers[lower]}$base'),
+                  isTrue,
+                  reason:
+                      '$spec preserve=$preserve assigns $key before ${layers[lower]}$base',
+                );
+              }
+            }
+          }
+          expect(p.bindings.values.any(p.isKeyExcluded), isFalse);
+          expect(p.bindings.values.toSet().length, p.bindings.length);
+        }
+      }
+    }
+  });
+
+  test(
+    'All specs fill normal keys before unreserved automatic modifier keys',
+    () {
+      const normal = [
+        'S',
+        'A',
+        'D',
+        'W',
+        'E',
+        'Q',
+        'R',
+        'F',
+        '1',
+        '2',
+        '3',
+        '4',
+        'T',
+        'G',
+        'Z',
+        'X',
+        'C',
+        'V',
+        '5',
+      ];
+      for (final spec in catalogs.keys) {
+        for (final roles in [false, true]) {
+          final p = Profile(spec)..sharedRoleKeys = roles;
+          p.assignMovement('STRAFELEFT', 'A');
+          p.assignMovement('STRAFERIGHT', 'D');
+          p.movement.remove('MOVEBACKWARD');
+          p.suggest();
+          if (p.active.any((a) {
+            final key = p.bindings[a.id];
+            return key != null &&
+                key.contains('-') &&
+                p.recommendation(a.id).automatic &&
+                !(roles && p.sharedRoleKey(a) == key);
+          })) {
+            for (final key in normal.where(
+              (k) => !p.movement.containsValue(k),
+            )) {
+              expect(
+                p.bindings.containsValue(key),
+                isTrue,
+                reason: '$spec roles=$roles left $key empty',
+              );
+            }
+          }
+          expect(p.bindings.values.toSet().length, p.bindings.length);
+        }
+      }
+    },
+  );
+
+  test(
+    'WW fills 2/3/4 and respects locked modified keys and excluded numbers',
+    () {
+      final spec = catalogs.keys.singleWhere((s) => s.contains('Windwalker'));
+      final p = Profile(spec)..suggest();
+      for (final key in ['2', '3', '4']) {
+        expect(
+          p.bindings.containsValue(key),
+          isTrue,
+          reason: 'WW left $key empty',
+        );
+      }
+      final id = p.bindings.keys.first;
+      p.assignSpell(id, 'SHIFT-4');
+      p.lockedBindings.add(id);
+      p.setExcludedKeys({'2'});
+      p.suggest();
+      expect(p.bindings[id], 'SHIFT-4');
+      expect(p.bindings.values.any(p.isKeyExcluded), isFalse);
+      expect(p.bindings.containsValue('3'), isTrue);
+      expect(p.bindings.containsValue('4'), isTrue);
+    },
+  );
+
   test('Artifact is available and legacy disabled profiles preserve other bindings', () {
     final p = Profile('Warlock · Destruction')..suggest();
     expect(p.bindings[196586], isNotNull);
@@ -128,7 +278,7 @@ void main() {
     }
   });
 
-  test('Freed S gets frequent rotation, summons stay optional and utility uses Shift', () {
+  test('Freed S gets frequent rotation, summons stay optional and combat utility uses free Normal keys', () {
     final p = Profile('Warlock · Destruction');
     p.movement.remove('MOVEBACKWARD');
     p.selectTalent(5, 108503);
@@ -144,11 +294,12 @@ void main() {
       isFalse,
     );
     expect(p.bindings[104773], 'SHIFT-F');
-    expect(p.bindings[234153], startsWith('SHIFT-'));
+    expect(p.bindings[234153]!.contains('-'), isFalse);
     expect(p.bindings[196447]!.contains('-'), isFalse);
     p.setSpellIncluded(18540, true);
     p.suggest();
-    expect(p.bindings[18540], startsWith('ALT-'));
+    expect(p.bindings[18540], isNotNull);
+    expect(p.bindings[18540], isNot(startsWith('ALT-')));
     expect(p.bindings[104773], 'SHIFT-F');
   });
 
@@ -165,15 +316,6 @@ void main() {
         isTrue,
         reason: spec,
       );
-      for (final a in p.active.where(
-        (a) => p.recommendation(a.id).priority! > 22,
-      )) {
-        expect(
-          p.bindings[a.id],
-          anyOf(startsWith('SHIFT-'), startsWith('ALT-')),
-          reason: '$spec ${a.name}',
-        );
-      }
       expect(p.errors, isEmpty);
     }
   });

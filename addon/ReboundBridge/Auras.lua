@@ -21,7 +21,7 @@ local function check()
     if type(WeakAuras[name])~='function' then error('WeakAuras is missing '..name..'. Restart with the complete addon installed.') end
   end
   if not WeakAuras.IsLoginFinished() then error('Wait for WeakAuras login to finish, then try again.') end
-  if not WeakAuras.regionTypes or not WeakAuras.regionTypes.icon or not WeakAuras.regionTypes.aurabar or not WeakAuras.regionTypes.group then
+  if not WeakAuras.regionTypes or not WeakAuras.regionTypes.icon or not WeakAuras.regionTypes.aurabar or not WeakAuras.regionTypes.dynamicgroup then
     error('WeakAuras regions are not ready. Wait for login to finish and try again.')
   end
   return defs
@@ -50,7 +50,7 @@ local function installed(defs)
     end
   end
   if found==0 then return false end
-  if found==1 and group and group.regionType=='group' and group.id==defs.group.id and not group.parent then
+  if found==1 and group and (group.regionType=='group' or group.regionType=='dynamicgroup') and group.id==defs.group.id and not group.parent then
     -- 0.18.0 could install only the parent, then fail while Options followed
     -- its not-yet-installed child IDs. Only this exact empty-group case is repairable.
     local allowed={}
@@ -62,7 +62,7 @@ local function installed(defs)
     end
     return false,group
   end
-  if found~=#expected or not group or group.regionType~='group' then
+  if found~=#expected or not group or group.regionType~='dynamicgroup' then
     error('Partial Rebound aura installation. Nothing overwritten. Back up and inspect the group in /wa; remove the entire prototype there before a fresh import.')
   end
   local linked={}
@@ -99,7 +99,7 @@ To use a newer template, export a backup if needed, then delete only this group 
   if defs.specId~=267 then
     return true,defs.summary..[[
 
-Import includes only this spec. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
+Import includes only this spec. Compact layout uses presentation-only Lua; WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
 
 Source-reviewed prototype; live acceptance and complete gear/set coverage are pending. Finish or cancel in the WeakAuras import window.]]
   end
@@ -109,7 +109,7 @@ Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and
 
 Life Tap buff Missing appears in combat only with Empowered Life Tap selected. Low mana is a separate neutral warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included. No personal aura pack is assumed.
 
-Talent/spec gates update in game. Missing/ready checks do not cast anything. Built-in triggers only; no custom Lua or new bindings.
+Talent/spec gates update in game. Missing/ready checks do not cast anything. Native mechanic triggers; compact layout uses presentation-only Lua. No new bindings.
 
 Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/legendary coverage and server-specific aura behavior. This is not an all-class or fully live-certified package.
 

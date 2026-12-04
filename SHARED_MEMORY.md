@@ -1,7 +1,7 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **3 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.21.1 / Flutter web**. İlk WA teslimi `47af6c7` gönderildi;
+Son güncelleme: **4 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.21.5 / Flutter web**. İlk WA teslimi `47af6c7` gönderildi;
 inceleme düzeltmelerinin gerçek HEAD/gönderim durumunu Git ile kontrol et.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
@@ -41,8 +41,13 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
 - 3 Aralık güncel karar: **36 Legion spec için WA paketleri** hazırlandı; hiçbir spec
   popülerliğe göre atlanmadı. Paket kapsamı özel mekaniklerin tamamlandığı anlamına
   gelmez. Canlı kabul bekliyor; CI ertelendi. Kullanıcı Git gönderimini ve ardından ayrıntılı incelemeyi istedi.
-- Kullanıcı açık oyunda başka iş yapıyor: **oyunu öne getirme, klavye/fare girdisi
-  gönderme; canlı kontroller beklesin**. Kullanıcı bunu değiştirmedikçe koru.
+- Arka planda çalışma tercihi varsayılan olarak korunur. 4 Aralık'ta kullanıcı
+  Learning UI / eksik kısayol etiketleri için açık istemcide denemeye açıkça izin
+  verdi; bu dar kapsamda oyun öne getirildi ve menü kullanıldı.
+- Bu canlı kontrolde Learning UI önizlemesi ardından ikinci tıklamayla düzen
+  uygulandı; ElvUI butonlarında Q/E/R/F/G/S ve Shift kısayolları görüldü.
+  Etiket kutusu zaten açıktı. 0.21.4 ile önizleme sonrası düğme Apply adını alır;
+  uygulama/hata/menü değişimi/kapatma sonrası Learning UI adına döner.
 
 ## Güncel uygulanmış durum
 
@@ -246,3 +251,126 @@ değiştirilmedi. Yeni kontroller mock/source-backed; canlı kabul yapılmadı.
 
 0.21.1: aura/catalog, bridge, loadouts/native/recovery, labels, spellbook ve web build geçti.
 Kaynak/ZIP/build ZIP/kurulu13dosya eşleşti; yedek `backups/before-0.21.1-5d83876b/ReboundBridge`.
+
+## 4 Aralık — bütün spec'ler için ortak sade görünüm
+
+Kullanıcının kalıcı tercihi: yalnız WW değil bütün aura tasarımında spell isimleri
+ikon altında yazılmayacak. 36 spec ortak builder'da48x48kompaktgrid kullanır;
+spell/rune isim etiketleri kaldırılır. Stack/süre/charge/grup sayımı ve gerekli
+uyarılar korunur; WW son saldırı uyarısı ikon içinde. Channel barında spell adı
+tekrarlanmaz, süre kalır. Kaynak türü ve hedef kimliği gibi anlamlı metin korunur.
+Yeni paketler de aynı politikayı miras alır; WW'ye özel hideSpellLabels dalı yok.
+
+Bütün manifestler v4, addon0.21.3. UID/adlar değişmedi; WA düzenleme listesindeki
+isimler kalır, oyun üstü etiketler kalkar. Kullanıcı /reload sonrası yalnız kullandığı
+eski Rebound grubunu çocuklarıyla silip /rb → Auras ile yeniden import eder.
+Tek-seferlik güncelleme düğmesi veya kişisel auralara arka plan müdahalesi yok.
+
+Kullanıcının import hatası sandığı metin custom Lua uyarısıydı; kendisi doğruladı.
+Custom WW TSU korunur; yeni bir import crash doğrulanmış sayılmayacak.
+Aura/catalog ve gerçek yerel WA kaynaklı mock kontrolleri ile web build geçti;
+kaynak/ZIP/build ZIP ve kurulu13dosya eşleşti. Yedek:
+`backups/before-0.21.3-7b5fd90e/ReboundBridge`. Yeni görünüm canlı kabul edilmedi.
+Yeni değişiklikler commit/push edilmedi; önceki gönderilen HEAD c0b6477.
+
+Lokal web http://127.0.0.1:8085 gizli Start-Process Python sunucusuyla çalıştırıldı,
+HTTP200 önceki adımda doğrulandı. PID29064 yalnız oturum bilgisi; tekrar keşfet.
+Loglar build/local-web.*.log. Oyun odağı/SavedVariables/kişisel ayarlar değişmedi.
+
+## 0.21.4 — Learning UI onayı ve çerçeve yerleşimi
+
+ReboundBridge.lua native review durumuyla Learning UI / Apply etiketini birlikte
+sıfırlar. LearningGuide.lua party/raid/raid40 moverlarını solda bottom330'a,
+player/target300 ve pet/targettarget270'e taşır; beş öğrenme satırının üstünde
+alan bırakır. Mevcut mover yedeği restore/rollback için korunur. Her Learning UI
+uygulaması bu konumları uygular; manuel konumlandırma sonrasında yapılabilir.
+Bridge etiket yaşam döngüsü ve loadouts/native/recovery mock testleri geçti;
+web build ve ZIP üretildi. Kurulu addon kaynakla hash eşleşti; yedek
+`backups/before-0.21.4-ed64a3a5`. Yeni yerleşim canlı party/raid testinden geçmedi;
+/reload ve /rb → Learning UI → Apply ile yüklenir. Git gönderimi yapılmadı.
+
+## 4 Aralık — ortak öneri motorunda katman önceliği
+
+lib/model.dart suggest: combat utility için doğrudan Shift'e geçen ayrı havuz
+kaldırıldı. Otomatik combat aksiyonları priority sırasıyla Normal → Shift → Alt →
+Ctrl havuzunu doldurur; sadece rotasyon için normal tuş ayırma yok. Açık shared-role
+tercihleri ve mouse rolleri önceden ayrılmaya devam eder; manuel kilitler korunur.
+Opsiyonel olarak dahil edilen aksiyonlar da AYNI havuzu kullanır; Alt/Ctrl'ye
+atlama istisnası kaldırıldı. Priority yalnız yerleşme sırasını belirler. Talent değişikliği ve
+profil yüklemesi mevcut düzeni yeniden dağıtmaz; yeni sıralama Generate ile alınır.
+Bu WW özel düzeltmesi değildir; 36 spec ortak motoru kullanır. Bütün spec'lerde
+ortak rol dışındaki otomatik modifier ataması varsa normal havuzun dolu olması,
+WW 2/3/4 örneği, kilit ve excluded kontrolleri eklendi. Eski utility=Shift bekleyen
+üç test yeni sözleşmeye uyarlandı. Flutter analyze ve lokal web build başarılı.
+
+Sonuç: opsiyonel aksiyonlar dahil 36 spec / excluded / preserve senaryolarıyla
+92 Flutter testi geçti. Oyun girdisi veya Git gönderimi yapılmadı.
+
+## 4 Aralık — uçtan uca öneri denetimi
+
+`docs/RECOMMENDATION_AUDIT.tr.md` güncel kuralları, istisnaları ve sınırları kaydeder.
+Ek düzeltmeler: ortak rol hareketin fiziksel tuşunu atlamaz; replacement macro
+spell/talent rolünü mouse atamalarında da kullanır; kilit macroya ve kaldırılınca
+orijinal spelle geri taşınır. Yeni spec draft'ı sharedRoleKeys/fixedBarPositions
+tercihlerini devralır. Rol önceliği ayar açıklamasında açıkça yazıyor.
+95 Flutter testi geçti; 1512 talent/mouse senaryosu, determinism ve JSON round-trip
+kontrol edildi; tüm talent kombinasyonları veya canlı rotasyon optimumu kanıtı değil.
+Analyze temiz. Kullanıcı Generate ile yeni sıralamayı alır; kayıtlı atamalar
+kendiliğinden taşınmadı. Git gönderimi/oyun girdisi yok.
+
+## 4 Aralık — 0.21.4 yerleşimin canlı uygulanması
+
+Kullanıcı hâlâ party/raid çakışmasını bildirdi. Açık istemcide /moveui ile Party
+Frames'ın Shift barı üzerinde, Raid/Raid40 alanlarının da alt merkezde olduğu
+görüldü. Diskte LearningGuide kaynak/kurulum hashleri aynıydı. /reload ardından
+/rb ui → Apply uygulandı. Yeniden /moveui: Party, Raid, Raid40 mover alanları
+solda (ekran x17–561/y605–781), öğrenme barları altta (x704–1217/y997–1084);
+çakışmıyor. Move UI kilitlenip kapatıldı. Bu gerçek mover konumu doğrulamasıdır;
+40 oyunculu raid/combat kabul testi değildir. Yeni kod değişikliği yapılmadı.
+
+## 0.21.5 — castbar ve WA class resource paylaşımı
+
+LearningGuide: player/target/focus castbarları kendi unit frame'lerine bağlanır;
+player classbar fallback için28px boşluk, pet castbar pet altında. Eski merkez
+mover koordinatları devralınmaz. Classbar detach kapalı; aktif spec'in Rebound
+WA class-resource trackerları (chi/shard/holy power/combo/arcane/rune) mevcutsa
+ElvUI classbar gizlenir. Yok/eksik/use_never ise eski enable ayarı geri döner.
+2sn kontrol ve event güncellemesi combat dışında çalışır. Bu algılama kişisel
+WA paketlerini veya keyfi custom load koşullarını tanımaz. Mana/energy barları
+unitframe'den kaldırılmaz. Eski classbar ayarı capture/restore ve legacy backup
+fallback ile korunur. Mock native/loadout/recovery/bridge kontrolleri geçti.
+Kurulum yedeği before-0.21.5-c8c17296. Oyun görünümü incelendi fakat senaryo
+ilerlediğinden reload/apply yapılmadı; yeni castbar geometrisi canlı doğrulanmadı.
+Kullanıcı savaş dışında /reload → /rb ui → Apply yapmalı. Git gönderimi yok.
+
+## 0.21.6 — tüm spec'lerde kompakt dinamik WA yerleşimi
+
+36 paketin templateVersion değeri 5; group yerine dynamicgroup. Ortak customGrow
+sunum Lua kodu görünür öğeleri toplar: altta 284px kaynak/channel barları, sonra
+rune satırı, üstte 32px ikonlar / 4px boşluk / en fazla 8 sütun. Son satır ortalanır.
+Ekran BOTTOM anchor y=280 UIpx, scale=1 bütün spec'lerde aynı. Gizlenen ikonların
+sabit yuvaları artık boşluk bırakmaz; kaynaklar ikon görünürlüğüyle yer değiştirmez.
+Dış spell isimleri yok; shard sayısı bar içinde, hedef kimliği ikon içinde.
+AuraTemplates/Auras, v5 manifestler ve üretici güncellendi; kullanılmayan üretilmiş
+sabit grid koordinatları kaldırıldı. README/kılavuz/all-spec kapsam notları güncel.
+Tüm paketlerin import'u artık sunum amaçlı custom Lua içerir (WW mechanic trigger
+ayrıca custom). Kullanıcı grupları otomatik değiştirilmez; güncellemek için ilgili
+eski Rebound grubunu çocuklarıyla kaldırıp /rb → Auras üzerinden tekrar import eder.
+
+Doğrulama: 36 spec / 985 tracker katalog, actual installed WA dynamicgroup grow
+adapter ile dolu/seyrek/boş kümeler, çakışma ve 768px baseline sınırları geçti.
+WA import coroutine, loadouts ve bridge testleri geçti. Bunlar kaynak destekli
+mock testlerdir; yeni yerleşim canlı istemcide henüz kabul edilmedi. ZIP ve lokal
+web build yenilendi. Kurulu addonun bütün dosyaları hash ile doğrulandı; yedek
+backups/before-0.21.6-67fee21d. Oyuna girdi verilmedi; /reload ve eski ilgili WA
+grubunu kaldırıp yeniden import etme kullanıcıda. Git gönderimi yapılmadı.
+
+## 4 Aralık — Git teslimi ve iki spec kapsam değerlendirmesi
+
+Kullanıcı mevcut değişikliklerin Git’e gönderilmesini istedi. 0.21.6 ortak WA
+yerleşimi, önceki öneri motoru ve Learning UI düzeltmeleri birlikte teslim edilir.
+Kişisel .vscode ayarları, profiller ve backups kapsam dışıdır. Destruction/Frost
+tanımları koddan yeniden okundu: temel kaynak/proc/CD takibi var; Roaring Blaze,
+Inexorable Assault/Winter is Coming, kesin absorb, gear/set katmanı ve canlı
+kabul eksikleri sürüyor. Frost import açıklamasındaki eski no-custom-Lua iddiası
+ortak sunum Lua koduna uygun düzeltildi. Bu değerlendirme yeni mekanik eklemez.

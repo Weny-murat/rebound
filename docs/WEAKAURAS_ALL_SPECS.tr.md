@@ -1,6 +1,6 @@
 # WeakAuras — 36 spec kapsamı
 
-Bridge 0.21.1 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.
+Bridge 0.21.6 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.
 Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.
 
 **36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**
@@ -13,7 +13,10 @@ Healer grup auraları yalnız oyuncunun uyguladıklarını sayar: etkilenen kiş
 ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.
 CD ikonları GCD hariç gerçek cooldown sırasında görünür; hazır spellerle ekran doldurulmaz.
 Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.
-Gruplar sabit grid kullanır; kaybolan talent/proc ikonları diğerlerini kaydırmaz.
+Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.
+
+Kaynaklar altta, görünür ikonlar üstte toplanır; gizlenen ikonlar boşluk bırakmaz.
+Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.
 
 ## Paketler
 

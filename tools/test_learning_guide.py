@@ -45,7 +45,7 @@ function PlaceAction(slot) slots[slot],cursor=cursor,slots[slot] end
 function GetActionInfo(slot) local a=slots[slot]; if a then return a.kind,a.id end end
 function print() end
 local function copy(t) local o={}; for k,v in pairs(t) do o[k]=type(v)=='table' and copy(v) or v end; return o end
-profiles={Original={actionbar={stanceBar={}}}}; current='Original'
+profiles={Original={unitframe={units={player={classbar={enable=true,detachFromFrame=true}}}},actionbar={stanceBar={}}}}; current='Original'
 for i=1,6 do profiles.Original.actionbar['bar'..i]={alpha=.7}; _G['ElvUI_Bar'..i]={SetAlpha=function(self,v) self.alpha=v end} end
 local data={profile=profiles.Original,profiles=profiles}
 function data:GetCurrentProfile() return current end
@@ -73,6 +73,25 @@ assert(slots[49].id==99 and slots[50]==nil and bindings.Q=='SPELL Future')
 -- Successful placement uses native slots and native commands.
 ReboundGuide:Setup()
 assert(current=='Rebound' and profiles.Original.actionbar.bar2.alpha==.7)
+assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,330')
+assert(profiles.Rebound.movers.ElvUF_Raid40Mover==profiles.Rebound.movers.ElvUF_PartyMover)
+assert(profiles.Rebound.movers.ElvUF_PlayerMover=='BOTTOM,ElvUIParent,BOTTOM,-300,300')
+assert(profiles.Rebound.movers.ElvUF_PlayerCastbarMover=='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28')
+assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+assert(not profiles.Rebound.unitframe.units.player.classbar.detachFromFrame)
+local oldSpecInfo=GetSpecializationInfo
+GetSpecializationInfo=function() return 269 end
+ReboundAuraPackages={[269]={group={uid='group'},trackers={{kind='resource',powerType=12,uid='chi'}}}}
+local auras={group={},chi={reboundAura={owner='Rebound'}}}
+WeakAuras={GetDataByUID=function(uid) return auras[uid] end}
+ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitframe.units.player.classbar.enable)
+auras.chi=nil
+combat=true; ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitframe.units.player.classbar.enable)
+combat=false; ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+auras.chi={reboundAura={owner='Rebound'},load={use_never=true}}
+ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+WeakAuras=nil; ReboundAuraPackages=nil; GetSpecializationInfo=oldSpecInfo
+
 assert(slots[54].kind=='macro' and slots[55].id==10 and slots[67].id==131)
 assert(macros[slots[54].id].body=='#showtooltip Future\\n/cast Future')
 assert(macros[131].body==originalBody)

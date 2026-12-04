@@ -9,7 +9,6 @@ import hashlib
 import json
 import re
 import sys
-import textwrap
 from aura_rules import MECHANICS, TALENT_ALIASES, STACKS, GROUP_AURAS, RESOURCES, POWER_NAMES, GAPS
 from legion_rules import CLASSES, LEGACY_ACTIONS
 
@@ -108,14 +107,10 @@ def render():
             t=add(f'cd_{spell}',action['name']+' CD','cooldown',spell,cooldownOnly=True,combat=True)
             if spell in talent_actions:
                 gate=talent_actions[spell];t.update(talent=gate[0],talentId=gate[1])
-        # A compact fixed grid keeps positions stable when talent-gated icons hide.
-        icons=[t for t in trackers if t['kind'] not in ('resource','rune')]
-        for n,t in enumerate(icons):
-            t.update(x=(n%8-3.5)*68,y=-76-(n//8)*62,
-                     caption='\n'.join(textwrap.wrap(t['label'],width=14,max_lines=2,placeholder='...',break_long_words=False)))
+        # Runtime custom grow packs visible trackers; definitions carry no icon grid.
         assert len({t['uid'] for t in trackers})==len(trackers),label
         group=f'Rebound / {cls} / {name}'
-        p=dict(templateVersion=2 if sid in (250,252) else 1,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
+        p=dict(templateVersion=5,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
                group=dict(id=group,uid=f'RB{sid:03d}Group1',key=f'{token}.{sid}'),trackers=trackers,
                summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
         for t in trackers:t['id']=group+' / '+t['label']+(' ('+t['kind']+')' if t['kind'] in ('buff','debuff','group_aura') else '')
@@ -136,7 +131,7 @@ def render():
     content=addon.read_text(encoding='utf-8').split(MARKER)[0].rstrip()+'\n\n'+'\n'.join(generated)
     report=dict(schema=1,client='7.3.5.26972',evidenceSHA256=evidence['sha256'],packages=audits)
     docs=['# WeakAuras — 36 spec kapsamı','',
-          'Bridge 0.21.1 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
+          'Bridge 0.21.6 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
           'Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.','',
           '**36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**',
           'Kaynaklar ve talent kapıları katalogla eşleştirilir. Native proc, buff, DoT, kaynak ve CD',
@@ -147,7 +142,9 @@ def render():
           'ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.',
           'CD ikonları GCD hariç gerçek cooldown sırasında görünür; hazır spellerle ekran doldurulmaz.',
           'Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.',
-          'Gruplar sabit grid kullanır; kaybolan talent/proc ikonları diğerlerini kaydırmaz.','',
+          'Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.','',
+          'Kaynaklar altta, görünür ikonlar üstte toplanır; gizlenen ikonlar boşluk bırakmaz.',
+          'Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.','',
           '## Paketler','', '| Spec | Tanım | Açık mekanikler |','| --- | --- | --- |']
     for a in audits:
         docs.append(f'| {a["label"]} ({a["specId"]}) | '+('Özel paket' if a['handAuthored'] else str(len(a['trackers'])))+' | '+a.get('gaps','Özel denetim dosyasına bakınız.')+' |')
