@@ -123,3 +123,41 @@ GAPS = {
     577:'Demonic/Metamorphosis extension decisions and movement-dependent Momentum planning.',
     581:'Fragment distance/consumption prediction, exact Soul Barrier absorb and sigil activation delay.',
 }
+
+# Only reviewed maintenance effects. Missing means absent, never "refresh now".
+# Hostile effects retain own-caster, attackable/alive-target and talent gates.
+MAINTENANCE_AURAS = {
+    772, 118253, 703, 1943, 2818, 589, 34914, 204213, 55078, 191587,
+    194084, 980, 146739, 603, 164812, 164815, 1079, 155722, 155625,
+    195181, 235156,
+}
+
+GAPS.update({
+    267:'Roaring Blaze effect representation, exact absorbs, Havoc observation limits and server replacement behavior.',
+    251:'Inexorable Assault, Winter is Coming stack/stun distinction, Frozen Pulse state and exact absorbs.',
+    269:'Mark of the Crane multi-target count, Eye of the Tiger target DoT, Chi Orbit and guardian/channel acceptance.',
+})
+
+# Native effects reviewed against source units and current Legion talent names.
+ADDITIONAL_MECHANICS = {
+    71:[207982], 72:[215557,200986], 73:[202289], 65:[31821], 66:[204150],
+    70:[642], 254:[82921], 255:[194407], 259:[16511,154953], 260:[196937],
+    256:[152118], 258:[123254], 250:[219788], 252:[194918],
+    262:[188389,197209], 263:[188089], 264:[79206], 62:[114923,210134],
+    63:[12654,217694], 64:[112948], 265:[196098], 268:[214373],
+    102:[202737,202739], 103:[210723], 104:[93622,158792],105:[102351],
+    577:[208614],581:[207709],
+}
+for spec,spells in ADDITIONAL_MECHANICS.items():
+    MECHANICS[spec].extend(spells)
+TALENT_ALIASES.update({207982:'Focused Rage',215557:'War Machine',202289:'Renewed Fury',
+    204150:'Aegis of Light',194407:'Spitting Cobra',16511:'Hemorrhage',154953:'Internal Bleeding',
+    196937:'Ghostly Strike',152118:'Clarity of Will',219788:'Ossuary',194918:'Blighted Rune Weapon',
+    197209:'Lightning Rod',188089:'Earthen Spike',114923:'Nether Tempest',210134:'Erosion',
+    217694:'Living Bomb',112948:'Frost Bomb',196098:'Soul Harvest',
+    202737:'Blessing of the Ancients',202739:'Blessing of the Ancients',158792:'Pulverize',
+    102351:'Cenarion Ward',208614:'Nemesis',207709:'Blade Turning'})
+GROUP_AURAS.update({204018,207400,208253,152118,102351})
+STACKS.update({207982,82921,210134})
+MAINTENANCE_AURAS.add(188389)
+GAPS[263]='Flametongue missing warning implemented; Frostbrand build-specific maintenance and proc consumption priority remain.'

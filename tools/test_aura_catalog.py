@@ -7,7 +7,7 @@ import subprocess
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'build/test_deps'))
 from lupa.lua51 import LuaRuntime
-from aura_rules import MECHANICS, RESOURCES, TALENT_ALIASES
+from aura_rules import MECHANICS, RESOURCES, TALENT_ALIASES, MAINTENANCE_AURAS
 
 subprocess.run([sys.executable,str(ROOT/'tools/build_auras.py'),'--check'],check=True)
 catalog=json.loads((ROOT/'assets/data/legion_catalog.json').read_text(encoding='utf-8'))
@@ -60,6 +60,14 @@ for label,record in catalog.items():
             assert all(sub.text_anchorPoint!='OUTER_BOTTOM' for sub in display.subRegions.values()),(label,definition.key)
         # Active-region geometry is exercised by test_aura_layout.py.
         assert display.xOffset==0 and display.yOffset==0
+        secondary=definition.kind in ('cooldown','item_cd','service_cd')
+        assert display.reboundAura.lane==('cooldown' if secondary else 'mechanic')
+        if secondary:
+            assert display.width==24 and display.height==24 and display.load.use_combat
+            assert trigger.genericShowOn=='showOnCooldown'
+        if definition.auraId in MAINTENANCE_AURAS and sid not in (267,269,251):
+            assert display.load.use_combat and trigger.matchesShowOn=='showAlways'
+            assert trigger.ownOnly and display.conditions[1].check.variable=='buffed'
         if trigger.event=='Cooldown Progress (Spell)' and defs['class']=='DEATHKNIGHT':
             assert trigger.use_matchedRune,(label,definition.key,'Rune starvation must not become spell cooldown')
         if definition.talent:
@@ -72,6 +80,14 @@ for label,record in catalog.items():
             assert display.subRegions[1].text_text=='%unitCount'
         if sid not in (267,269,251):
             assert trigger.type!='custom'
+            if definition.auraId:
+                source=next(r for r in evidence['records'] if r['spellId']==definition.auraId
+                    and r['className']==defs['class'] and r['specIndex']==defs.specIndex
+                    and r['kind'] in ('buff','debuff'))
+                expected='group' if definition.kind=='group_aura' else source['unit']
+                assert trigger.unit==expected,(label,definition.key,expected,trigger.unit)
+                assert trigger.ownOnly==(expected!='pet'),(label,definition.key,'wrong caster ownership')
+
             if definition.auraId:
                 assert any(r['spellId']==definition.auraId and r['className']==defs['class'] and r['specIndex']==defs.specIndex and r['kind'] in ('buff','debuff') for r in evidence['records'])
             if definition.kind=='cooldown':
@@ -106,3 +122,15 @@ assert not allowed and 'Specialization changed' in message
 assert runtime.eval('function(a,b) return a==b end')(g.lastPayload,prior)
 assert g.ReboundAuras.OpenImport(g.ReboundAuras,251)[0]
 print(f'PASS: {group_count} independent spec packages, {tracker_count} trackers, 756 talent records, exact source/spec gates, unique IDs, isolated builds and healer/tank mechanic regressions (mocks).')
+
+for p in audit['packages']:
+    assert p['gaps'] and p['liveAcceptance']=='pending' and p['gearSetCoverage']=='pending'
+    assert all(t['coverage'] in ('mechanic','mechanic-and-cooldown','cooldown-only','review-required') for t in p['talents'])
+print('PASS: 36-spec visibility hierarchy, maintenance warning gates and honest talent coverage categories.')
+
+assert bykey(253,'aura_118455').unit=='pet'
+for sid,spell in [(66,204018),(264,207400),(105,208253),(256,152118),(105,102351)]:
+    assert bykey(sid,'aura_'+str(spell)).kind=='group_aura'
+for sid,spell in [(262,188389),(62,114923),(62,210134),(259,16511),(260,196937),(577,208614)]:
+    assert bykey(sid,'aura_'+str(spell)).auraId==spell
+print('PASS: source-backed aura units for every generated mechanic, pet caster ownership, group recipients and newly covered effects.')

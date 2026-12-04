@@ -322,3 +322,64 @@ mock testlerdir; yeni yerleşim canlı istemcide henüz kabul edilmedi. ZIP ve l
 web build yenilendi. Kurulu addonun bütün dosyaları hash ile doğrulandı; yedek
 backups/before-0.21.6-67fee21d. Oyuna girdi verilmedi; /reload ve eski ilgili WA
 grubunu kaldırıp yeniden import etme kullanıcıda. Git gönderimi yapılmadı.
+
+## 0.21.7 — 36 spec ortak görünürlük ve mekanik denetimi
+
+Kullanıcı kapsamı bütün class/spec'ler olarak netleştirdi. Ortak şablonda mekanik
+ikonları 32px/8 sütun, cooldown/item/service 24px/10 sütun ayrı üst satır; kaynaklar
+ve rune sabit alt bölgededir. Tüm sıradan cooldownlar combat + showOnCooldown;
+charge göstergeleri hazırken de görünür. Elle hazırlanmış paketlerin showAlways
+CD istisnası kaldırıldı. Hiçbir aktif mekanik ekran kapasitesi uğruna kesilmez.
+Generator: 21 kaynak-doğrulanmış aura ID için combat-only eksiklik bildirimi
+(DoT/bleed, Flametongue, Bone Shield, Empowered Life Tap) eklendi. Talent ve
+own-caster/yaşayan düşman hedef koşulları korunur; healer group aura eksiklik
+alarmına çevrilmez. Missing bir refresh/rotasyon emri değildir.
+
+756 talent coverage alanı artık mechanic-and-cooldown=68, mechanic=69,
+cooldown-only=169, review-required=450 olarak ayrılır. Son kategori otomatik
+olarak eksik demek değildir: pasifler/özel etkileşimler değerlendirme bekler.
+36 paketin tümünde ayrı gaps/liveAcceptance/gearSetCoverage bilgisi vardır.
+768 unselectedAuraCandidates kaynağa dayalı inceleme adaylarıdır, otomatik
+kurulacak eksikler değildir. Winter is Coming için kaynak iki farklı ID
+(207171/211794) içeriyor; stack/stun ayrımı canlı kanıt olmadan uydurulmadı.
+Inexorable Assault/Roaring Blaze için güvenilir ayrı aura kanıtı bulunmadı.
+Kesin absorb, guardian sayımı, gear/set ve spec'e özel açık mekanikler bitmedi.
+
+Değişenler: AuraTemplates, v6 definitions/generator/aura_rules, coverage JSON,
+ortak katalog/layout/import testleri ve kullanıcı dokümanı. 36 spec/985 tracker
+katalog + dolu/seyrek/boş geometry + mechanic-before-CD + visibility/maintenance
+regresyonları geçti. Kurulu WA grow/import kaynakları mock ortamda geçti;
+LearningGuide testleri geçti. Canlı oyun kabulü değil. Önceki Git teslimi
+main e49664e; bu yeni çalışma için push yapılmadı.
+
+0.21.7 ZIP ve lokal web build tamamlandı; kurulu addon bütün dosyalarda hash ile
+doğrulandı. Kurulum yedeği backups/before-0.21.7-125d73d4. Oyun girdisi yok.
+Kullanıcı /reload ardından yalnız ilgili eski Rebound grubunu çocuklarıyla
+kaldırıp /rb → Auras ile yeniden import etmeli; kişisel gruplar korunur.
+
+## 0.21.8 — tüm paketlerde aura alıcısı denetimi ve 35 ek mekanik
+
+Kapsam yine bütün36spec. Yerel WA template dosyasının SHA256 değeri snapshot ile
+birebir doğrulandı; her kaynak satırının spellId eşleşmesi kontrol edilerek unit
+alanı tools/data/legion_aura_evidence.json içine eklendi. Generator artık bu unit'i
+taşır. Beast Cleave (118455) pet üzerinde ve ownOnly=false: petin cast ettiği buff
+oyuncu-caster filtresiyle elenmez. Diğerleri ownOnly=true. Spellwarding204018,
+Ancestral Vigor207400, Essence of G'Hanir208253 dost group takibine düzeltildi;
+yeni Clarity of Will152118 ve Cenarion Ward102351 de group olarak eklendi.
+
+28spec'e35 native aura takibi eklendi (ADDITIONAL_MECHANICS); talent aliasları
+katalogla doğrulanır. Erosion/Focused Rage/Bombardment stacks; Elemental Flame
+Shock combat/own-target missing. Diğer eklenenler yalnız aktif etkiyi gösterir.
+Kaynakta mevcut olmak canlı doğrulama değildir; guardian zamanı, snapshot veya
+kesin absorb hesapları eklenmedi. 756talent: mechanic-and-cooldown82, mechanic78,
+cooldown-only155, review-required441. Son kategori eksik aura sayısı değildir.
+
+Yeni testler her üretilmiş aura'nın unit/ownOnly değerini kaynakla karşılaştırır;
+pet/group ve yeni mekanik regresyonları içerir. 36spec/1020tracker katalog testi,
+WA kaynak destekli import ve layout testleri geçti (mock, canlı kabul değil).
+Template v7, Bridge0.21.8. README/kılavuz/coverage güncellendi. Yeni Git push yok.
+
+0.21.8 ZIP/lokal web build tamamlandı. Legion addon kopyası bütün dosyalarda
+hash ile doğrulandı; yedek backups/before-0.21.8-da88a1f1. Oyun girdisi yok.
+Mevcut WA grupları otomatik değiştirilmedi; reload + ilgili eski Rebound grubu
+ve çocuklarını kaldırıp yeniden import kullanıcıda.

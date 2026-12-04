@@ -1,96 +1,63 @@
 # Rebound durum raporu
 
-Son inceleme: **3 Aralık 2026**. Son commit `56178eb`; ardından yerel, henüz gönderilmemiş değişiklikler:
-**Bridge 0.21.1 / Flutter web**, Legion **7.3.5 build 26972**, PvE.
-Bu rapor dokümantasyon temizliği ve ardından WeakAuras tasarımıyla güncellendi;
-ardından 0.18.0 prototipi kodlandı ve addon Lua testleri yeniden çalıştırıldı;
-kullanıcı WA importunda childData nil hatası bildirdi. 0.18.1 düzeltildi;
-yeniden canlı deneme bekleniyor.
+4 Aralık 2026 · **Bridge 0.21.8 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](LOCAL_TRIAL.tr.md).
+Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
+kendiliğinden başlatılmaz; yayınlama yapılmadı.
 
-## Mevcut durum
+## Uygulanan özellikler
 
-| Alan | Durum ve sınır |
-| --- | --- |
-| Web editörü | Tek çalışma alanı; TR/EN Q, sürükle-bırak, menü/hover capture, değiştirilebilir hareket tuşları, kilitler ve hariç tuşlar |
-| Öneriler | Normal → Shift → Alt → Ctrl, talent/pet kuralları ve ortak rol tuşları; kişisel erişim ölçümü veya rotasyon motoru değil |
-| ElvUI sürekliliği | Fixed modunda 12 sabit ana sütun ve ayrılmış satır aralıkları; S ilgili satırın 12. düğmesi. Ek tuşlar kapasiteye bağlı; Compact seçeneği var |
-| Katalog | 12 sınıf / 36 spec; tüm sınıfların mekanikleri veya her spell oyunda derinlemesine doğrulanmış değil |
-| Karakter aksiyonları | `/rb → Character spells` ile oyuncu/meslek/mevcut pet kitabı; web'de inceleyerek isteğe bağlı ekleme ve tek tek kaldırma. Canlı senkronizasyon yok |
-| Profil | Tarayıcıda spec/mod başına tek taslak; JSON indir/yükle yalnız aktif taslağı taşır. Bulut yok |
-| Aktarım | Import string, önizleme, makro ve native yerleşim; Bridge 0.17.0 isteyen V4 named-set çıktısı |
-| Raid/M+ | Aynı spec'te en fazla 10 adlandırılmış talent/makro/tuş seti; gear değişimi yok |
-| Geri yükleme | Son import ve ilk native düzen yedekleri; spec/binding-set ayrımı ve başarısız kurtarmada tekrar denenebilir yedek. Oluşturulan makrolar silinmez |
-| Yardımcı bar | Bağımsız click-only Bar 6; spell ve Mage toplu Portal/Teleport. Arbitrary item/custom macro yerleşimi desteklenmez |
-| Yardımcı makrolar | Mount, tüketilebilir ve ekipman şablonları; Healthstone kullanımı ayrı aksiyon. Sahiplik ve gerçek kullanım testleri sınırlı |
-| Practice | Hız/doğruluk egzersizi; kalıcı ilerleme ve rotasyon eğitimi yok |
-| WeakAuras | 0.21.0 tüm 36 spec için kaynak/proc/aura/talent/CD paketleri ve native WA import önizlemesi; canlı kabul bekliyor, mevcut aura güncellemesi yok |
-| CI | Ertelenmiş; iş akışı henüz yok |
-| Dağıtım | Lokal web; public yayın, otomatik addon kurulumu veya hesap sistemi yok |
+| Alan | Mevcut durum | Sınır |
+| --- | --- | --- |
+| Web editörü | İngilizce arayüz; TR/EN Q, drag/drop, menü ve hover capture; hareket tuşu düzenleme, kilit, hariç tuş, reset | Browser/OS kısayolları girişleri yakalayabilir |
+| Öneriler | Tüm spec'lerde ortak Normal → Shift → Alt → Ctrl havuzu; talent/pet/macro/ortak rol kuralları | Ortak rol ve mouse tercihleri açık istisnadır; kişisel erişim ölçümü ve rotasyon simülasyonu yok |
+| Profil | Spec/mod taslakları, JSON indir/yükle, kilitlerin Generate ile korunması | Bir spec/mod için tek tarayıcı taslağı; bulut ve history yok |
+| Katalog | 12 sınıf / 36 spec, talent aksiyonları; Character spells ile ırk/meslek/mevcut pet ekleme | Derin mekanik/cast doğrulaması tamamlanmış değil; snapshot canlı senkronizasyon değil |
+| Import ve makrolar | Import string, önizleme, makro oluşturma, native yerleşim, mouseover rez | Macro kapasitesi ve oyun kısıtları geçerli; preview cast kanıtı değil |
+| Raid/M+ setleri | Aynı spec için en fazla10 ad; talent/macro/binding Apply ve önceki sete dönüş | Gear değiştirme yok; gerçek farklı-talent/spec geçiş kabulü açık |
+| Geri yükleme | Son import/ilk native yedekleri, spec/binding-set izolasyonu ve retry | Oluşturulan makrolar silinmez; tam restart/restore canlı matrisi açık |
+| Learning UI / ElvUI | Preview → Apply, Fixed/Compact, key label, F8, ayrı Bar6; party/raid solda, castbarlar unit frame'de | Güncel bütün geometrinin combat/canlı kabulü yok |
+| Kaynak çakışması | Rebound WA class resource varsa ElvUI classbar gizlenir, yoksa geri gelir | Kişisel WA ve keyfi load koşulları otomatik tanınmaz |
+| Utility | Mount/item/equipment macro şablonları, ayrı Healthstone use, Mage Portal/Teleport menüleri | Bar6 arbitrary item/custom macro almaz; gerçek kullanım testleri kısmi |
+| Practice | Hız/doğruluk egzersizi | Kalıcı gelişim kaydı ve rotasyon eğitimi yok |
+| WeakAuras | 36 spec /1020 tracker tanımı; dinamik kompakt yerleşim, mekanik/CD ayrımı, native import | Her tanım aynı anda görünmez; bütün mekanikler veya canlı kabul tamamlandı demek değil |
+| Dağıtım | Lokal web ve addon ZIP; git üzerinden ortak çalışma | Public hosting, hesap, cloud sync ve CI yok |
 
-Yeni profillerde Fixed ElvUI positions ve Shared role keys açıktır; bu alanları
-olmayan eski JSON profilleri kapalı yüklenir. Tercihi değiştirmek mevcut tuşları
-tek başına yeniden oluşturmaz; Generate ve kilit kuralları geçerlidir.
+## WeakAuras kapsamı
 
-## Doğrulama kanıtı
+32px mekanik ikonları ve24px cooldownlar ayrı satırlarda; gizlenen ikonlar boşluk
+bırakmaz. Cooldownlar combat sırasında yeniden dolarken görünür; charge takibi
+korunur. Bütün paketlerde sunum amaçlı custom Lua, WW'de ayrıca başarılı saldırı
+takibi vardır. 28spec'e35 native aura eklendi; pet/grup alıcısı hataları düzeltildi.
 
-- **0.18.1:** bildirilen childData nil, gerçek yerel WA import coroutine koduyla
-  mock ortamda yeniden üretildi. Transport formatı düzeltildi; fresh import ve
-  boş-parent update testleri geçti. Kullanıcı onaylı dar kapsamlı kurtarma eklendi.
+756 talent: **82 mekanik+CD, 78 mekanik, 155 yalnızCD, 441 inceleme bekliyor**.
+441 eksik aura sayısı değildir; pasifler ve özel etkileşimler de bu kategoridedir.
+[Spec bazlı açık mekanikler](WEAKAURAS_ALL_SPECS.tr.md) ve [makine raporu](aura-coverage.json)
+günceldir. Kesin absorb, guardian census/süre, multi-target/snapshot, bazı stack
+mekanikleri ve legendary/set katmanı açık. Kaynakta ID bulunması canlı kanıt değildir.
+Mevcut kişisel gruplar otomatik güncellenmez; ilgili eski Rebound grubu kaldırılıp
+Auras menüsünden yeniden import edilir.
 
-- **3 Aralık 0.18.0:** yeni aura testleri ve bridge/labels/loadouts/spellbook geçti.
-  Yerel WA power/charge kaynak kodu mock API ile kontrol edildi. Kurulu addon 13
-  dosyada kaynakla eşleşiyor; gerçek WA import/tracker kabulü henüz yapılmadı.
+## Doğrulama
 
-- **2 Aralık otomatik sonuçları:** 89 Flutter testi, temiz analiz, başarılı web build;
-  bridge, binding labels, loadouts ve spellbook Lua testleri geçti. Lua oyun API'leri
-  mock kullanır; gerçek WoW kabulü değildir. Bugünkü doküman değişikliğinde yeniden çalıştırılmadı.
-- **30 Kasım tarayıcı:** kilitli Incinerate R ve Bar 6 Gateway, Generate/yenileme sonrası korundu.
-- **30 Kasım–1 Aralık gerçek Destruction:** MDung import/native restore ve yeniden Apply;
-  40px görünüm, eski slot/ikincil tuş temizliği; savaş dışında F8 ve Bar 6 ayrımı;
-  Life Tap F ve Healthstone Shift+E kullanımı, taş hakkı 3 → 2 gözlendi.
-- Aynı MDung setine geri dönüş, farklı talentli set veya spec değişimi testi değildir.
-  **0.17.0 sabit yerleşimi ve karakter aksiyonu aktarımı canlı kabul bekliyor.**
-
-Ayrıntı ve test koşulları: [deneme günlüğü](LOCAL_TRIAL.tr.md).
+- Son WA kontrolleri: 36spec/1020tracker,756talent, unit/caster, talent gates,
+  dolu/seyrek/boş layout ve gerçek kurulu WA import/grow kodu mock ortamda geçti.
+- Son web/model denetimi:95Flutter testi ve1512talent/mouse senaryosu geçti;
+  analyze temiz. Bunlar tüm talent kombinasyonları veya DPS optimumu kanıtı değil.
+- 0.21.8 lokal web build/ZIP başarılı; kurulu addon dosyaları hash ile eşleşti.
+- Gerçek oyun: önceki Destruction import/restore ve Healthstone kullanımı gözlendi;
+  4Aralık party/raid moverlarının öğrenme barlarından ayrıldığı doğrulandı.
+  Yeni0.21.8 WA ve castbar/resource davranışları canlı kabul almış sayılmaz.
 
 ## Öncelikli kalanlar
 
-1. İzin verilen canlı oturumda Fixed/Compact, boş satırlar, S/modifier konumu ve
-   spec değişimi sonrası süreklilik; farklı talentli M+ → Raid → M+, spec A → B → A,
-   binding-set izolasyonu, yeniden başlatma/restore ve combat F8 kuyruğu.
-2. Character spells gerçek aktarımı: ırk, meslek, mevcut pet, farklı karakter/eski
-   export; mouseover rez, pet/sacrifice/service, Mage menüsü, mount/potion/ekipman,
-   fiziksel TR Q/mouse ve form/vehicle/ElvUI profil davranışları.
-3. Beş şüpheli kaynak varyantı: Affliction 232670, Assassination 1752/196819,
-   Discipline 2061, Arcane 66. Gerçek kitap/replacement kanıtı olmadan otomatik ekleme yok.
-4. WeakAuras: 36 spec paketi / 985 tracker tanımı / 756 talent envanteri hazır.
-   [Tüm spec kapsamı](WEAKAURAS_ALL_SPECS.tr.md) hangi özel mekaniklerin açık kaldığını
-   listeler. Paket bulunması bütün mekaniklerin tamamlanması değildir. Sırada canlı
-   import/görsel kabul ve spec bazlı özel mekaniklerin kanıtla kapatılması var.
-
-Canlı kontroller kullanıcının **oyunu arka planda bırak, canlı testleri beklet**
-tercihi nedeniyle bekliyor. WA tasarım çalışması başladı; CI ertelenmiş durumda.
-Undo/history, kişisel erişim tercihleri, practice ilerlemesi, PvP ve bulut
-[sonraki ürün işleri](ROADMAP.md); mevcut kabul testlerinin yerine geçmez.
-
-## Bu temizlikte değişenler
-
-Eski tarihli durum raporu ve tamamlanmış inceleme listeleri kaldırıldı. İki ayrı
-deneme kaydı tek günlüğe birleştirildi; eski kurulum/protokol yönlendirmeleri
-kabul listesinde güncellendi. Doküman dizini eklendi. Kaynak audit verisi ve
-özgün istemci kanıtı korundu. Uygulama/addon kodu, kişisel ayarlar ve oyun dosyaları değişmedi.
-
-## 0.21.0 doğrulama
-
-36 paket birlikte gerçek yerel WA Transmission coroutine koduyla mock ortamda
-kuruldu; UID/ad çakışması yok. 756 talent envanteri, üretilen kapılar, kaynak,
-healer ownOnly/group sayımı, native Stagger/Rune ve paket izolasyonu otomatik
-kontrol edildi. Oyun öne getirilmedi; bunlar canlı kabul değildir.
-
-## 0.21.1 inceleme düzeltmeleri
-
-İlk paketler `47af6c7` ile gönderildi. Sonraki [detaylı denetim](WEAKAURAS_REVIEW.tr.md)
-DK rune/CD karışması, ilk üç grubun düşük yükseklikte taşması ve spec değişiminde
-eski review ile import açılması sorunlarını düzeltti. Her birine regresyon eklendi.
-306 talentte aura/CD bağı var; 450 talentin özel takip gereksinimi açık. 36 paket
-mevcudiyeti bütün mekaniklerin tamamlandığı anlamına gelmez.
+1. Kullanıcı denemeleri: WA import/ölçek/okunabilirlik, talent geçişi, pet ve hedef
+   değişimi; resource/castbar çakışması, doğru eksiklik bildirimi ve sessiz hazırlık.
+2. Farklı talentli M+ → Raid → M+, spec A → B → A, restart/restore ve binding-set
+   izolasyonu; combat F8, gerçek mouseover rez/pet/flyout/item/form/vehicle testleri.
+3. Spec'e özel açık WA mekanikleri; guardian/absorbs/stack/gear için gerçek veri
+   gelmeden tahmini sayaç veya otomatik rotasyon önerisi eklememe.
+4. Şüpheli kaynak varyantları: Affliction232670, Assassination1752/196819,
+   Discipline2061, Arcane66; gerçek kitap/replacement kanıtı bekler.
+5. Sonraki ürün işleri: undo/history, kişisel ergonomi, kalıcı practice, PvP,
+   opsiyonel hosting/cloud ve CI. Kullanıcının onayı olmadan yayınlama yok.

@@ -105,9 +105,10 @@ function ReboundAuraTemplates:Build(defs)
           events='COMBAT_LOG_EVENT_UNFILTERED PLAYER_ENTERING_WORLD PLAYER_SPECIALIZATION_CHANGED PLAYER_DEAD',
           custom=ReboundAuraTemplates.comboTrigger})
       elseif def.kind=='buff' or def.kind=='debuff' or def.kind=='multi_aura' or def.kind=='group_aura' then
-        local unit=def.kind=='buff' and 'player' or def.kind=='group_aura' and 'group' or def.kind=='multi_aura' and 'multi' or 'target'
+        local unit=def.kind=='group_aura' and 'group' or def.kind=='multi_aura' and 'multi'
+          or def.unit or (def.kind=='buff' and 'player' or 'target')
         trigger(data,{type='aura2',unit=unit,debuffType=(def.kind=='buff' or def.kind=='group_aura') and 'HELPFUL' or 'HARMFUL',
-          ownOnly=true,useExactSpellId=true,auraspellids={tostring(def.auraId)},useName=false,
+          ownOnly=unit~='pet',useExactSpellId=true,auraspellids={tostring(def.auraId)},useName=false,
           matchesShowOn=def.missing and 'showAlways' or def.missingOnly and 'showOnMissing' or 'showOnActive',
           unitExists=false,showClones=false,combineMode='showLowest',
           useGroup_count=def.kind=='group_aura' or nil,group_countOperator='>',group_count='0'})
@@ -124,13 +125,13 @@ function ReboundAuraTemplates:Build(defs)
           }}}
         end
         if def.missingOnly then data.subRegions[1].text_text='Missing'; data.color={1,0.4,0.2,1} end
-        if def.kind=='debuff' then
+        if def.kind=='debuff' and unit=='target' then
           trigger(data,{type='status',event='Unit Characteristics',unevent='auto',use_unit=true,unit='target',use_attackable=true})
           trigger(data,{type='status',event='Health',unevent='auto',use_unit=true,unit='target',use_health=true,health_operator='>',health='0'})
         end
       elseif def.kind=='cooldown' or def.kind=='charges' then
         trigger(data,{type='status',event='Cooldown Progress (Spell)',unevent='auto',spellName=def.castId,
-          use_exact_spellName=true,use_genericShowOn=true,genericShowOn=def.cooldownOnly and 'showOnCooldown' or 'showAlways',
+          use_exact_spellName=true,use_genericShowOn=true,genericShowOn=def.kind=='charges' and 'showAlways' or 'showOnCooldown',
           track=def.kind=='charges' and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false,
           use_matchedRune=defs.class=='DEATHKNIGHT'})
         if def.kind=='charges' then data.subRegions[1].text_text='%charges/%maxCharges' end
@@ -187,6 +188,16 @@ function ReboundAuraTemplates:Build(defs)
       end
       data.subRegions=kept
     end
+    -- A common hierarchy: mechanic state first, recharge information second.
+    local secondary=def.kind=='cooldown' or def.kind=='service_cd' or def.kind=='item_cd'
+    data.reboundAura.lane=secondary and 'cooldown' or 'mechanic'
+    if secondary then
+      data.width=24; data.height=24
+      data.load.use_combat=true
+      for _,sub in ipairs(data.subRegions or {}) do
+        if sub.type=='subtext' then sub.text_fontSize=10 end
+      end
+    end
     data.xOffset=0; data.yOffset=0
     data.reboundAura.layout=def.kind=='rune' and 'rune' or data.regionType=='aurabar' and 'bar' or 'icon'
     children[#children+1]=data
@@ -222,10 +233,11 @@ end]]
 -- Presentation only: pack visible trackers without holes or spell-specific rules.
 -- BOTTOM anchoring keeps resources fixed above the five learning bar rows.
 ReboundAuraTemplates.compactGrow = [[function(positions, active)
-  local bars,runes,icons={},{},{}
+  local bars,runes,icons,cooldowns={},{},{},{}
   for i,region in ipairs(active) do
     local layout=region.data.reboundAura and region.data.reboundAura.layout
-    local bucket=layout=='bar' and bars or layout=='rune' and runes or icons
+    local bucket=layout=='bar' and bars or layout=='rune' and runes
+      or region.data.reboundAura.lane=='cooldown' and cooldowns or icons
     bucket[#bucket+1]=i
   end
   local y=0
@@ -244,5 +256,14 @@ ReboundAuraTemplates.compactGrow = [[function(positions, active)
       positions[i]={(n-(count+1)/2)*36,y,true}
     end
     y=y+36
+  end
+  if #cooldowns>0 and #icons>0 then y=y+4 end
+  for start=1,#cooldowns,10 do
+    local count=math.min(10,#cooldowns-start+1)
+    for n=1,count do
+      local i=cooldowns[start+n-1]
+      positions[i]={(n-(count+1)/2)*28,y,true}
+    end
+    y=y+28
   end
 end]]

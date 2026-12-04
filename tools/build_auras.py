@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 import sys
-from aura_rules import MECHANICS, TALENT_ALIASES, STACKS, GROUP_AURAS, RESOURCES, POWER_NAMES, GAPS
+from aura_rules import MECHANICS, TALENT_ALIASES, STACKS, GROUP_AURAS, RESOURCES, POWER_NAMES, GAPS, MAINTENANCE_AURAS
 from legion_rules import CLASSES, LEGACY_ACTIONS
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -87,8 +87,10 @@ def render():
                 continue
             kind='group_aura' if spell in GROUP_AURAS else r['kind']
             t=add(f'aura_{spell}',r['name'],kind,spell,auraId=spell,stacks=spell in STACKS,
-                  evidenceLine=r['line'])
+                  evidenceLine=r['line'],unit=r.get('unit'))
             if gate:t.update(talent=gate[0],talentId=gate[1])
+            if spell in MAINTENANCE_AURAS:
+                t.update(missing=True,combat=True)
         actions=record.get('abilities')
         if actions is None:
             snapshot=read('assets/data/'+next(k for k,v in CLASSES.items() if v[0]==record['classId'])+'_source.json')
@@ -110,7 +112,7 @@ def render():
         # Runtime custom grow packs visible trackers; definitions carry no icon grid.
         assert len({t['uid'] for t in trackers})==len(trackers),label
         group=f'Rebound / {cls} / {name}'
-        p=dict(templateVersion=5,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
+        p=dict(templateVersion=7,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
                group=dict(id=group,uid=f'RB{sid:03d}Group1',key=f'{token}.{sid}'),trackers=trackers,
                summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
         for t in trackers:t['id']=group+' / '+t['label']+(' ('+t['kind']+')' if t['kind'] in ('buff','debuff','group_aura') else '')
@@ -120,6 +122,28 @@ def render():
             talents=[dict(index=i+1,id=t['id'],name=t['name'],trackers=[d['key'] for d in trackers if d.get('talentId')==t['id']],
                           status='tracked' if any(d.get('talentId')==t['id'] for d in trackers) else 'review-required',
                           note='Native aura/CD implemented; full interactions and live acceptance pending.' if any(d.get('talentId')==t['id'] for d in trackers) else 'No dedicated tracker yet; passive/stat/interaction must be reviewed before calling coverage complete.') for i,t in enumerate(talents)]))
+    # Audit every package with the same definitions. A cooldown is not full
+    # mechanic coverage; unselected native candidates require review, not import.
+    for audit in audits:
+        sid=audit['specId']
+        token,index,_,_=spec_info[sid]
+        if sid in ORIGINAL:
+            rows=[dict(d.items()) for d in runtime.globals().ReboundAuraPackages[sid].trackers.values()]
+        else:
+            rows=next(p['trackers'] for p in packages if p['specId']==sid)
+        audit['gaps']=GAPS[sid]
+        audit['liveAcceptance']='pending'
+        audit['gearSetCoverage']='pending'
+        audit['trackerCount']=len(rows)
+        aura_ids={r.get('auraId') for r in rows}
+        audit['unselectedAuraCandidates']=[dict(spellId=r['spellId'],name=r['name'],kind=r['kind'])
+            for r in evidence['records'] if r['className']==token and r['specIndex']==index
+            and r['kind'] in ('buff','debuff') and r['spellId'] not in aura_ids]
+        for talent in audit['talents']:
+            kinds={r['kind'] for r in rows if r.get('talentId')==talent['id']}
+            cooldown=bool(kinds & {'cooldown','charges','service_cd'})
+            mechanic=bool(kinds-{'cooldown','charges','service_cd'})
+            talent['coverage']='mechanic-and-cooldown' if mechanic and cooldown else 'mechanic' if mechanic else 'cooldown-only' if cooldown else 'review-required'
     assert len(packages)==33 and len(audits)==36
     generated=[MARKER,'-- Facts from the checked-in Legion catalog/evidence; do not edit generated rows.']
     for p in packages:
@@ -131,7 +155,7 @@ def render():
     content=addon.read_text(encoding='utf-8').split(MARKER)[0].rstrip()+'\n\n'+'\n'.join(generated)
     report=dict(schema=1,client='7.3.5.26972',evidenceSHA256=evidence['sha256'],packages=audits)
     docs=['# WeakAuras — 36 spec kapsamı','',
-          'Bridge 0.21.6 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
+          'Bridge 0.21.8 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
           'Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.','',
           '**36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**',
           'Kaynaklar ve talent kapıları katalogla eşleştirilir. Native proc, buff, DoT, kaynak ve CD',
@@ -143,12 +167,16 @@ def render():
           'CD ikonları GCD hariç gerçek cooldown sırasında görünür; hazır spellerle ekran doldurulmaz.',
           'Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.',
           'Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.','',
-          'Kaynaklar altta, görünür ikonlar üstte toplanır; gizlenen ikonlar boşluk bırakmaz.',
+          'Kaynaklar altta; 32px mekanik ikonları ayrı, 24px cooldown ikonları ayrı satırlardadır.',
+          'Cooldownlar yalnız savaşta yeniden dolarken görünür; charge takibi korunur.',
           'Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.','',
           '## Paketler','', '| Spec | Tanım | Açık mekanikler |','| --- | --- | --- |']
     for a in audits:
         docs.append(f'| {a["label"]} ({a["specId"]}) | '+('Özel paket' if a['handAuthored'] else str(len(a['trackers'])))+' | '+a.get('gaps','Özel denetim dosyasına bakınız.')+' |')
     docs+=['','## Talent denetimi','',
+           'JSON coverage alanı mechanic / mechanic-and-cooldown / cooldown-only / review-required ayrımını yapar.',
+           'unselectedAuraCandidates yerel kaynakta bulunan inceleme adaylarıdır; her biri eksik veya gerekli değildir.',
+           'Bütün paketlerde canlı kabul ve gear/set katmanı ayrıca pending olarak tutulur.','',
            '36 × 21 = **756 talent** envanteri JSON raporundadır. `tracked`, yalnız bağlanan',
            'aura/CD var demektir; tüm etkiler tamamlandı demek değildir. `review-required`',
            'talent için ayrı takip gereksinimi henüz kapanmamıştır. Pasif diye otomatik olarak',

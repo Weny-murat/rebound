@@ -57,7 +57,7 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==5)
+  assert(data.internalVersion==26 and data.reboundAura.version==7)
   assert(not data.load.use_combat) -- visible outside combat for the trial
 end
 for i,data in ipairs(p.c) do

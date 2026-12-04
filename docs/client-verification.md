@@ -1,4 +1,4 @@
-# Client acceptance — Bridge 0.19.0
+# Client acceptance — Bridge 0.21.8
 
 Target: Legion 7.3.5 build 26972. This is a checklist, not a declaration that every
 scenario passed. See the [dated trial log](LOCAL_TRIAL.tr.md) for observed results
@@ -9,7 +9,7 @@ Live game inputs are currently deferred at the user's request; resume only when 
 
 1. Back up the current web draft with Download JSON and preserve game SavedVariables.
 2. Follow the [user guide](USER_GUIDE.tr.md) to install the complete current addon
-   folder and restart WoW. Confirm Bridge 0.19.0 in `/rb → Client report`.
+   folder and restart WoW. Confirm Bridge 0.21.8 in `/rb → Client report`.
 3. Use a small disposable layout outside combat. Record spec/talents/pet, key
    commands, native slots and ElvUI profile before changing them.
 4. Current named-set exports start `REBOUND_SET:4:70305` and contain
@@ -96,6 +96,6 @@ should be installed. Reopen and finish Import in WA. Verify:
   or create a second group. Partial installation/name/UID conflicts stop import.
 - Existing personal groups, keybindings, talents and native slots remain unchanged.
 
-No custom Lua is generated. Follow the [user guide](USER_GUIDE.tr.md) for manual
+Current packages use presentation-only custom Lua; WW also uses a successful-cast trigger. Follow the [user guide](USER_GUIDE.tr.md) for manual
 backup/removal. Automated tests (including source-backed mock execution) do not
 certify the native WA import UI, actual aura ID/caster behavior or rendering.

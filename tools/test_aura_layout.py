@@ -48,11 +48,20 @@ for _,defs in pairs(ReboundAuraPackages) do
   end
   -- Even widely separated hidden slots must pack adjacent visible icons.
   local icons={}
-  for _,d in ipairs(p.c) do if d.reboundAura.layout=='icon' then icons[#icons+1]={data=d} end end
+  for _,d in ipairs(p.c) do if d.reboundAura.layout=='icon' and d.reboundAura.lane=='mechanic' then icons[#icons+1]={data=d} end end
   if #icons>=2 then
     local active={icons[1],icons[#icons]}; local pos={}; grow(pos,active)
     assert(pos[1][2]==pos[2][2] and pos[2][1]-pos[1][1]==36)
   end
+  -- Core mechanics must be closer to resources than any secondary cooldown.
+  local active={}; for _,d in ipairs(p.c) do active[#active+1]={data=d} end
+  local pos={}; grow(pos,active)
+  local coreTop,cdBottom=0,10000
+  for i,r in ipairs(active) do
+    if r.data.reboundAura.lane=='cooldown' then cdBottom=math.min(cdBottom,pos[i][2])
+    else coreTop=math.max(coreTop,pos[i][2]+r.data.height) end
+  end
+  assert(cdBottom>=coreTop,defs.group.id..' cooldown displaced a mechanic')
   count=count+1
 end
 assert(count==36)

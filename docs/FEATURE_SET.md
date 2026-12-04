@@ -1,6 +1,6 @@
 # Rebound feature set
 
-Current source: **Bridge 0.19.0**, 2026-12-03. English web UI for Legion 7.3.5 PvE.
+Current source: **Bridge 0.21.8**, 2026-12-04. English web UI for Legion 7.3.5 PvE.
 Implemented behavior is distinct from acceptance on the actual game server.
 
 | Area | Implemented | Current boundary |
@@ -24,7 +24,7 @@ Implemented behavior is distinct from acceptance on the actual game server.
 | Recovery | Last-import keys/slots/settings, first-native backup, spec/binding-set isolation | Generated macros remain; failed recovery retains a retryable backup |
 | F8 | Native bar visibility, deferred changes during combat | Utility Bar 6 stays visible |
 | Diagnostics | Client report, learned/known/usable flags, `catalogAction` flag | Diagnostic probes do not grant permission to import an unlearned action |
-| WeakAuras prototype | `/rb → Auras` selects an independent group for any of the 36 Legion specs with talent-gated mechanics; WW last-attack history uses one custom Lua trigger; opens native WA preview | Reviewed 2.16.3 Legion port only; 756-talent inventory includes unresolved mechanics; live acceptance pending; general updates deferred; replace the Rebound group via a fresh import for template changes |
+| WeakAuras packages | `/rb → Auras` selects an independent group for any of the 36 Legion specs with talent-gated mechanics; 1020 tracker definitions, compact mechanic/recharge lanes and presentation-only custom Lua; WW last-attack history adds a custom trigger; opens native WA preview | Reviewed 2.16.3 Legion port only; 756-talent inventory includes unresolved mechanics; live acceptance pending; general updates deferred; replace the Rebound group via a fresh import for template changes |
 | Other third-party adapters | Local ElvUI/WeakAuras/DBM source references saved | ElvUI profile/DBM adapters and web WA string encoder not implemented |
 
 ## Import and migration

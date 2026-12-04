@@ -1,6 +1,6 @@
 # Rebound: web kullanım kılavuzu
 
-4 Aralık 2026 · Bridge 0.21.6. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+4 Aralık 2026 · Bridge 0.21.8. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## İlk düzen
 
@@ -241,10 +241,12 @@ yalnız ilgili Rebound grubunu çocuklarıyla silip tekrar import et.
 belirtir. 756 talentin envantere alınması, her etkileşimin canlı doğrulandığı veya
 bütün özel takiplerin tamamlandığı anlamına gelmez.
 
-## 0.21.6 — ortak kompakt aura görünümü
+## 0.21.7 — ortak kompakt aura görünümü
 
 Bütün 36 spec aynı dinamik düzeni kullanır: 32×32 ikonlar, 4px aralık ve en fazla
-8 sütun. Eksik satır ortalanır; gizlenen ikonlar boş yuva bırakmaz. Kaynaklar alt
+8 sütun. Cooldownlar ayrı satırda 24×24, en fazla 10 sütundur; yalnız savaşta
+yeniden dolarken görünürler. Mekanik ikonları kaynaklara daha yakın durur.
+Charge takibi hazır durumda da korunur. Eksik satır ortalanır; gizlenen ikonlar boş yuva bırakmaz. Kaynaklar alt
 merkezde, ikonlar hemen üstlerinde durur. Varsayılan alt kenar ekran tabanından
 280 UI piksel yukarıdadır; öğrenme barlarına yer bırakır. Spell isimleri ikon
 altında yazmaz. Süre/stack/charge/grup sayısı ve gerekli uyarılar korunur. Channel barı
@@ -283,3 +285,26 @@ Kurulum güncellemesi ardından savaş dışında /reload → /rb ui → Apply g
 Yerleşim Lua kodu yalnız görünür öğelerin konumunu hesaplar; import sırasında
 custom code uyarısı çıkması Lua hatası değildir. Mevcut WA grupları otomatik
 değiştirilmez. Kişisel konum/ölçek ayarları için `/wa` kullanılabilir.
+
+Bakım uyarıları: kaynakta doğrulanmış seçili DoT/buff takipleri savaşta eksikken
+Missing gösterir (ör. Shadow DoT'ları, bleed'ler, Flametongue, Bone Shield).
+Bu bir yenileme zamanı veya rotasyon tavsiyesi değildir; talent ve kendi caster
+filtreleri korunur. Healer grup HoT'larına genel eksiklik uyarısı eklenmez.
+
+## 0.21.8 — mekanik ve alıcı düzeltmeleri
+
+28 spec'e 35 kaynak destekli aktif buff/DoT takibi eklendi; yeni ikonlar etki
+varken görünür. Elemental Flame Shock ayrıca savaşta kendi DoT'un eksikse uyarır.
+Arcane Nether Tempest/Erosion, Rogue Hemorrhage/Internal Bleeding/Ghostly Strike,
+Enhancement Earthen Spike, Unholy Blighted Rune Weapon ve Guardian Pulverize
+örneklerdir. Erosion/Focused Rage/Bombardment stack gösterir.
+
+Beast Cleave artık oyuncuda değil pet üzerinde aranır; petin uyguladığı etki
+oyuncu-caster filtresiyle yanlışlıkla elenmez. Spellwarding, Ancestral Vigor,
+Essence of G'Hanir, Clarity of Will ve Cenarion Ward dost grup alıcılarında
+izlenir; kendi uyguladığın etkiler sayılır. Bunlar heal hedefi tavsiyesi değildir.
+Her yeni takip talent kataloğu/yerel aura kaynağıyla eşleştirildi; canlı kabul,
+özel gear/set etkileşimleri ve kesin absorb miktarları hâlâ bekler.
+
+Görünüm güncellemesi: `/reload`, gerekiyorsa export yedeği, yalnız ilgili eski
+Rebound grubu ve çocuklarını kaldırma, ardından `/rb → Auras` ile tekrar import.
