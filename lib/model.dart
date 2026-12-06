@@ -647,6 +647,58 @@ class Profile {
     bindings[id] = key;
   }
 
+  bool prefersStationaryKey(Ability ability) =>
+      stationaryCastSpells.contains(roleAbility(ability).id);
+
+  // Gaming hand position: middle finger holds W; ring handles A/Q and index
+  // handles D/E/R/F. Apply the same model to the user's actual movement binds.
+  static int? keyFinger(String key) => switch (key.split('-').last) {
+    '1' || 'Q' || 'A' || 'Z' => 1,
+    '2' || 'W' || 'S' || 'X' => 2,
+    '3' ||
+    '4' ||
+    '5' ||
+    'E' ||
+    'R' ||
+    'T' ||
+    'D' ||
+    'F' ||
+    'G' ||
+    'C' ||
+    'V' => 3,
+    'BUTTON4' || 'BUTTON5' => 4,
+    _ => null,
+  };
+
+  bool conflictsWithForward(String key) {
+    final forward = movement['MOVEFORWARD'];
+    return forward != null &&
+        keyFinger(forward) != null &&
+        keyFinger(key) == keyFinger(forward);
+  }
+
+  bool suitableSuggestedKey(Ability ability, String key) =>
+      prefersStationaryKey(ability) || key.split('-').last != 'S';
+
+  int movementKeyCost(Ability ability, String key) {
+    if (prefersStationaryKey(ability)) {
+      // Use the resting/middle-finger area for casts; leave mobile keys free.
+      if (key.split('-').last == 'S') return 0;
+      return conflictsWithForward(key) ? 1 : 2;
+    }
+    // Finger conflicts change preference WITHIN a layer, never eligibility.
+    // Use remaining normal keys (including 2/X) before moving to Shift.
+    return (conflictsWithForward(key) ? 10 : 0) +
+        ['STRAFELEFT', 'STRAFERIGHT', 'TURNLEFT', 'TURNRIGHT']
+            .where(
+              (action) =>
+                  movement[action] != null &&
+                  keyFinger(key) != null &&
+                  keyFinger(movement[action]!) == keyFinger(key),
+            )
+            .length;
+  }
+
   void suggest({bool preserveBindings = false}) {
     if (!preserveBindings) {
       bindings.removeWhere((id, key) => !lockedBindings.contains(id));
@@ -665,7 +717,7 @@ class Profile {
             .map((a) => a.id),
       );
     // Automatic combat actions fill Normal, then Shift, Alt and Ctrl.
-    // Freed movement keys are easy spell keys; occupied/excluded keys stay out.
+    // Within each modifier layer, match key reach to spell mobility.
     const easy = [
       'S',
       'A',
@@ -738,6 +790,7 @@ class Profile {
         final key = sharedRoleKey(a);
         if (key != null &&
             !isKeyExcluded(key) &&
+            suitableSuggestedKey(a, key) &&
             !movement.containsValue(key.split('-').last) &&
             !bindings.containsValue(key)) {
           bindings[a.id] = key;
@@ -765,9 +818,29 @@ class Profile {
       }
       // Inclusion controls whether to suggest an action; priority controls its
       // turn. Every included action uses the same ordered key pool.
-      final key = candidates
+      final compatible = candidates
           .where((key) => !bindings.containsValue(key))
-          .firstOrNull;
+          .where((key) => suitableSuggestedKey(a, key))
+          .toList();
+      int layer(String key) => key.startsWith('CTRL-')
+          ? 3
+          : key.startsWith('ALT-')
+          ? 2
+          : key.startsWith('SHIFT-')
+          ? 1
+          : 0;
+      compatible.sort((aKey, bKey) {
+        final byLayer = layer(aKey).compareTo(layer(bKey));
+        if (byLayer != 0) return byLayer;
+        final byMovement = movementKeyCost(
+          a,
+          aKey,
+        ).compareTo(movementKeyCost(a, bKey));
+        return byMovement != 0
+            ? byMovement
+            : candidates.indexOf(aKey).compareTo(candidates.indexOf(bKey));
+      });
+      final key = compatible.firstOrNull;
       if (key != null) bindings[a.id] = key;
     }
   }

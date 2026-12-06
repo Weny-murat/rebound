@@ -60,7 +60,7 @@ for label,record in catalog.items():
             assert all(sub.text_anchorPoint!='OUTER_BOTTOM' for sub in display.subRegions.values()),(label,definition.key)
         # Active-region geometry is exercised by test_aura_layout.py.
         assert display.xOffset==0 and display.yOffset==0
-        secondary=definition.kind in ('cooldown','item_cd','service_cd')
+        secondary=definition.kind in ('cooldown','charges','item_cd','service_cd')
         assert display.reboundAura.lane==('cooldown' if secondary else 'mechanic')
         if secondary:
             assert display.width==24 and display.height==24 and display.load.use_combat

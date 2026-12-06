@@ -58,7 +58,13 @@ void main() {
                 : 0;
             for (var lower = 0; lower < layer; lower++) {
               for (final base in keys.where(
-                (k) => !p.movement.containsValue(k) && !excluded.contains(k),
+                (k) =>
+                    !p.movement.containsValue(k) &&
+                    !excluded.contains(k) &&
+                    p.suitableSuggestedKey(
+                      p.active.firstWhere((a) => p.bindings[a.id] == key),
+                      '${layers[lower]}$k',
+                    ),
               )) {
                 expect(
                   p.bindings.containsValue('${layers[lower]}$base'),
@@ -115,7 +121,7 @@ void main() {
                 !(roles && p.sharedRoleKey(a) == key);
           })) {
             for (final key in normal.where(
-              (k) => !p.movement.containsValue(k),
+              (k) => k != 'S' && !p.movement.containsValue(k),
             )) {
               expect(
                 p.bindings.containsValue(key),
@@ -130,29 +136,26 @@ void main() {
     },
   );
 
-  test(
-    'WW fills 2/3/4 and respects locked modified keys and excluded numbers',
-    () {
-      final spec = catalogs.keys.singleWhere((s) => s.contains('Windwalker'));
-      final p = Profile(spec)..suggest();
-      for (final key in ['2', '3', '4']) {
-        expect(
-          p.bindings.containsValue(key),
-          isTrue,
-          reason: 'WW left $key empty',
-        );
-      }
-      final id = p.bindings.keys.first;
-      p.assignSpell(id, 'SHIFT-4');
-      p.lockedBindings.add(id);
-      p.setExcludedKeys({'2'});
-      p.suggest();
-      expect(p.bindings[id], 'SHIFT-4');
-      expect(p.bindings.values.any(p.isKeyExcluded), isFalse);
-      expect(p.bindings.containsValue('3'), isTrue);
-      expect(p.bindings.containsValue('4'), isTrue);
-    },
-  );
+  test('WW fills mobile 3/4 and respects locked modified keys and excluded numbers', () {
+    final spec = catalogs.keys.singleWhere((s) => s.contains('Windwalker'));
+    final p = Profile(spec)..suggest();
+    for (final key in ['3', '4']) {
+      expect(
+        p.bindings.containsValue(key),
+        isTrue,
+        reason: 'WW left $key empty',
+      );
+    }
+    final id = p.bindings.keys.first;
+    p.assignSpell(id, 'SHIFT-4');
+    p.lockedBindings.add(id);
+    p.setExcludedKeys({'2'});
+    p.suggest();
+    expect(p.bindings[id], 'SHIFT-4');
+    expect(p.bindings.values.any(p.isKeyExcluded), isFalse);
+    expect(p.bindings.containsValue('3'), isTrue);
+    expect(p.bindings.containsValue('4'), isTrue);
+  });
 
   test('Artifact is available and legacy disabled profiles preserve other bindings', () {
     final p = Profile('Warlock · Destruction')..suggest();
@@ -219,20 +222,21 @@ void main() {
     loaded.suggest();
     expect(loaded.bindings[104773], 'BUTTON5');
   });
-  test('Free E and Shift E precede numbers and Shift numbers', () {
+  test('Stationary casts use forward-finger keys; shared mobile roles stay accessible', () {
     final p = Profile('Warlock · Destruction');
     p.assignMovement('STRAFELEFT', 'A');
     p.assignMovement('STRAFERIGHT', 'D');
     p.selectTalent(5, 108503);
     p.suggest();
-    expect(p.bindings[29722], 'E');
+    expect(p.bindings[29722], '2');
+    expect(p.bindings[17962], 'E');
     expect(p.bindings[-5512], 'SHIFT-E');
     expect(p.bindings[20707], 'SHIFT-Q');
     expect(p.bindings.containsValue('SHIFT-1'), isFalse);
     expect(p.errors, isEmpty);
   });
 
-  test('Shift numbers never precede available Shift letters across specs', () {
+  test('Forward-compatible Shift letters precede Shift numbers across specs', () {
     const letters = [
       'E',
       'Q',
@@ -263,7 +267,11 @@ void main() {
           (key) => RegExp(r'^SHIFT-[1-5]$').hasMatch(key),
         )) {
           for (final key in letters.where(
-            (key) => !p.movement.containsValue(key) && !excluded.contains(key),
+            (key) =>
+                !p.movement.containsValue(key) &&
+                !excluded.contains(key) &&
+                !p.conflictsWithForward(key) &&
+                key != 'S',
           )) {
             expect(
               p.bindings.containsValue('SHIFT-$key'),
@@ -335,7 +343,7 @@ void main() {
       expect(restored.bindings[104773], startsWith('SHIFT-'));
     },
   );
-  test('Any freed WASD key is used for rotation unless excluded', () {
+  test('Freed movement keys remain eligible while forward-finger casts take precedence', () {
     for (final action in [
       'MOVEFORWARD',
       'MOVEBACKWARD',
@@ -345,7 +353,10 @@ void main() {
       final p = Profile('Warlock · Destruction');
       final key = p.movement.remove(action)!;
       p.suggest();
-      expect(p.bindings[29722], key);
+      expect(
+        p.bindings[29722],
+        action == 'TURNLEFT' || action == 'TURNRIGHT' ? '2' : key,
+      );
       p.setExcludedKeys({key});
       expect(
         p.bindings.values.any((binding) => binding.split('-').last == key),

@@ -1,5 +1,78 @@
 -- Native ElvUI action bars. No independent spell display or cooldown renderer.
 BINDING_HEADER_REBOUND='Rebound'
+-- Separate Plater profile; never edit the user's source profile or scripts.
+ReboundPlater={}
+function ReboundPlater:Run(command)
+  if command~='apply' and command~='restore' then
+    return true,'Plater: /rb plater apply creates/selects Rebound (compact enemy plates, readable casts, stacking). /rb plater restore returns to your previous profile and spacing.'
+  end
+  if InCombatLockdown() then return false,'Leave combat before changing Plater profiles.' end
+  local db=Plater and Plater.db
+  if not db or not db.GetCurrentProfile or not db.SetProfile or not db.CopyProfile or not db.GetProfiles or not Plater.RefreshConfig then
+    return false,'Compatible Plater profile API is unavailable.'
+  end
+  local current=db:GetCurrentProfile()
+  local key=(UnitName('player') or '')..' - '..(GetRealmName() or '')
+  ReboundSettings=ReboundSettings or {}
+  ReboundSettings.platerBackups=ReboundSettings.platerBackups or {}
+  local backups=ReboundSettings.platerBackups
+  local backup=backups[key]
+  local exists=false
+  for _,name in ipairs(db:GetProfiles()) do if name=='Rebound' then exists=true end end
+  if command=='restore' then
+    if not backup then return false,'No previous Plater profile saved for this character.' end
+    local found=false
+    for _,name in ipairs(db:GetProfiles()) do if name==backup.profile then found=true end end
+    if not found then return false,'Previous Plater profile is missing; backup retained.' end
+    local ok,err=pcall(function()
+      db:SetProfile(backup.profile)
+      for name,value in pairs(backup.cvars) do SetCVar(name,value) end
+      Plater:RefreshConfig()
+    end)
+    if not ok then return false,'Plater restore failed; backup retained: '..tostring(err) end
+    backups[key]=nil
+    return true,'Previous Plater profile and nameplate spacing restored.'
+  end
+  if exists and not (db.profiles and db.profiles.Rebound and db.profiles.Rebound.reboundProfileVersion) then
+    return false,'An unowned Rebound Plater profile already exists. Rename it in Plater first.'
+  end
+  if not db.profile.plate_config or not db.profile.plate_config.enemynpc or not db.profile.plate_config.enemyplayer then
+    return false,'Unsupported Plater plate configuration; nothing changed.'
+  end
+  local cvars={nameplateMotion=GetCVar('nameplateMotion'),nameplateOverlapV=GetCVar('nameplateOverlapV')}
+  if current~='Rebound' and not backup then
+    backup={profile=current,cvars=cvars}; backups[key]=backup
+  end
+  local ok,err=pcall(function()
+    db:SetProfile('Rebound')
+    if not exists then db:CopyProfile(current) end
+    local p=db.profile
+    p.reboundProfileVersion=2; p.hide_enemy_castbars=false
+    for _,kind in ipairs({'enemynpc','enemyplayer'}) do
+      local plate=p.plate_config[kind]
+      plate.health={120,12}; plate.health_incombat={120,12}
+      plate.cast={120,14}; plate.cast_incombat={120,14}
+      -- Installed Legion Plater: order3 puts cast below health; side8 is
+      -- above the parent, side10/11 are inside left/right of the cast bar.
+      plate.plate_order=3
+      plate.actorname_text_anchor={side=8,x=0,y=3}
+      plate.spellname_text_anchor={side=10,x=2,y=0}
+      plate.spellpercent_text_anchor={side=11,x=-2,y=0}
+      plate.actorname_text_size=12; plate.actorname_text_font='Expressway'; plate.actorname_text_shadow=true
+      plate.spellname_text_size=11; plate.spellname_text_font='Expressway'; plate.spellname_text_shadow=true
+      plate.spellpercent_text_enabled=true; plate.spellpercent_text_size=10
+      plate.percent_text_enabled=true; plate.percent_text_size=10
+      plate.level_text_enabled=false; plate.buff_frame_y_offset=20
+    end
+    SetCVar('nameplateMotion','1'); SetCVar('nameplateOverlapV','1.1')
+    Plater:RefreshConfig()
+  end)
+  if not ok then
+    pcall(function() db:SetProfile(current); for name,value in pairs(cvars) do SetCVar(name,value) end end)
+    return false,'Plater apply failed; original profile retained: '..tostring(err)
+  end
+  return true,'Rebound Plater applied. Original profile preserved. Undo: /rb plater restore'
+end
 BINDING_NAME_REBOUND_TOGGLE_GUIDE='Show / hide Rebound action bars'
 ReboundGuide={}
 local api=ReboundGuide
@@ -71,8 +144,17 @@ targetRule('harm',{585,14914,8092,15407,32379,129250,214621,205351,205448,205065
 targetRule('hybrid',{47540,20473,115098})
 targetRule('rez',{61999,20484,2006,7328,2008,50769,115178})
 targetRule('soulstone',{20707})
-function api:SpellMacroBody(id,forceMouseover)
-  local name=GetSpellInfo(id)
+local function learned(id)
+  return IsPlayerSpell(id) or (IsSpellKnown and IsSpellKnown(id))
+end
+function api:EffectiveSpell(id)
+  local spec=GetSpecialization and GetSpecialization()
+  local specID=spec and GetSpecializationInfo and GetSpecializationInfo(spec)
+  if id==186263 and specID==256 and not learned(id) and learned(2061) then return 2061 end
+  return id
+end
+function api:SpellMacroBody(id,forceMouseover,displayID)
+  local name=GetSpellInfo(displayID or self:EffectiveSpell(id))
   if not name then return end
   local mode=(forceMouseover or not ReboundSettings or ReboundSettings.nativeMouseover~=false) and targeting[id]
   local condition=mode=='help' and '[@mouseover,help,nodead][help,nodead][@player] '
@@ -82,8 +164,21 @@ function api:SpellMacroBody(id,forceMouseover)
     or mode=='soulstone' and '[@mouseover,help][help][@player] ' or ''
   return '#showtooltip '..name..'\n/cast '..condition..name
 end
+local function adaptiveBody(name,body)
+  if name~='RB_M186263' and name~='RB_S186263' then return false end
+  for _,id in ipairs({186263,2061}) do
+    for _,mouseover in ipairs({true,false}) do
+      local expected
+      if mouseover then expected=api:SpellMacroBody(186263,true,id)
+      else local spell=GetSpellInfo(id);expected=spell and '#showtooltip '..spell..'\n/cast '..spell end
+      if expected and norm(body)==expected then return true,mouseover end
+    end
+  end
+  return false
+end
 local function generatedSpell(row)
   if row.kind~='macro' or not row.name then return end
+  if adaptiveBody(row.name,row.body) then return 186263 end
   local id=tonumber(row.name:match('^RB_[SM](%d+)$'))
   local name=id and GetSpellInfo(id)
   if name and (norm(row.body)=='#showtooltip '..name..'\n/cast '..name or norm(row.body)==api:SpellMacroBody(id,true)) then return id end
@@ -176,7 +271,7 @@ local function pickup(row)
       id=GetMacroIndexByName(row.name)
       if not id or id<=0 then error('Missing macro: '..row.name) end
       local _,_,body=GetMacroInfo(id)
-      if norm(body)~=norm(row.body) then error('Macro changed: '..row.name) end
+      if norm(body)~=norm(row.body) and not (adaptiveBody(row.name,row.body) and adaptiveBody(row.name,body)) then error('Macro changed: '..row.name) end
     end
     PickupMacro(id)
   elseif row.kind=='flyout' then
@@ -333,7 +428,7 @@ function api:Plan(rows)
   local function reusable(index)
     local old=action(index); local owned=(state().managedSlots or {})[index]
     return not old.kind or (owned and old.kind==owned.kind and
-      (old.kind=='macro' and old.name==owned.name and norm(old.body)==norm(owned.body) or
+      (old.kind=='macro' and old.name==owned.name and (norm(old.body)==norm(owned.body) or adaptiveBody(old.name,old.body) and adaptiveBody(owned.name,owned.body)) or
        old.kind~='macro' and old.id==owned.id))
   end
   local function destination(key)
@@ -373,7 +468,7 @@ function api:Plan(rows)
       if not row.name or not row.body then error('Missing macro at '..row.key) end
     elseif row.kind=='spell' or row.kind=='item' then
       local useMouseover=row.kind=='spell' and targeting[row.id] and (not ReboundSettings or ReboundSettings.nativeMouseover~=false)
-      local canPlace=not useMouseover and (row.kind~='spell' or IsPlayerSpell(row.id)) and pickup(row)
+      local canPlace=not useMouseover and row.id~=186263 and (row.kind~='spell' or IsPlayerSpell(row.id)) and pickup(row)
       ClearCursor()
       if not canPlace then
         local name=row.kind=='spell' and GetSpellInfo(row.id) or ('item:'..row.id)
@@ -381,6 +476,11 @@ function api:Plan(rows)
         local body=row.kind=='spell' and self:SpellMacroBody(row.id) or ('#showtooltip '..name..'\n/use '..name)
         local macroName='RB_'..(row.kind=='item' and 'I' or (useMouseover and 'M' or 'S'))..row.id
         local id,err,reason=ReboundCustomMacros:Check(macroName,body)
+        if not id and adaptiveBody(macroName,body) then
+          local existing=GetMacroIndexByName(macroName)
+          local _,_,old=GetMacroInfo(existing or 0)
+          if existing and existing>0 and adaptiveBody(macroName,old) then id=existing;body=old end
+        end
         if not id and reason~='missing' then error(err) end
         if #body>255 or #macroName>16 then error('Generated macro exceeds client limits: '..macroName) end
         if not id and not byBody[macroName] then
@@ -396,7 +496,7 @@ function api:Plan(rows)
     else error('Unsupported assignment: '..tostring(row.kind)) end
   end
   local function same(a,b)
-    return a and b and a.kind==b.kind and (a.kind=='macro' and a.name==b.name and norm(a.body)==norm(b.body) or a.kind~='macro' and a.id==b.id)
+    return a and b and a.kind==b.kind and (a.kind=='macro' and a.name==b.name and (norm(a.body)==norm(b.body) or adaptiveBody(a.name,a.body) and adaptiveBody(b.name,b.body)) or a.kind~='macro' and a.id==b.id)
   end
   local owned=state().managedSlots or {}
   -- Migration from versions that did not record ownership: actual native bindings.
@@ -447,17 +547,19 @@ function api:Plan(rows)
   return plan
 end
 local function hasClassResourceAura()
-  if not WeakAuras or not WeakAuras.GetDataByUID then return false end
+  if not WeakAuras then return false end
+  local find=WeakAuras.GetDataByUID or (ReboundAuras and function(uid) return ReboundAuras:FindByUID(uid) end)
+  if not find then return false end
   local index=GetSpecialization and GetSpecialization()
   local spec=index and GetSpecializationInfo and GetSpecializationInfo(index)
   local defs=ReboundAuraPackages and ReboundAuraPackages[spec]
   if not defs then return false end
-  local group=WeakAuras.GetDataByUID(defs.group.uid)
+  local group=find(defs.group.uid)
   if not group or (group.load and group.load.use_never) then return false end
   for _,def in ipairs(defs.trackers) do
     if def.kind=='rune' or def.kind=='power' or
       (def.kind=='resource' and ({[4]=true,[7]=true,[9]=true,[12]=true,[16]=true})[def.powerType]) then
-      local data=WeakAuras.GetDataByUID(def.uid)
+      local data=find(def.uid)
       if not data or not data.reboundAura or data.reboundAura.owner~='Rebound' or
         (data.load and data.load.use_never) then return false end
       -- All class resource segments (e.g. six runes) must be present.
@@ -482,6 +584,83 @@ function api:RefreshResources()
     E:UpdateAll(true)
   end
 end
+-- Apply geometry and text only; retain healing indicators, aura filters and
+-- visibility rules from the user's profile.
+local function unitFrames(db)
+  local units=db.unitframe and db.unitframe.units
+  if not units then return end
+  local sizes={player={180,44},target={180,44},focus={180,36},
+    pet={140,26},targettarget={140,26},party={170,46},raid={82,42},raid40={82,42}}
+  for name,size in pairs(sizes) do
+    local unit=units[name]
+    if unit then
+      unit.width=size[1]; unit.height=size[2]
+      if unit.name then
+        unit.name.text_format='[namecolor][name:short]'
+        unit.name.position='TOPLEFT'; unit.name.attachTextTo='Health'
+        unit.name.xOffset=4; unit.name.yOffset=-3
+      end
+      if unit.health then
+        unit.health.text_format=(name=='raid' or name=='raid40') and '[health:deficit]' or '[health:percent]'
+        unit.health.position='BOTTOMRIGHT'; unit.health.attachTextTo='Health'
+        unit.health.xOffset=-4; unit.health.yOffset=3
+      end
+      if unit.power then
+        unit.power.height=(name=='player' or name=='target') and 7 or 4
+        unit.power.text_format=''
+      end
+      if unit.castbar then
+        unit.castbar.width=size[1]; unit.castbar.height=18
+      end
+      if name=='party' or name=='raid' or name=='raid40' then
+        unit.growthDirection='UP_RIGHT'; unit.groupsPerRowCol=1
+        unit.horizontalSpacing=4; unit.verticalSpacing=4; unit.groupSpacing=4
+        unit.startFromCenter=false
+      end
+    end
+  end
+end
+local function auraPresentation(db)
+  -- One ElvUI presentation: timed icons, never an additional aura-bar stack.
+  db.general=db.general or {}
+  db.general.talkingHeadFrameScale=0.6
+  db.movers.TalkingHeadFrameMover='TOP,ElvUIParent,TOP,0,-80'
+  if db.auras then
+    db.auras.font='Expressway'; db.auras.fontOutline='OUTLINE'
+    for _,kind in ipairs({'buffs','debuffs'}) do
+      local icons=db.auras[kind]
+      if icons then
+        icons.size=28; icons.wrapAfter=10; icons.maxWraps=kind=='buffs' and 4 or 2
+        icons.horizontalSpacing=4; icons.verticalSpacing=16
+        icons.durationFontSize=12; icons.countFontsize=12
+        icons.growthDirection='LEFT_DOWN'
+      end
+    end
+    db.movers.BuffsMover='TOPRIGHT,ElvUIParent,TOPRIGHT,-240,-20'
+    db.movers.DebuffsMover='TOPRIGHT,ElvUIParent,TOPRIGHT,-240,-210'
+  end
+  local units=db.unitframe and db.unitframe.units
+  for _,name in ipairs({'player','target','focus'}) do
+    local unit=units and units[name]
+    if unit then
+      if unit.aurabar then unit.aurabar.enable=false end
+      for _,kind in ipairs({'buffs','debuffs'}) do
+        local icons=unit[kind]
+        if icons then
+          if name~='player' then icons.enable=true end
+          icons.perrow=8; icons.numrows=1; icons.fontSize=12
+          icons.attachTo='FRAME'; icons.anchorPoint='TOPLEFT'
+          icons.xOffset=0; icons.yOffset=kind=='buffs' and 76 or 42
+          if name~='player' then
+            icons.attachTo=kind=='buffs' and 'DEBUFFS' or 'FRAME'
+            icons.yOffset=4
+          end
+        end
+      end
+      if name=='player' and db.auras and unit.buffs then unit.buffs.enable=false end
+    end
+  end
+end
 local function profile(plan)
   local E=engine()
   local previous=E.data:GetCurrentProfile()
@@ -492,32 +671,43 @@ local function profile(plan)
   if not exists then E.data:CopyProfile(previous) end
   local db=E.data.profile
   db.actionbar.hotkeytext=true; db.actionbar.macrotext=false
+  -- Keep labels readable independently of the machine's global UI scale.
+  db.actionbar.font='Expressway'; db.actionbar.fontSize=14; db.actionbar.fontOutline='OUTLINE'
+  if db.unitframe then
+    db.unitframe.font='Expressway'; db.unitframe.fontSize=14; db.unitframe.fontOutline='OUTLINE'
+  end
   db.actionbar.cooldown=db.actionbar.cooldown or {}; db.actionbar.cooldown.enable=true
   db.movers=db.movers or {}
+  unitFrames(db)
+  auraPresentation(db)
   local y=28
   for _,bar in ipairs(order) do
     local config=db.actionbar['bar'..bar]
     config.enabled=plan.bars[bar]~=nil
     if config.enabled then
-      config.point='BOTTOMLEFT'; config.buttons=plan.fixedPositions and 12 or plan.bars[bar]; config.buttonsPerRow=12; config.buttonsize=40; config.buttonspacing=3
+      config.point='BOTTOMLEFT'; config.buttons=plan.fixedPositions and 12 or plan.bars[bar]; config.buttonsPerRow=12; config.buttonsize=32; config.buttonspacing=3
       config.mouseover=false; config.alpha=1; config.showGrid=false; config.backdrop=false; config.inheritGlobalFade=false
       config.visibility='[petbattle] hide; show'
       db.movers['ElvAB_'..bar]='BOTTOM,ElvUIParent,BOTTOM,0,'..y
     end
-    if plan.fixedPositions or config.enabled then y=y+46 end
+    if plan.fixedPositions or config.enabled then y=y+38 end
   end
   -- Reserve the bottom centre for all five learning rows, including empty
   -- fixed rows. Group frames belong to the left, never on top of key labels.
   for _,name in ipairs({'Party','Raid','Raid40'}) do
-    db.movers['ElvUF_'..name..'Mover']='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,330'
+    db.movers['ElvUF_'..name..'Mover']='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380'
   end
-  db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-300,300'
-  db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,300,300'
-  db.movers.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-300,270'
-  db.movers.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,300,270'
+  db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-250,280'
+  db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,250,280'
+  db.movers.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-250,242'
+  db.movers.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,250,218'
+  db.movers.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,250,410'
   -- Cast bars follow their owning frame instead of retaining old centre movers.
   for _,unit in ipairs({'Player','Target','Focus'}) do
     db.movers['ElvUF_'..unit..'CastbarMover']='BOTTOMLEFT,ElvUF_'..unit..',TOPLEFT,0,8'
+  end
+  for _,unit in ipairs({'Target','Focus'}) do
+    db.movers['ElvUF_'..unit..'CastbarMover']='TOPLEFT,ElvUF_'..unit..',BOTTOMLEFT,0,-6'
   end
   db.movers.ElvUF_PlayerCastbarMover='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28'
   db.movers.ElvUF_PetCastbarMover='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-8'
@@ -531,13 +721,23 @@ local function profile(plan)
   utility.enabled=false; utility.showGrid=false
   for slot=13,24 do if GetActionInfo(slot) then utility.enabled=true; break end end
   if not db.reboundUtilityConfigured then
-    utility.buttons=12; utility.buttonsPerRow=2; utility.buttonsize=40; utility.buttonspacing=3
+    utility.buttons=12; utility.buttonsPerRow=2; utility.buttonsize=32; utility.buttonspacing=3
     utility.mouseover=false; utility.alpha=1; utility.inheritGlobalFade=false
     utility.visibility='[petbattle] hide; show'
     db.movers.ElvAB_6='RIGHT,ElvUIParent,RIGHT,-8,-80'
     db.reboundUtilityConfigured=true
   end
-  utility.buttonsize=40; utility.buttonspacing=3
+  utility.buttonsize=32; utility.buttonspacing=3
+  -- Pet commands need their own lane even when all five fixed rows are used.
+  -- Main rows end at 212 (+frame padding); WA resources start at 280.
+  local pet=db.actionbar.barPet or {}
+  db.actionbar.barPet=pet
+  pet.enabled=true; pet.buttons=10; pet.buttonsPerRow=10
+  pet.point='BOTTOMLEFT'; pet.buttonsize=24; pet.buttonspacing=3
+  pet.widthMult=1; pet.heightMult=1; pet.backdrop=false
+  pet.mouseover=false; pet.alpha=1; pet.inheritGlobalFade=false
+  pet.visibility='[petbattle] hide;[pet,novehicleui,nooverridebar,nopossessbar] show;hide'
+  db.movers.PetAB='BOTTOM,ElvUIParent,BOTTOM,0,230'
   local stance=db.actionbar.stanceBar
   stance.enabled=true; stance.mouseover=false; stance.alpha=1; stance.inheritGlobalFade=false
   stance.visibility='[petbattle] hide; show'
@@ -564,7 +764,7 @@ function api:ManagedBindings()
       local slot=index and (pages[bar]-1)*12+index
       local owned=slot and (state().managedSlots or {})[slot]
       if owned and row.kind==owned.kind and
-        (row.kind=='macro' and row.name==owned.name and norm(row.body)==norm(owned.body) or row.kind~='macro' and row.id==owned.id) then result[row.key]=command end
+        (row.kind=='macro' and row.name==owned.name and (norm(row.body)==norm(owned.body) or adaptiveBody(row.name,row.body) and adaptiveBody(owned.name,owned.body)) or row.kind~='macro' and row.id==owned.id) then result[row.key]=command end
     end
   end
   return result
@@ -586,7 +786,7 @@ function api:Preview(imported,cleared)
   local plan=self:Plan(imported and self:ImportRows(imported,cleared) or nil)
   local account,character=GetNumMacros()
   local lines={'NATIVE LAYOUT PREVIEW — no bindings, bars or macros changed.',
-    'Only assigned rows are shown (40px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
+    'Only assigned rows are shown (32px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
     'Party/raid frames move to the left; player/target frames sit above the learning bars. Restore returns their previous positions.',
     'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
     'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
@@ -625,7 +825,7 @@ function api:Setup(onPrepared,review)
   for _,row in ipairs(plan.rows) do
     local spellID=generatedSpell(row)
     if spellID then
-      local name,_,icon=GetSpellInfo(spellID)
+      local name,_,icon=GetSpellInfo(self:EffectiveSpell(spellID))
       if name and icon then
         local id=ReboundCustomMacros:Check(row.name,row.body)
         if id then EditMacro(id,nil,icon,nil) end
@@ -682,7 +882,31 @@ function api:IsUnlearned(slot)
     local spell=GetSpellInfo(id)
     if not spell then return false end
   elseif kind~='spell' then return false end
-  return id and not IsPlayerSpell(id) and not (IsSpellKnown and IsSpellKnown(id)) or false
+  return id and not learned(self:EffectiveSpell(id)) or false
+end
+function api:RefreshAdaptiveMacros()
+  if self.refreshingAdaptive or InCombatLockdown() then return end
+  local spec=GetSpecialization and GetSpecialization()
+  local specID=spec and GetSpecializationInfo and GetSpecializationInfo(spec)
+  if specID~=256 and specID~=258 then return end
+  self.refreshingAdaptive=true
+  local ok,err=pcall(function()
+    for _,name in ipairs({'RB_M186263','RB_S186263'}) do
+      local index=GetMacroIndexByName(name)
+      if index and index>0 then
+        local _,_,old=GetMacroInfo(index)
+        local owned,mouseover=adaptiveBody(name,old)
+        if owned then
+          local id=self:EffectiveSpell(186263)
+          local spell,_,icon=GetSpellInfo(id)
+          local body=mouseover and self:SpellMacroBody(186263,true,id) or spell and '#showtooltip '..spell..'\n/cast '..spell
+          if body and norm(old)~=body then EditMacro(index,nil,icon,body) end
+        end
+      end
+    end
+  end)
+  self.refreshingAdaptive=false
+  if not ok then print('Rebound: healing macro refresh deferred: '..tostring(err)) end
 end
 local markers={}
 function api:RefreshAvailability()
@@ -713,6 +937,7 @@ function api:RefreshAvailability()
   end
 end
 function api:Refresh()
+  self:RefreshAdaptiveMacros()
   local saved=state()
   self:RefreshAvailability()
   if not saved.native or not ElvUI or not ElvUI[1].data or ElvUI[1].data:GetCurrentProfile()~='Rebound' then return end
@@ -763,7 +988,7 @@ SLASH_REBOUNDGUIDE1='/rbguide'
 SlashCmdList.REBOUNDGUIDE=function() api:Toggle() end
 local events=CreateFrame('Frame')
 events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
-for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
+for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
 events:SetScript('OnEvent',function() api:Refresh(); api:RefreshResources() end)
 local resourceElapsed=0
 -- Imports/deletions in WA do not emit a standard WoW event.

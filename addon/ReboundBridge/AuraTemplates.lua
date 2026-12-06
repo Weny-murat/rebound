@@ -2,7 +2,8 @@ ReboundAuraTemplates = {}
 local function text(value,point,size)
   return {type='subtext',text_text=value,text_anchorPoint=point or 'CENTER',
     text_selfPoint='AUTO',text_font='Friz Quadrata TT',text_fontSize=size or 14,
-    text_fontType='OUTLINE',text_color={1,1,1,1},text_visible=true,text_justify='CENTER'}
+    text_fontType='OUTLINE',text_color={1,1,1,1},text_visible=true,text_justify='CENTER',
+    text_shadowXOffset=0,text_shadowYOffset=0}
 end
 local function base(def,regionType,all)
   return {id=def.id,uid=def.uid,regionType=regionType,internalVersion=26,
@@ -52,7 +53,7 @@ function ReboundAuraTemplates:Build(defs)
     -- before children, then links them itself (Transmission.importPendingData).
     data.cooldown=true; data.cooldownSwipe=true; data.cooldownTextDisabled=true
     if def.kind=='power' then
-      data.width=284; data.height=22; data.icon=false; data.texture='Blizzard'
+      data.width=240; data.height=22; data.icon=false; data.texture='Blizzard'
       data.orientation='HORIZONTAL'; data.barColor={0.65,0.25,0.9,1}; data.backgroundColor={0.05,0.03,0.08,0.8}
       data.subRegions={{type='aurabar_bar'},text('Soul Shards: %power / %t')}
       trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',
@@ -89,9 +90,9 @@ function ReboundAuraTemplates:Build(defs)
       end
       if def.combat~=nil then data.load.use_combat=def.combat end
       if def.kind=='resource' then
-        data.width=284; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
+        data.width=240; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
         data.barColor={0.2,0.75,1,1}; data.backgroundColor={0.03,0.03,0.05,0.8}
-        data.subRegions={{type='aurabar_bar'},text(def.powerType==99 and 'Stagger: %percentpower%' or def.label..': %power / %t','CENTER',11)}
+        data.subRegions={{type='aurabar_bar'},text(def.powerType==99 and 'Stagger: %percentpower%' or '%power / %t','CENTER',11)}
         trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',use_powertype=true,powertype=def.powerType})
       elseif def.kind=='rune' then
         data.width=32; data.height=32
@@ -112,11 +113,14 @@ function ReboundAuraTemplates:Build(defs)
           matchesShowOn=def.missing and 'showAlways' or def.missingOnly and 'showOnMissing' or 'showOnActive',
           unitExists=false,showClones=false,combineMode='showLowest',
           useGroup_count=def.kind=='group_aura' or nil,group_countOperator='>',group_count='0'})
-        if def.stacks then data.subRegions[1].text_text='%s'; data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOM',10) end
+        if def.stacks then
+          data.subRegions[1]=text('%s','INNER_TOPRIGHT',11)
+          data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOMLEFT',10)
+        end
         if def.kind=='multi_aura' then data.subRegions[#data.subRegions+1]=text('%unitName','OUTER_TOP',10) end
         if def.kind=='group_aura' then
-          data.subRegions[1].text_text='%unitCount'
-          data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOM',10)
+          data.subRegions[1]=text('%unitCount','INNER_TOPRIGHT',11)
+          data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOMLEFT',10)
         end
         if def.missing then
           data.conditions={{check={trigger=1,variable='buffed',value=0},changes={
@@ -143,7 +147,7 @@ function ReboundAuraTemplates:Build(defs)
             track='auto',use_showgcd=false,use_ignoreSpellKnown=false})
         end
       elseif def.kind=='channel' then
-        data.width=284; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
+        data.width=240; data.height=18; data.icon=false; data.texture='Blizzard'; data.orientation='HORIZONTAL'
         data.barColor={1,0.4,0.1,1}; data.backgroundColor={0,0,0,0.7}
         data.subRegions={{type='aurabar_bar'},text('%p')}
         trigger(data,{type='status',event='Cast',unevent='auto',use_unit=true,unit='player',use_spellId=true,spellId=tostring(def.castId)})
@@ -185,17 +189,50 @@ function ReboundAuraTemplates:Build(defs)
         if sub.type=='subtext' and sub.text_anchorPoint=='OUTER_TOP' then
           sub.text_anchorPoint='INNER_TOP'; sub.text_fontSize=8
         end
+        if sub.type=='subtext' and sub.text_text=='%unitName' then
+          sub.text_automaticWidth='Fixed'; sub.text_fixedWidth=data.width-2
+          sub.text_wordWrap='Elide'
+        end
+      end
+      local labels={}
+      for _,sub in ipairs(kept) do if sub.type=='subtext' then labels[#labels+1]=sub end end
+      if #labels==2 then
+        for i,sub in ipairs(labels) do
+          local bottom=sub.text_text=='%p' or (labels[1].text_text~='%p' and labels[2].text_text~='%p' and i==2)
+          sub.text_anchorPoint=bottom and 'INNER_BOTTOMLEFT' or 'INNER_TOPRIGHT'
+          sub.text_fontSize=math.min(sub.text_fontSize,bottom and 10 or 11)
+        end
       end
       data.subRegions=kept
     end
     -- A common hierarchy: mechanic state first, recharge information second.
-    local secondary=def.kind=='cooldown' or def.kind=='service_cd' or def.kind=='item_cd'
+    local secondary=def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' or def.kind=='item_cd'
+    if def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' then
+      -- Keep native cooldown timing. A separate duration gate suppresses short
+      -- rotational CDs without hiding the last seconds of a major cooldown.
+      local ids=def.spellIds or {def.castId}
+      local checks={}
+      for _,id in ipairs(ids) do checks[#checks+1]='long('..id..')' end
+      local count=#data.triggers
+      for _,entry in ipairs(data.triggers) do
+        if entry.trigger.event=='Cooldown Progress (Spell)' then entry.trigger.genericShowOn='showOnCooldown' end
+      end
+      trigger(data,{type='custom',custom_type='status',check='event',
+        events='SPELL_UPDATE_COOLDOWN SPELL_UPDATE_CHARGES SPELLS_CHANGED PLAYER_TALENT_UPDATE',
+        custom=ReboundAuraTemplates.longCooldownGate..' return '..table.concat(checks,' or ')..' end',
+        custom_hide='timed'})
+      if def.kind=='service_cd' then
+        local terms={}; for i=1,count do terms[#terms+1]='t['..i..']' end
+        data.triggers.disjunctive='custom'
+        data.triggers.customTriggerLogic='function(t) return ('..table.concat(terms,' or ')..') and t['..(count+1)..'] end'
+      end
+    end
     data.reboundAura.lane=secondary and 'cooldown' or 'mechanic'
     if secondary then
       data.width=24; data.height=24
       data.load.use_combat=true
       for _,sub in ipairs(data.subRegions or {}) do
-        if sub.type=='subtext' then sub.text_fontSize=10 end
+        if sub.type=='subtext' then sub.text_fontSize=def.kind=='charges' and 9 or 10 end
       end
     end
     data.xOffset=0; data.yOffset=0
@@ -204,6 +241,18 @@ function ReboundAuraTemplates:Build(defs)
   end
   return {d=group,c=children}
 end
+
+-- GetSpellBaseCooldown returns milliseconds; charges expose seconds. Use the
+-- whole recharge duration, never remaining time. Unknown data fails closed.
+ReboundAuraTemplates.longCooldownGate = [[function()
+  local function long(id)
+    local base=GetSpellBaseCooldown and GetSpellBaseCooldown(id)
+    local _,duration=GetSpellCooldown(id)
+    local charges,maxCharges,start,recharge=GetSpellCharges(id)
+    return (tonumber(base) or 0)>=45000 or (tonumber(duration) or 0)>=45
+      or (tonumber(recharge) or 0)>=45
+  end
+]]
 
 -- Legion CLEU passes arguments directly. Only player successful eligible casts
 -- change history; damage ticks, pets, failed casts and utility are ignored.

@@ -3,6 +3,91 @@ import 'package:rebound/model.dart';
 
 void main() {
   test(
+    'Every Hunter spec uses 2 and X before Shift while S stays stationary-only',
+    () {
+      for (final spec in catalogs.keys.where((s) => s.startsWith('Hunter'))) {
+        final p = Profile(spec)..sharedRoleKeys = false;
+        p.movement
+          ..clear()
+          ..addAll({'MOVEFORWARD': 'W', 'STRAFELEFT': 'A', 'STRAFERIGHT': 'D'});
+        // Saturate the normal layer with legitimate catalog actions.
+        for (final a in p.available.toList()) {
+          p.setSpellIncluded(a.id, true);
+        }
+        p.suggest();
+        expect(p.bindings.containsValue('2'), isTrue, reason: spec);
+        expect(p.bindings.containsValue('X'), isTrue, reason: spec);
+        expect(p.bindings.values.any((k) => k.startsWith('SHIFT-')), isTrue);
+        for (final a in p.active) {
+          if (p.bindings[a.id]?.split('-').last == 'S') {
+            expect(p.prefersStationaryKey(a), isTrue);
+          }
+        }
+      }
+    },
+  );
+  test('S prefers stationary casts while Retri attacks remain mobile', () {
+    final p = Profile('Paladin · Retribution');
+    p.assignMovement('STRAFELEFT', 'A');
+    p.assignMovement('STRAFERIGHT', 'D');
+    p.movement.remove('MOVEBACKWARD');
+    p.suggest();
+    expect(p.bindings[35395], 'E');
+    expect(p.bindings[184575], 'Q');
+    expect(p.bindings[20271], 'R');
+    expect(p.bindings[85256], 'F');
+    expect(p.bindings.values.any((k) => k.split('-').last == 'S'), isFalse);
+    p.setSpellIncluded(19750, true); // Optional stationary Flash of Light.
+    p.suggest();
+    expect(p.bindings[19750], 'S');
+    expect(p.bindings[35395], 'E');
+    p.assignSpell(35395, 'S');
+    p.lockedBindings.add(35395);
+    p.suggest();
+    expect(p.bindings[35395], 'S');
+  });
+
+  test('All specs reserve automatic S layers for stationary casts', () {
+    for (final spec in catalogs.keys) {
+      final p = Profile(spec);
+      p.movement.remove('MOVEBACKWARD');
+      p.suggest();
+      for (final a in p.active) {
+        if (p.bindings[a.id]?.split('-').last == 'S') {
+          expect(p.prefersStationaryKey(a), isTrue, reason: '$spec: ${a.name}');
+        }
+      }
+    }
+  });
+
+  test('Forward finger applies beyond S and follows remapped movement', () {
+    final p = Profile('Paladin · Retribution');
+    p.movement
+      ..clear()
+      ..addAll({'MOVEFORWARD': 'W', 'STRAFELEFT': 'A', 'STRAFERIGHT': 'D'});
+    p.suggest();
+    expect(p.bindings.values.any((k) => k.split('-').last == 'S'), isFalse);
+    p.movement
+      ..clear()
+      ..addAll({'MOVEFORWARD': 'E', 'STRAFELEFT': 'S', 'STRAFERIGHT': 'F'});
+    p.suggest();
+    for (final a in p.active.where((a) => !p.prefersStationaryKey(a))) {
+      expect(p.suitableSuggestedKey(a, p.bindings[a.id]!), isTrue);
+      expect(p.suitableSuggestedKey(a, '2'), isTrue);
+      expect(p.suitableSuggestedKey(a, 'X'), isTrue);
+    }
+    final destro = Profile('Warlock · Destruction');
+    destro.movement
+      ..clear()
+      ..addAll({'MOVEFORWARD': 'W', 'STRAFELEFT': 'A', 'STRAFERIGHT': 'D'});
+    destro.suggest();
+    expect(destro.bindings[29722], 'S');
+    expect(destro.bindings[116858], '2');
+    expect(destro.bindings[348], 'X');
+    expect(destro.conflictsWithForward(destro.bindings[17962]!), isFalse);
+  });
+
+  test(
     'Excluded physical keys block every modifier and suggestion fallback',
     () {
       final p = Profile('Death Knight · Frost')..sideButtons = true;

@@ -47,6 +47,14 @@ function print() end
 local function copy(t) local o={}; for k,v in pairs(t) do o[k]=type(v)=='table' and copy(v) or v end; return o end
 profiles={Original={unitframe={units={player={classbar={enable=true,detachFromFrame=true}}}},actionbar={stanceBar={}}}}; current='Original'
 for i=1,6 do profiles.Original.actionbar['bar'..i]={alpha=.7}; _G['ElvUI_Bar'..i]={SetAlpha=function(self,v) self.alpha=v end} end
+for _,name in ipairs({'player','target','focus','pet','targettarget','party','raid','raid40'}) do
+  local unit=profiles.Original.unitframe.units[name] or {}
+  profiles.Original.unitframe.units[name]=unit
+  unit.width=270; unit.height=54; unit.name={}; unit.health={}; unit.power={enable=true}
+  unit.castbar={}; unit.buffs={enable=true,priority='keep-filter'}; unit.debuffs={enable=true}; unit.aurabar={enable=true}; unit.healPrediction=true
+  unit.visibility='original visibility'
+end
+profiles.Original.auras={buffs={},debuffs={}}
 local data={profile=profiles.Original,profiles=profiles}
 function data:GetCurrentProfile() return current end
 function data:GetProfiles() local t={}; for k in pairs(profiles) do t[#t+1]=k end; return t end
@@ -73,11 +81,44 @@ assert(slots[49].id==99 and slots[50]==nil and bindings.Q=='SPELL Future')
 -- Successful placement uses native slots and native commands.
 ReboundGuide:Setup()
 assert(current=='Rebound' and profiles.Original.actionbar.bar2.alpha==.7)
-assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,330')
+assert(profiles.Rebound.actionbar.font=='Expressway' and profiles.Rebound.actionbar.fontSize==14)
+assert(profiles.Rebound.unitframe.fontSize==14 and profiles.Rebound.unitframe.fontOutline=='OUTLINE')
+assert(profiles.Original.actionbar.fontSize==nil and profiles.Original.unitframe.fontSize==nil)
+local pet=profiles.Rebound.actionbar.barPet
+assert(pet.enabled and pet.buttons==10 and pet.buttonsPerRow==10 and pet.buttonsize==24)
+assert(pet.widthMult==1 and pet.heightMult==1 and not pet.backdrop)
+assert(profiles.Rebound.movers.PetAB=='BOTTOM,ElvUIParent,BOTTOM,0,230')
+assert(pet.visibility=='[petbattle] hide;[pet,novehicleui,nooverridebar,nopossessbar] show;hide')
+-- Include a conservative 6px frame padding: no overlap with five rows or WA.
+assert(28+4*38+32+6<230 and 230+24+6<280)
+assert((10*24+9*3+6)/2 < 250-140/2) -- pet unitframe stays clear horizontally.
+assert(profiles.Original.actionbar.barPet==nil)
+assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380')
 assert(profiles.Rebound.movers.ElvUF_Raid40Mover==profiles.Rebound.movers.ElvUF_PartyMover)
-assert(profiles.Rebound.movers.ElvUF_PlayerMover=='BOTTOM,ElvUIParent,BOTTOM,-300,300')
+assert(profiles.Rebound.movers.ElvUF_PlayerMover=='BOTTOM,ElvUIParent,BOTTOM,-250,280')
 assert(profiles.Rebound.movers.ElvUF_PlayerCastbarMover=='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28')
 assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+assert(profiles.Rebound.unitframe.units.player.width==180 and profiles.Rebound.unitframe.units.player.height==44)
+assert(profiles.Rebound.unitframe.units.target.width==180)
+assert(profiles.Rebound.unitframe.units.raid40.height==42 and profiles.Rebound.unitframe.units.raid40.growthDirection=='UP_RIGHT')
+assert(profiles.Rebound.unitframe.units.party.visibility=='original visibility')
+assert(profiles.Rebound.unitframe.units.party.healPrediction and profiles.Rebound.unitframe.units.party.buffs.enable)
+assert(profiles.Original.unitframe.units.player.width==270)
+assert(profiles.Rebound.general.talkingHeadFrameScale==0.6)
+assert(profiles.Rebound.movers.TalkingHeadFrameMover=='TOP,ElvUIParent,TOP,0,-80')
+assert(profiles.Rebound.auras.buffs.size==28 and profiles.Rebound.auras.buffs.durationFontSize==12)
+assert(not profiles.Rebound.unitframe.units.player.aurabar.enable)
+assert(not profiles.Rebound.unitframe.units.target.aurabar.enable)
+assert(not profiles.Rebound.unitframe.units.player.buffs.enable)
+assert(profiles.Rebound.unitframe.units.target.buffs.enable)
+assert(profiles.Rebound.unitframe.units.target.buffs.attachTo=='DEBUFFS')
+assert(profiles.Rebound.unitframe.units.target.buffs.yOffset==4)
+assert(profiles.Rebound.unitframe.units.target.debuffs.yOffset==4)
+assert(profiles.Rebound.movers.ElvUF_TargetCastbarMover=='TOPLEFT,ElvUF_Target,BOTTOMLEFT,0,-6')
+assert(profiles.Rebound.unitframe.units.target.buffs.priority=='keep-filter')
+assert(profiles.Original.unitframe.units.player.aurabar.enable)
+assert(profiles.Rebound.unitframe.units.party.buffs.enable)
+assert(profiles.Rebound.unitframe.units.player.name.position~=profiles.Rebound.unitframe.units.player.health.position)
 assert(not profiles.Rebound.unitframe.units.player.classbar.detachFromFrame)
 local oldSpecInfo=GetSpecializationInfo
 GetSpecializationInfo=function() return 269 end
@@ -90,6 +131,13 @@ combat=true; ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitfr
 combat=false; ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
 auras.chi={reboundAura={owner='Rebound'},load={use_never=true}}
 ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+local oldAuraApi=ReboundAuras
+WeakAuras={}; ReboundAuras={FindByUID=function(_,uid) return auras[uid] end}
+auras.chi={reboundAura={owner='Rebound'}}
+ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitframe.units.player.classbar.enable)
+auras.chi=nil
+ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+ReboundAuras=oldAuraApi
 WeakAuras=nil; ReboundAuraPackages=nil; GetSpecializationInfo=oldSpecInfo
 
 assert(slots[54].kind=='macro' and slots[55].id==10 and slots[67].id==131)
@@ -110,7 +158,7 @@ slots[13]={kind='spell',id=99}
 profiles.Rebound.movers.ElvAB_6='user position'
 assert(profiles.Rebound.actionbar.bar2.buttons==7 and not profiles.Rebound.actionbar.bar2.mouseover)
 assert(not profiles.Rebound.actionbar.bar4.enabled and not profiles.Rebound.actionbar.bar1.enabled)
-assert(profiles.Rebound.actionbar.bar2.buttonsize==40 and not profiles.Rebound.actionbar.bar2.showGrid)
+assert(profiles.Rebound.actionbar.bar2.buttonsize==32 and not profiles.Rebound.actionbar.bar2.showGrid)
 ReboundGuide:Toggle(); assert(not ElvUI_Bar2.shown and ElvUI_Bar2.alpha==1)
 combat=true; ReboundGuide:Toggle(); assert(not ElvUI_Bar2.shown); combat=false
 ReboundGuide:Refresh(); assert(ElvUI_Bar2.shown)
@@ -256,3 +304,46 @@ PickupSpell,GetSpellInfo=oldPickup,oldInfo
 bindings,slots,ReboundGuideState=oldBindings,oldSlots,oldState
 """)
 print('PASS: old unlearned talent slot restores through a cast macro without changing the original backup')
+
+
+lua.execute(r"""
+local originalInfo,originalLearned=GetSpellInfo,IsPlayerSpell
+local mendKnown=false
+function GetSpecializationInfo() return activeHealSpec or 256 end
+function GetSpellInfo(id)
+ if id==186263 then return 'Shadow Mend',nil,'mend-icon' end
+ if id==2061 then return 'Flash Heal',nil,'flash-icon' end
+ return originalInfo(id)
+end
+function IsPlayerSpell(id)
+ if id==186263 then return mendKnown end
+ if id==2061 then return not mendKnown end
+ return originalLearned(id)
+end
+function IsSpellKnown(id) return IsPlayerSpell(id) end
+function EditMacro(id,name,icon,body)
+ assert(not InCombatLockdown())
+ if body then macros[id].body=body end
+ if icon then macros[id].icon=icon end
+end
+combat=false;ReboundSettings={nativeMouseover=true}
+local low=ReboundGuide:SpellMacroBody(186263)
+assert(low=='#showtooltip Flash Heal\n/cast [@mouseover,help,nodead][help,nodead][@player] Flash Heal')
+local index=CreateMacro('RB_M186263','icon',low,true)
+local beforeBindings=bindings
+mendKnown=true;combat=true
+ReboundGuide:RefreshAdaptiveMacros();assert(macros[index].body==low)
+combat=false;ReboundGuide:RefreshAdaptiveMacros()
+assert(macros[index].body:find('Shadow Mend',1,true) and macros[index].icon=='mend-icon')
+assert(bindings==beforeBindings and GetMacroIndexByName('RB_M186263')==index)
+local high=macros[index].body
+mendKnown=false;ReboundGuide:RefreshAdaptiveMacros();assert(macros[index].body==low)
+activeHealSpec=257;macros[index].body=high;ReboundGuide:RefreshAdaptiveMacros();assert(macros[index].body==high)
+activeHealSpec=256;macros[index].body=low..'\n/petattack';mendKnown=true
+ReboundGuide:RefreshAdaptiveMacros();assert(macros[index].body==low..'\n/petattack')
+macros[index].body=low;slots[54]={kind='macro',id=index}
+mendKnown=false;assert(not ReboundGuide:IsUnlearned(54))
+ReboundSettings.nativeMouseover=false
+assert(ReboundGuide:SpellMacroBody(186263)=='#showtooltip Flash Heal\n/cast Flash Heal')
+""")
+print('PASS: Disc Flash Heal/Shadow Mend learned-state macro, mouseover/direct, icon, combat deferral, stable identity and edited/off-spec preservation (mock).')

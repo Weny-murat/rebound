@@ -138,7 +138,7 @@ eder; uçuş iznini doğrulamaz ve mevcut mount'tan indirmez. Client denemesi be
 ## Destruction WeakAuras denemesi — Bridge 0.18.1
 
 1. Yeni Lua dosyaları eklendiğinden **WoW'u tamamen kapatıp açın**; yalnız /reload yeterli değil.
-2. Destruction karakterinde WeakAuras 2.16.3 ve WeakAurasOptions etkin olsun.
+2. Destruction karakterinde WeakAuras 2.16.3 (schema26) veya schema86 Legion portu ve WeakAurasOptions etkin olsun. Kişisel auralar için kullandığınız sürümü düşürmeyin.
 3. Savaş dışında `/rb → Auras` açın. Üç takibin açıklamasını okuyun;
    **Open WA import** ile WA'nın kendi önizlemesini açın ve orada **Import** ile tamamlayın.
    Bu düğmeye basmak tek başına kurulum yapmaz; önizlemeden vazgeçebilirsiniz.
@@ -308,3 +308,85 @@ Her yeni takip talent kataloğu/yerel aura kaynağıyla eşleştirildi; canlı k
 
 Görünüm güncellemesi: `/reload`, gerekiyorsa export yedeği, yalnız ilgili eski
 Rebound grubu ve çocuklarını kaldırma, ardından `/rb → Auras` ile tekrar import.
+
+
+### 0.22.1 — kompakt çerçeveler, uzun CD ve Plater
+
+`/reload` ardından `/rb → Learning UI → Apply`: player/target 180×44.
+Yeni WA paketleri v8: kaynak/channel çubukları 240 genişlikte; kaynak metni
+sayısal ve gölgesiz. Eski Rebound grupları kendiliğinden güncellenmez. Önce export
+yedeği alıp yalnız ilgili Rebound spec grubunu çocuklarıyla kaldırarak
+`/rb → Auras` üzerinden yeniden import et; kişisel grupları silme.
+
+36 spec için CD ve charge ikonları yalnız savaşta ve cooldown sırasında görünür.
+Ek salt-okunur gate, oyunun toplam base/charge/cooldown süresinde en az 45 saniye
+arar; kalan süreyi kullanmaz. Son 5 saniye kaybolmaz. Crusader Strike gibi kısa
+rotasyon CD'leri aksiyon barındadır. Süre bilinmiyorsa ikon gizlidir. Proc, DoT,
+kaynak ve rune mekanikleri bu filtreden etkilenmez. Bu bir rotasyon önerisi değildir.
+API birimi: [GetSpellBaseCooldown](https://warcraft.wiki.gg/wiki/API:GetSpellBaseCooldown)
+milisaniye; cooldown/charge süreleri saniye. Sunucuya ait tooltip metadata'sı
+bazı spellerde tutarsız olduğundan süre eşiği canlı API'den değerlendirilir.
+
+`/rb plater` açıklama; `/rb plater apply` ayrı **Rebound** Plater profilini oluşturur
+ve seçer. Eski profil kopyalanıp korunur. Düşman sağlık barı 120×12, cast 120×14,
+okunabilir isim/süre, stacking ve 1.1 dikey aralık uygulanır. Dost plate ayarları,
+aura filtreleri ve kişisel scriptler korunur; bunlar görünümü ayrıca etkileyebilir.
+`/rb plater restore` bu karakterin önceki profilini ve stacking/aralık ayarlarını
+getirir. Combat sırasında değişiklik yok; aynı adlı kullanıcı profili ezilmez.
+Bunlar kurulu Legion Plater yapısına yönelik ayarlardır; tüm Plater sürümleri için
+uyumluluk iddiası yok. Canlı dungeon/raid görsel kabulü bekliyor.
+
+
+### 0.22.2 — hareket eşleşmesi ve metin ayrımı
+
+Web'de Ctrl+F5 ardından Generate, yeni spell–tuş eşleşmesini oluşturur. Durağan
+cast'ler ileri hareket parmağının alanını önce kullanır (W düzeninde S/2/X),
+hareketli saldırılar diğer uygun tuşlara gider. Kilitli/manual/preserve atamalar
+kendiliğinden taşınmaz. Gerekirse kilidi kaldırıp yeniden Generate yapın.
+Tüm36spec denetimi: [hareket raporu](MOVEMENT_BINDING_AUDIT.tr.md).
+
+`/reload`, ardından `/rb plater apply`: düşman adı sağlık barı üstünde, cast
+barı sağlık barı altında; cast adı solda, süresi sağda; buff alanı isim üstünde.
+Eski Plater profili ve restore yolu korunur.
+WA paketleri v9: aynı ikonun stack/count ve süre yazıları üst/alt köşelerde;
+küçük charge ikonlarında9puntoluk iki ayrı satır; hedef adı ikon genişliğine
+sınırlandırılır. v8'in >=45s CD filtresi korunur. Kayıtlı v7/v8 paketler otomatik
+update edilmez: ilgili Rebound spec grubunu export ile yedekleyip yalnız o grubu
+çocuklarıyla kaldırarak `/rb → Auras` üzerinden yeni paketi import edin. Kişisel
+WA gruplarını silmeyin. Yeni grup sürümü9 olmalıdır.
+
+Retri'nin üç/iki/tek aktif tracker geçişleri gerçek kurulu WA'nın yerleştirme
+metotlarıyla mock frame ortamında test edildi. Bu canlı combat kabulü değildir.
+
+
+### 0.22.3 — Disc Flash Heal → Shadow Mend
+
+Planlayıcıdaki Shadow Mend tuşunu koruyun. Disc'te Shadow Mend öğrenilene kadar
+native bardaki Rebound makrosu Flash Heal kullanır; öğrenilince aynı tuş/index ile
+Shadow Mend'e geçer. İkon ve mouseover heal koşulları korunur. Seviye sayısına
+değil öğrenilmiş spell'e bakılır. Combat sırasında geçiş savaş bitimine ertelenir.
+Kişisel düzenlenmiş macro metni otomatik ezilmez.
+
+`/reload`; makro henüz oluşmadıysa `/rb → Learning UI → Apply`. İlk importta
+Reserve unlearned spells açık olsun. Learning UI olmadan yalnız direct spell
+binding bu macro geçişini sağlamaz. Sonraki öğrenmede yeniden export gerekmez.
+
+
+### 0.22.4 — ayrı pet komut satırı
+
+`/reload → /rb → Learning UI → Apply` pet barı ana barların üstünde, WA kaynak
+çubuğunun altında ayrı10butonluk24px satıra yerleştirir. Yalnız pet varken ve
+vehicle/override/possess/petbattle dışında görünür. Pet tuşları değişmez;
+F8 ana barları gizlerken pet kontrolünü kapatmaz. Her Learning UI Apply bu ortak
+pet konumunu yeniden uygular; eski profil native restore ile korunur.
+
+
+### 7 Aralık — 2/X normal tuş önceliği
+
+S durağan spell için ayrılmaya devam eder. 2/X ve diğer tuşlardaki parmak
+çakışmaları artık yasak değil, aynı katmanda tercih sırasıdır: uygun normal tuş
+boşken Shift'e, uygun Shift boşken Alt'a geçilmez. Açık ortak rol tercihleri
+(ör. Shift-F defansif) ve kilitli/manüel korunan atamalar istisnadır.
+Web'i Ctrl+F5 ile yenileyip Generate yapın, sonra seti oyuna tekrar aktarın.
+Kilitli eski atamayı değiştirmek için önce kilidi kaldırın. Addon güncellemesi
+bu öneri motoru düzeltmesi için gerekli değildir.

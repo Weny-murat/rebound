@@ -1,8 +1,9 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **4 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.21.5 / Flutter web**. İlk WA teslimi `47af6c7` gönderildi;
-inceleme düzeltmelerinin gerçek HEAD/gönderim durumunu Git ile kontrol et.
+Son güncelleme: **7 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.22.5 (yerel) / Flutter web**, ev ortamı `main` ve
+`origin/main` tabanı: `f4b8c84` (bu teslim öncesi fetch ile doğrulandı). Evde Rebound 0.22.5 kurulu; kullanıcı isteğiyle önceki WeakAuras
+schema86 ve downgrade öncesi aura kayıtları geri yüklendi. Kullanıcı 7 Aralık tarihinde mevcut değişikliklerin commit/push edilmesini istedi; kaynak, test, doküman ve addon ZIP bu teslimde birlikte gönderiliyor. Kesin teslim durumu git log ve origin/main ile doğrulanmalı.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
 
@@ -442,3 +443,463 @@ Kullanıcı0.21.8 değişikliklerinin Git’e gönderilmesini istedi; sonraki d�
 kendi denemelerine göre isteyecek. STATUS/ROADMAP/FEATURE_SET/client-verification
 eski prototip bilgileri güncellendi. .vscode, kişisel profiller ve backups kapsam
 dışında. Sonraki ajanın başlangıç noktası docs/STATUS.md ve bu dosyanın son durumudur.
+
+
+## Ev ortamı kurulumu — 5 Aralık 2026 (güncel)
+
+- Kullanıcı çekme, güncelleme ve kurulum istedi. `main` fast-forward ile
+  `c0b6477` → `f4b8c84` güncellendi. Önce tüm yerel yedi dosya
+  `Home work preserved before 0.21.8 install 2026-12-05` stash'inde korundu;
+  önceki stash'ler ve `windows/` yerel build artıkları da duruyor.
+- Yerel Normal → Shift → Alt → Ctrl düzeltmesi ve regresyon kapsamı uzak sürümde
+  mevcut. Yeni upstream macro lock devri, talent macro rolü ve fiziksel hareket
+  tuşu koruması tutuldu; eski model bütün olarak geri uygulanmadı. Yerel
+  `test/binding_editor_test.dart` açık Shift fixture/dinamik satır kontrolü taşındı.
+  Önceki ev notları stash'te; güncel ortam/test/kurulum bilgisi bu bölümde.
+- Ev yolları: repo `D:\Repositories\rebound`, Flutter `C:\sdk\flutter\bin`,
+  oyun `C:\Tauri\legion`. Rebound **0.21.8**, 13 dosya hash eşleşti.
+  Yedek: `build/addon-backups/before-0.21.8-20261205-151658/ReboundBridge`.
+- Kurulu WA schema86 uyumsuzluğu çözüldü: kullanıcı eski sürüme geçişin kişisel
+  aura uyumluluğu riskini öğrendikten sonra açıkça “Yedekle ve 2.16.3’ü kur” dedi.
+  `C:/Users/Murat/Downloads/WeakAuras_BFA_to_legion.zip` önce build altında
+  açılıp gerçek kaynak testlerinden geçirildi, sonra 5 addon klasörü kuruldu.
+  Eski schema86'nın WeakAurasLegionCompat dahil 6 klasörü taşınarak yedeklendi.
+  Yeni WA **2.16.3/schema26**, 541 kurulu dosya hash ile doğrulandı.
+- WA yedeği: `build/addon-backups/wa-before-2.16.3-20261205-151737`.
+  Bu dizindeki AddOns eski modülleri; WTF ise 9 SavedVariables dosyasının kopyası.
+  Aktif SavedVariables dosyaları silinmedi/değiştirilmedi. Kişisel gruplar import,
+  update veya merge edilmedi. Yerel yedekleri/verileri commit etme.
+- Bu makinede **95 Flutter testi geçti**, analyze temiz, web build
+  `--no-web-resources-cdn --no-wasm-dry-run` başarılı. Bridge, binding labels,
+  loadouts (native/recovery dahil), spellbook, auras, aura catalog ve layout geçti.
+  WA 2.16.3 gerçek kaynaklarıyla import/grow/power/rune testleri de geçti;
+  bunlar mock/source-backed, canlı kabul değildir.
+- Güncel web `build/web`; yerel sunucu `http://127.0.0.1:8085`. Oyun kontrolü
+  veya canlı test yapılmadı; kurulum sırasında Wow/Wow-64 prosesi bulunmadı.
+- Kalan: istemciyi tamamen açıp/yeniden başlatıp `/rb`; keybind/learning layout ve
+  `/rb → Auras` canlı kabulü. Kişisel auraların downgrade sonrası görünmesi ve
+  hata vermemesi henüz doğrulanmadı. Eski Rebound grupları otomatik güncellenmez;
+  gerekiyorsa yalnız ilgili Rebound grubu yeniden import edilir.
+- Git push/commit yapılmadı. Bu oturumdaki dosya değişiklikleri arayüz testi ve
+  SHARED_MEMORY.md; addon kaynakları remote ile aynı.
+
+
+## Evde genel UI ölçeği incelemesi — 5 Aralık 2026
+
+Kullanıcı genel oyun arayüzü/ElvUI barlarını diğer PC'den büyük buldu. Diskteki
+Config.wtf: uiScale=0.84, useUiScale=1; ElvUI SavedVariables içinde autoScale=false
+ve uiScale=0.84 görüldü. Çalışan istemcinin anlık ölçeği/çözünürlüğü ve diğer
+PC ölçeği ölçülmedi; farkın kesin oranı bilinmiyor. Rebound barları40 UI birimi,
+profil kurulumu global ElvUI ölçeğini ayarlamıyor. Kurulu ElvUI autoScale açıkken
+768/ekran yüksekliği hesabını minUiScale(0.64 varsayılan)–1.15 aralığına sınırlıyor.
+Önerilen ilk canlı kontrol `/ec → General → Auto Scale`, ardından reload.
+Bu global ElvUI ayarıdır; henüz değiştirilmedi, oyun girdisi verilmedi.
+Kullanıcı Auto Scale sonrası görünümün düzeldiğini bildirdi; gerekirse ekran/aktif ölçekle
+Rebound bar boyutlarını ayrıca değerlendirmek. Diğer PC ile birebir eşleşme
+kanıtlanmadan düzeldi denmemeli.
+
+
+## Kişisel WA geri dönüşü — 5 Aralık 2026 (tamamlandı)
+
+Kullanıcı downgrade/Repair uyarısı sonrası önceki güncel WeakAuras'ını geri istedi.
+İlk girişim WoW açık olduğu için hiçbir dosya değiştirmeden durdu. Kullanıcı
+“kapattım” dedikten sonra yükseltilmiş süreç kontrolüyle oyun kapalı doğrulandı.
+- Orijinal kaynak: `build/addon-backups/wa-before-2.16.3-20261205-151737`.
+- Geri dönüşten hemen önceki durum ayrıca
+  `build/addon-backups/wa-before-restore-20261205-153531` içine yedeklendi:
+  kurulu 2.16.3 modülleri ve o andaki 9 WA kayıt dosyası korunuyor.
+- Orijinal 6 addon modülü (WeakAurasLegionCompat dahil), **863 dosya** ve
+  downgrade öncesi **9 kayıt dosyası** geri yüklendi; bütün hash'ler eşleşti.
+  Kurulu WeakAuras tekrar **schema86**. Kişisel auralar eski kayıt noktasına döndü;
+  downgrade sonrasındaki deneme değişiklikleri ayrı yedekte tutuluyor.
+- Rebound 0.21.8 ve ElvUI dosya/ayarları bu geri dönüşte değiştirilmedi.
+  Rebound Auras modülü schema86'yı kabul etmez; uyumluluk geliştirilene kadar
+  Rebound WA importu kullanılmamalı. Kişisel WA öncelikli; tekrar downgrade önerme.
+- Kullanıcı oyuna girince hata göstermediğini bildirdi. Bu, bütün kişisel
+  sınıf auralarının mekanik/görsel kabulü değildir; ayrıntılı kontrol hâlâ açık.
+  Oyun girdisi, commit/push yapılmadı. Yedekleri ve kişisel kayıtları commit etme.
+
+
+## Schema86 uyumluluk denetimi — 5 Aralık 2026
+
+Kullanıcı hatasız giriş sonrası Rebound auralarının mevcut WA ile uyumunu sordu.
+Sonuç: **mevcut Rebound 0.21.8 aura entegrasyonu uyumlu değil**. Yalnız sürüm
+kontrolünü kaldırmak yeterli değil. Kurulu gerçek Transmission.lua içindeki
+WeakAuras.Import fonksiyonu Lua5.1 mock ortamda doğrudan çalıştırıldı:
+- Mevcut ReboundAuraTemplates:Build payload'ında `v` yok. Schema86 Import
+  `version < 2000` satırında nil/number karşılaştırmasıyla PreAdd/preview öncesi
+  hata veriyor. Bu gerçek kaynak koduyla yeniden üretildi.
+- Deneysel kopyada legacy transport `v=1421` verildiğinde import parent/child
+  bağlantılarını hazırladı ve preview çağrısı **nil** döndü. Rebound mevcut kodu
+  nil dönüşü hata sayıyor. Bu deney PreAdd ve preview mocklarıyla yapıldı;
+  şema dönüşümünün doğrulandığı veya kuruluma hazır olduğu anlamına gelmez.
+- GetDataByUID, LoadOptions, SetImporting bu portta WeakAuras public API'sinden
+  Private alanına taşınmış; kurulu kaynakta public tanımları yok. regionTypes
+  erişimi de Private. Eski boş-parent repair yolunun aynen taşınması güvenli değil.
+- Modernize.lua schema26→86 dönüşümleri içeriyor: trigger türleri, load ve
+  diğer alanlar değişiyor. Üretilen 36 paketin bu gerçek migration hattından
+  geçişi, native trigger semantiği ve custom grow/WW event yönlendirmesi ayrı
+  doğrulanmadan schema86 desteği ilan edilmeyecek.
+Bu denetim oyun girdisi/SavedVariables yazımı içermedi. Sürüm engeli kaldırılmadı,
+kurulu kaynak veya kişisel WA değiştirilmedi. Sonraki iş: schema86 için ayrı
+import adapter + gerçek migration/trigger/grow regresyonları; legacy schema26
+korunabilir. Kişisel WA downgrade edilmeyecek. Şimdilik `/rb → Auras` kullanma;
+keybind/ElvUI özellikleri bu WA import bağımlılığından ayrıdır.
+
+
+## Ekran üzerinden okunabilirlik — 5 Aralık 2026 / 0.21.9
+
+Kullanıcı açık oyunun ekran görüntüsünü almaya açıkça izin verdi. Computer Use
+ile 2560x1440 oyun penceresi görüntülendi: altta büyük aksiyon ikonları, küçük
+kısayol yazıları ve oyuncu sağlık/kaynak yazısı görüldü. O anda çift buff göstergesi
+aktif değildi; kaynağı doğrulanmadı. Oyun girdisi gönderilmedi.
+Kod: Rebound 40 UI birimi ikonları ayarlarken Actionbar/Unitframe fontunu önceki
+ElvUI profilinden miras alıyordu (kurulu varsayılan unitframe Homespun10).
+- LearningGuide.lua Rebound profilinde ana/utility ikonları32, satır aralığı38;
+  Actionbar ve Unitframe fontu Expressway14/OUTLINE. Global UI ölçeği, kişisel
+  WeakAuras ve özgün ElvUI profili değiştirilmedi. Stance24 korundu.
+- Native/loadouts/recovery ve fixed koordinat testleri geçti; font/orijinal
+  profil korunumu assertions eklendi. ZIP yeniden üretildi; yerel web indirilebilir
+  ZIP kopyası güncellendi. Flutter kaynak değişmedi, Flutter test/build tekrarlanmadı.
+- Bridge0.21.9 kaynağı oyuna hash doğrulanarak kuruldu; önceki addon yedeği
+  `build/addon-backups/before-0.21.9-20261205-154341/ReboundBridge`.
+- Kalan: `/reload`, `/rb → Learning UI → Apply` ile profil ayarları uygulanıp
+  görsel kabul yapılacak. Henüz yeni görünüm ekran görüntüsü alınmadı; uygulandı
+  veya diğer PC ile eşleşti denmemeli. Çift buff aktifken tekrar görüntülenmeli;
+  ElvUI Aura Bars veya kişisel WA kaynağı belirlenmeden hiçbirini kapatma/silme.
+- Schema86 Rebound Auras uyumsuzluğu ayrı açık iş; 0.21.9 bunu çözmez.
+
+
+## Unitframe düzeni — 5 Aralık 2026 / 0.21.10
+
+Kullanıcı skillbarların düzeldiğini, karakter/hedef/party/raid UI'larının da
+uyarlanmasını istedi. LearningGuide.lua Rebound profilinde ortak düzen ekledi:
+player/target220x44, focus180x36, pet/targettarget140x26, party170x46,
+raid/raid40 82x42. İsim üst sol, sağlık yüzde (raidlerde deficit) alt sağ;
+power barı korunur, sayısal power etiketi çakışmayı azaltmak için boş. Castbar
+çerçeve genişliğiyle aynı,18 yükseklik. Oyuncu/hedef x±250,y280; küçük çerçeveler
+y242; focus x250,y410. Grup çerçeveleri sol16,y380, UP_RIGHT ve4 aralık;
+mevcut visibility, aura filtreleri, healPrediction ve gösterge ayarları korunur.
+Skillbar32 ve yazı14 ayarları değişmedi; kişisel WA/global ölçek değiştirilmedi.
+Native/loadouts/recovery testleri geçti; orijinal profil ve heal/buff/visibility
+korunumu ile boyut/yazı ayrımı test edildi (mock, canlı raid kabulü değil).
+Addon0.21.10 kuruldu ve tüm kaynak dosyaları hash doğrulandı; yedek:
+`build/addon-backups/before-0.21.10-20261205-155935/ReboundBridge`.
+ZIP ve yerel web indirme ZIP'i güncellendi; Flutter kaynak değişmedi.
+Kalan: kullanıcı `/reload → /rb → Learning UI → Apply` ile uygulayıp player/target
+ve gerçek party/raid okunabilirliğini kontrol edecek. Yeni görüntü henüz alınmadı.
+Schema86 aura uyumluluğu ve çift buff incelemesi hâlâ ayrı açık işler. Push yok.
+
+
+## Aura/Talking Head sunumu — 5 Aralık 2026 / 0.21.11
+
+Kullanıcı frame ayrımını beğendi, buff/talking head tutarlılığını istedi. Süreli
+ikon sunumu seçildi: Rebound profilinde player/target/focus aurabar kapalı;
+hedef/focus buff/debuff ikonları açık, filtre öncelikleri değişmedi. Oyuncu buff
+ikonları global auraya bırakıldı (unitframe buff kapalı, debuff korunuyor).
+Global ikon28, süre/stack yazısı12,10sütun; buff4satır ve debuff2satır;
+minimap solunda x-240, buff y-20, debuff y-210. Unitframe ikonları castbar üstünde
+ayrı offsetlerde (buff76/debuff42),8ikon1satır. Grup healer aura ayarlarına dokunulmadı.
+TalkingHead ölçek0.6 ve TOP y-80. Global ölçek/kişisel WA değişmedi.
+Native/loadouts/recovery mock testleri geçti; ikon/bar ayrımı, eski profil ve
+filtre korunumu test edildi. 0.21.11 kuruldu, hash doğrulandı; ZIP/web ZIP güncel.
+Yedek `build/addon-backups/before-0.21.11-20261205-160244/ReboundBridge`.
+Kalan: reload+Learning UI Apply sonrası aktif buff/debuff ve Talking Head,
+raid/dungeon canlı çakışma kontrolü. Kişisel WA ile olası tekrar bu değişiklikle
+otomatik çözülmez; kaynağı belirlenmeden kişisel aura kapatma/silme yok.
+Makro/mouseover aktarım testleri geçti ama tüm sınıf canlı kabulü tamam değil.
+Rebound WA schema86 portu hâlâ tamamlanmadı; mevcut kişisel WA çalışmasını bozma.
+
+
+## Hedef aura mesafesi — 0.21.12 / 5 Aralık
+
+Kullanıcı hedef bufflarının çok uzak olduğunu bildirdi. 0.21.11'deki sabit76/42
+boşluk hedef/focus için kaldırıldı: debuff FRAME+4, buff DEBUFFS+4 ile zincirli.
+Hedef/focus castbarları çerçevenin altına6 boşlukla taşındı; targettarget y218
+ile castbar altına alındı. Oyuncu/global aura alanı değişmedi.
+Native/loadouts/recovery testleri geçti; yeni anchor/offset regresyonları eklendi.
+0.21.12 yedekli kuruldu, hash doğrulandı; ZIP ve web indirme ZIP'i güncellendi.
+Kalan: reload+Learning UI Apply sonrası aktif hedef auralarıyla canlı kontrol.
+
+
+## Schema86 desteği — 0.22.0 / 5 Aralık 2026 (güncel)
+
+Kullanıcının yeni WA sürümüne uyarlama isteği uygulandı. Önceki “schema86 importu
+kullanma/uyumsuz” notları 0.21.x için tarihsel; **0.22.0 ayrı schema86 Legion
+adaptörü içerir**. Kişisel WA sürümü ve SavedVariables değiştirilmedi.
+- Auras.lua schema26+2.16.3 legacy yolunu korur; schema86 için IsLegion ve gerekli
+  public API kontrolleri yapar. Private namespace kullanılmaz. UID araması modern
+  portun WeakAurasSaved.displays indeksini yalnız okur; yeniden adlandırılmış UID
+  ve çift UID çakışmalarını korur. OpenOptions/IsOptionsOpen public yolunu kullanır.
+- Yeni transport v1421/m=d: gerçek WA Import parent/child graph'ını kurup kendi
+  PreAdd/Modernize schema26→86 dönüşümünü çalıştırır. Eski veri doğrudan86 diye
+  etiketlenmez. Yeni Import'un başarılı nil dönüşü kabul edilir; nil+error ve
+  false hata dönüşleri reddedilir. Başarı metni yalnız preview isteğini belirtir.
+- Modern paket işaretçisi compatibility86; önceki Rebound paketleri kullanıcı
+  export yedeğinden sonra yalnız ilgili grup/çocuklarını kaldırıp yeniden import
+  etmelidir. Kişisel grupların üzerine yazılmaz. Eski boş-parent otomatik repair
+  modern portta kapalı (private API gerektiriyor); legacy yol korunur.
+- WW custom olayında COMBAT_LOG_EVENT_UNFILTERED:SPELL_CAST_SUCCESS filtresi:
+  yeni port filtresiz CLEU dinleyicisini devre dışı bırakıyor. Başarısız cast,
+  damage ve pet olayları geçmiş saldırıyı değiştirmez. Native aura/CD tanımları
+  ve class/spec/talent kapıları migration ile taşınır.
+- LearningGuide kaynak çubuğu tespiti yeni UID adaptörünü de kullanır; WA kaynak
+  göstergesi varsa ElvUI classbar gizleme/geri gelme testi geçer.
+- Yeni `tools/test_auras_modern.py <WeakAuras yolu>` kurulu gerçek Modernize.lua,
+  Transmission.Import, custom-grow wrapper ve filtered CLEU forwarding kodunu
+  Lua5.1 mock ortamda çalıştırır. **36paket/1056grup+tracker** migration, class/spec/
+  talent, unit/caster korunumu; preview/cancel/stale spec/isim-UID çakışması;
+  full/sparse/empty geometri; WW başarılı/tekrar/pet/damage/reset geçti.
+  PreAdd default validation, options pencere çizimi ve kullanıcı onayından
+  sonraki modern install akışı bu testte mock; canlı kabul diye nitelenmez.
+- Legacy test_auras, aura_catalog (36spec/1020tracker), bridge, loadouts/native/
+  recovery testleri geçti. Ek modern-resource testiyle test_learning_guide geçti.
+  Flutter kaynak değişmedi; tam Flutter test/build tekrarlanmadı.
+- Bridge0.22.0 kaynak/kurulum hash eşleşti; kaynak ZIP ve build/web indirme ZIP'i
+  güncellendi. Yedek: `build/addon-backups/before-0.22.0-20261205-191324/ReboundBridge`.
+  README ve kullanıcı kılavuzuna iki desteklenen port bilgisi eklendi.
+- Sıradaki canlı adım: `/reload → /rb → Auras → Open WA import`, preview'i
+  kullanıcı inceleyip tamamlar/iptal eder. Kişisel grupları silme; eski Rebound
+  varsa yalnız ilgili spec grubunu yenile. Gerçek combat/talent/pet/grup takibi
+  ve görsel kabul hâlâ açık. Custom kod izin adımı kullanıcıya ait. Push yok.
+
+
+## Web denemesi — 6 Aralık 2026
+
+Kullanıcı isteğiyle mevcut build/web için 127.0.0.1:8085 yerel HTTP sunucusu
+yeniden başlatıldı (PID18260); HTTP200 doğrulandı ve varsayılan tarayıcıda açıldı.
+Kaynak/build değişikliği veya public yayın yok. Sonraki adım kullanıcı denemesi.
+
+
+## Güncel UI/CD/Plater düzenlemesi — 6 Aralık 2026 / 0.22.1
+
+Kullanıcı WA çakışması, geniş player/target, Plater profili ve kısa rotasyon
+CD'lerinin kaldırılmasını istedi. Salt-okunur canlı ekran görüntüsü alındı:
+Retri karakter kaynak çubuğu player/target iç kenarlarına dayanıyor. Cooldown
+ikonları o anda aktif değildi; combat içi çakışma yeniden üretilmedi. Oyun girdisi
+verilmedi; kişisel WA SavedVariables veya profilleri diskten değiştirilmedi.
+
+- LearningGuide player/target 220→180×44; x±250 korunur. WA kaynak/channel
+  çubukları 284→240; sayısal kaynak metni ve sıfır gölge offset'i. Dinamik grup
+  BOTTOM anchor kullanıyor; kaynak incelemesi mevcut geometrinin bottom tabanlı
+  olduğunu doğruladı, center varsayımıyla grow algoritması değiştirilmedi.
+- Tüm36 spec template v8. CD/charge ikonları secondary lane ve combat-only;
+  native cooldown zamanlayıcısına salt-okunur custom status gate eklendi.
+  GetSpellBaseCooldown(ms), GetSpellCooldown/Charges(s) toplam sürelerinden
+  herhangi biri >=45 ise CD adayı görünür; kalan süre kullanılmaz. Kısa CD/GCD
+  gizli, uzun CD son saniyelerinde kalır, bilinmeyen süre kapalı. Spell candidate
+  listesi1020 tracker olarak korunur, hepsi görünür CD değildir. Proc/DoT/rune/
+  kaynaklar değişmez. Local metadata bazı spell sürelerinde tutarsız olduğundan
+  tooltip metni veya tahmini statik süre listesi kullanılmadı.
+- LearningGuide içinde ayrı ReboundPlater adapter: `/rb plater` yardım,
+  `/rb plater apply`, `/rb plater restore`. Kurulu Legion Plater profile API ve
+  plate_config alanları incelendi. Kaynak profil kopyalanıp korunur; sahiplenilmemiş
+  aynı adlı profil engellenir. Düşman health120×12/cast120×14, isim12/cast11,
+  stacking ve1.1 aralık; eski profil/CVarlar karakter başına yedeklenir. Combat
+  engeli ve apply hatasında önceki profile/CVarlara dönüş var. Dost plate/script/
+  aura filtreleri korunur; kişisel scriptlerin sonucu ayrıca etkileyebileceği açık.
+- Testler: test_ui_policy (kısa/uzun/charge/bilinmeyen süre, profil create/reapply/
+  restore/conflict/combat/failure), test_auras, test_aura_catalog, test_aura_layout,
+  test_auras_modern gerçek schema86 migration/import/grow/CLEU, test_bridge,
+  test_learning_guide ve test_loadouts/native/recovery geçti. Bunlar mock/kaynak
+  destekli; canlı combat/dungeon/raid kabulü değil. Flutter kaynağı değişmedi.
+- ZIP ve build/web indirme ZIP'i güncellendi; kurulu kaynak hashleri eşleşti.
+  Yedek: build/addon-backups/before-0.22.1-20261206-130838/ReboundBridge.
+  Yeni TOC dosyası yok: /reload yeterli. Git commit/push yapılmadı.
+
+Kalan canlı adımlar: `/reload → /rb → Learning UI → Apply`; eski ilgili Rebound
+WA grubunun export yedeği ardından yalnız o grup+çocuklarını kaldırıp Auras'tan
+v8 yeniden import; `/rb plater apply`. Custom kod onayı kullanıcıda. Eski import
+kendiliğinden güncellenmez. Aynı anda aktif kişisel WA grubunun üst üste binmesi
+ayrı incelenmeli; hiçbir kişisel grup otomatik silinmedi. Yoğun fight, uzun CD'nin
+son saniyeleri, Plater kalabalık hedef/cast ve eski profile restore canlı bekliyor.
+
+
+## S ergonomisi — 6 Aralık 2026 (aşağıdaki genel hareket modeliyle genişletildi)
+
+Kullanıcı Retri Crusader Strike'ın S'ye atanmasını yanlış buldu. İlk önerilen
+S'yi sona taşıma çözümünü açıkça reddetti: S öncelikli kalmalı, fakat durarak
+kullanılan spell'e gitmeli. Final kodda tuş sırası eski haline getirildi.
+`lib/recommendation_rules.dart` muhafazakâr stationaryCastSpells sınıflaması;
+`lib/model.dart` S ve modifier-S adaylarını spell kullanımına göre filtreler.
+Replacement macro roleAbility üzerinden orijinal spell uygunluğunu devralır;
+bilinmeyen/custom macro S'ye otomatik atanmaz. Hareketli channel'lar otomatik
+olarak durağan sayılmaz. Geçici instant proc'lar tuşları oynatmaz.
+
+Normal→Shift→Alt→Ctrl kuralı sürer; uygun durağan spell yoksa S bilerek boş
+kalabilir. Manual/locked/preserve atamalar korunur. Kullanıcının eski CS=S
+atamasını değiştirmek için kilitliyse kilidini kaldırıp Generate yapması gerekir;
+talent/spec geçişi kayıtlı tuşları otomatik yeniden dizmez.
+
+Test edilen W/A/D, S serbest Retri: Crusader Strike E, Blade of Justice Q,
+Judgment R, Templar's Verdict F; opsiyonel Flash of Light dahil edilince S.
+Destro Incinerate S önceliğini korur. 97 Flutter testi geçti, analyze temiz.
+İlgili testler model_test/recommendation_test; kapsam ve istisna
+`docs/RECOMMENDATION_AUDIT.tr.md` içinde. Web build başarılı; build/web güncellendi.
+Addon kaynak/kurulum değişmedi; Git push/commit yok, oyuna girdi verilmedi.
+Canlı oyuncu ergonomisi kabulü henüz yapılmadı.
+
+
+## Genel hareket modeli + Plater/WA — 6 Aralık 2026 / 0.22.2 (güncel)
+
+Kullanıcı S mantığının tüm tuşlara/sınıflara genişletilmesini, Plater isim/cast
+çakışmasının ve Retri WA birkaç spell sonrası üst üste görünmesinin incelenmesini
+istedi. Kullanıcı kararı: S öncelikli kalır, durağan spell için kullanılır.
+
+- model.dart keyFinger/conflictsWithForward/suitableSuggestedKey/movementKeyCost:
+  ileri hareketin parmağıyla çakışan tuşlar durağan cast için tercih edilir;
+  hareketli/belirsiz aksiyonlar bunları atlar. W düzeninde2/S/X; E ileri hareket
+  gibi remaplerde aynı mantık gerçek tuşa uygulanır. Strafe/turn parmak çakışması
+  daha düşük tercihtir. Katman önceliği uygun tuşlar arasında Normal→Shift→Alt→Ctrl.
+  Standart sol el oyun parmak varsayımı; bütün el boyutları/mouse hareket tarzları
+  için optimum iddiası yok. Manuel/kilit/preserve korunur. Shared-role otomatik
+  rezervasyonları da uygunluk filtresinden geçer. Replacement macro kaynak spell
+  kullanımını devralır. Bilinmeyen macro/spell muhafazakâr hareketli gruptadır.
+- recommendation_rules durağan cast listesi genişletildi; hareketli channel,
+  proc odaklı Pyroblast/Flurry ve artifact ile yürüyen Tranquility gibi örnekler
+  ayrı tutulur. Geçici buff, gear ve tüm talent etkileşimleri canlı simüle edilmez.
+- tools/audit_movement_bindings.dart üretimi docs/MOVEMENT_BINDING_AUDIT.tr.md:
+  36spec×21tek-talent×2mouse×3hareket=4536 senaryo geçti; her spec için örnek
+  atama tablosu. Tümtalent kombinasyonları/canlı ergonomi kabulü değildir.
+  98 Flutter testi geçti; analyze temiz; web build başarılı. Testler remap/W2SX,
+  durağan/mobile ayrımı, eski kilit ve katman kuralları için güncellendi.
+- Plater profil v2: order3 sağlık üst/cast alt; actorname side8/y3 (sağlık üstü),
+  cast name side10/x2 ve süre side11/x-2; buff offset20 ile isim üstü alan.
+  Önceki uygulama isim anchor'ını eski profilden alıyordu, side4 isimleri cast
+  alanına indirebiliyordu. Original profil/restore ve kişisel scriptler korunur.
+- Salt-okunur WoW screenshot: istemci karakter seçiminde, oyun girdisi yok.
+  Kayıtlı WA incelendi: Retri grubu/çocukları HALA v7 ve eski284 kaynak genişliği;
+  v8 kısa-CD düzeltmesi mevcut import'a uygulanmamış. Disk SavedVariables'a yazılmadı.
+- AuraTemplates v9: iki metinli ikonlarda stack/count üst sağ, süre alt sol;
+  küçük charge ikonları9pt; hedef adı ikon genişliğine kırpılır. Gerçek migration
+  sonrası text-band testi eski center14+bottom10 örtüşmesini (Havoc dahil) yakaladı;
+  düzeltme tüm paketlerde geçti. Önceki >=45s cooldown gate korunur.
+- test_auras_modern artık kurulu dynamicgroup DoPositionChildren ve
+  DoPositionChildrenPerFrame metotlarını da çalıştırıyor; Retri bütün üçlü
+  kümeleri ardından iki/tek aktif geçişleri, gerçek BOTTOM anchor ve rectangle
+  ayrımı geçti. Frame/metin ölçüleri mock; gerçek font rendering/combat kabulü değil.
+  All36 schema migration/import/grow/CLEU, legacy auras, aura_catalog, ui_policy,
+  bridge ve loadouts/native/recovery testleri geçti.
+- Bridge0.22.2 kuruldu; tüm kaynak dosyaları hash eşleşti. ZIP ve build/web ZIP'i
+  güncel. Yedek build/addon-backups/before-0.22.2-20261206-132424/ReboundBridge.
+  Yeni addon dosyası yok; /reload yeterli. Git commit/push yapılmadı.
+
+Kalan: web Ctrl+F5→Generate→oyuna aktar (kilitler eski atamayı korur).
+Oyunda /reload→/rb plater apply. WA için yalnız ilgili Rebound spec grubu+çocukları
+export yedeği sonrası kaldırılıp /rb→Auras'tan v9 import edilmeli; kişisel gruplar
+korunur. Custom kod onayı kullanıcıda. Yeni import sonrası gerçek Retri combatta
+ikonların üst üste binip binmediği ve Plater cast gösterimi hâlâ canlı kabul ister.
+
+
+## Disc Flash Heal sorgusu — 6 Aralık 2026
+
+Katalogda Discipline256 Flash Heal2061 yok; Shadow Mend186263 Core/priority11.
+Holy257 Flash Heal içeriyor. Legion kaynakları Shadow Mend'in Disc'te Flash Heal'i
+öğrenilince değiştirdiğini doğruluyor (Warcraft Wiki Shadow_Mend patch7.1 notu;
+BlizzardWatch 18Temmuz2016 Legion Priest healing talents/specs). Bu nedenle
+maksimum-seviye Disc tercihi kasıtlı; düşük seviyede Shadow Mend öncesi Flash Heal
+fallback'i katalogda eksik. Kullanıcının mevcut Disc seviyesi/spellbook sonucu
+bu soruda verilmedi; gerçek client teyidi olmadan ikisi aynı anda otomatik
+öneriye eklenmedi. Kod değişmedi.
+
+
+## Disc öğrenilmiş heal geçişi — 6 Aralık 2026 / 0.22.3
+
+Kullanıcı macro'nun seviyesine göre değişmesini istedi. LearningGuide.lua sabit
+level eşiği yerine learned/known kontrolü kullanır: Disc256 Shadow Mend186263
+bilinmiyor ve Flash Heal2061 biliniyorsa üretilen RB_M186263/RB_S186263 gövdesi ve
+ikon Flash Heal olur. Shadow Mend öğrenilince aynı macro adı/index ve tuş korunarak
+ona döner. Mouseover help/nodead→friendly target→player koşulu korunur; mouseover
+kapalıysa direct cast sürümü korunur. Shadow258 geçişinde macro Shadow Mend'e
+normalleştirilir; Holy ve diğer spec'lerde refresh yazımı yok.
+
+Yalnız tam tanınan Rebound gövdeleri otomatik güncellenir; ek satır/kişisel edit
+korunur. SPELLS_CHANGED/LEARNED_SPELL/LEVEL_UP/world/spec/macro eventleri kontrol
+eder; combat içi yazım yok, PLAYER_REGEN_ENABLED sonrası yenilenir. Recursion
+guard var. Generated-spell tanıma, learned işareti, managed slot/binding sahipliği
+ve snapshot pickup/karşılaştırma iki tanınan heal gövdesini aynı canonical spell
+olarak kabul eder. Mouseover kapalı olsa da186263 native barda macro olarak kalır.
+
+Web canonical aksiyonu Shadow Mend olarak kalır. İlk kurulumda unlearned reserve
+kutusu açık olmalı; native Learning UI Apply makroyu oluşturur. Salt direct SPELL
+binding kullanan, Learning UI kurmamış profil kendiliğinden adaptive macro olmaz.
+Mevcut native Rebound makrosu varsa reload event'i onu yeniler. Seviye geçişinde
+tekrar web export gerekmez. Kişisel macro veya SavedVariables diskten değişmedi.
+
+Test_learning_guide yeni learned/unlearned, mouseover/direct, ikon, combat
+bekletme, stableidentity, edited/offspec korunumu kontrolleri geçti; bridge ve
+loadouts/native/recovery geçti (mock; gerçek level-up canlı kabul değil).
+0.22.3 ZIP/build-web ZIP/kurulu kaynak eşleşti; yedek:
+build/addon-backups/before-0.22.3-20261206-174826/ReboundBridge.
+Flutter kaynak değişmedi, test/build tekrarlanmadı. Git commit/push ve oyun girdisi
+yok. Kullanıcı /reload; gerekirse /rb→Learning UI→Apply, ardından mouseover heal
+ve gerçek öğrenme geçişini denemeli.
+
+
+## Pet bar yerleşimi — 7 Aralık 2026 / 0.22.4
+
+Kullanıcı pet barın ana skillbarlara girdiğini bildirdi. LearningGuide daha önce
+barPet/PetAB ayarlamıyor, kaynak ElvUI profilindeki konumu devralıyordu. Kurulu
+ElvUI petBar.lua/Profile.lua ile alan/mover adları doğrulandı. Rebound profilinde
+pet bar10×24px,3aralık,tek satır,scale multiplier1,backdrop kapalı; PetAB merkez
+BOTTOM y230. Beş ana satır y28..180, en üst buton212+padding; petbar230..254+padding,
+WA kaynakları280. Pet unitframe ile yatay alan da ayrıdır. Native pet/no vehicle/
+no override/no possess görünürlük koşulu korunur. Ana bar F8 listesine eklenmedi;
+pete özel keybind/action/macro değiştirilmedi. Önceki profil/actionbar/mover
+snapshot restore yolu bu değişikliği zaten kapsar.
+
+Native/loadouts/recovery ve ui_policy testleri geçti; beşsatır+framepadding,
+petframe ve WA geometrisi, görünürlük ve özgün profil korunumu assertions eklendi.
+Bunlar mock test; canlı pet summon/combat/vehicle görünümü henüz kabul edilmedi.
+0.22.4 kaynakları yedekli kuruldu, dosya hashleri eşleşti; kaynak ZIP ve web indirme
+ZIP'i güncel. Yedek build/addon-backups/before-0.22.4-* dizininde. Flutter kaynak
+ve oyun SavedVariables değiştirilmedi. Git commit/push veya oyun girdisi yok.
+Kullanıcı /reload ardından /rb→Learning UI→Apply uygulamalı; yalnız reload eski
+profildeki PetAB konumunu değiştirmez.
+
+
+## 2/X hard-filter düzeltmesi — 7 Aralık 2026 (güncel)
+
+Kullanıcı Hunter'da2/X boşken Shift ataması gördü; önceki ileri-hareket parmağını
+uygunsuz sayan hard-filter yanlış bulunup geri alındı. Kullanıcı açıkça S
+kuralının kalmasını, diğer uygun normal tuşlar boşken modifier'a geçilmemesini istedi.
+model.dart suitableSuggestedKey artık yalnız S/modifier-S için durağan sınırlaması
+uygular. İleri parmak çakışması movementKeyCost içinde10puan tercih maliyetidir;
+katman önce sıralandığından2/X normal tuşları Shift'ten önce kullanılabilir.
+Kilit/preserve ve açık shared-role atamaları korunur. Önceki notlarda2/X boşluğunu
+bilinçli sayan açıklamalar bu kullanıcı düzeltmesiyle geçersizdir.
+
+Audit4536 senaryosu36spec×21tek-talent×2mouse×3hareket için yeniden geçti;
+yalnız key eligibility değil, her otomatik modifier atamasında uygun alt katman
+tuşlarının dolu olması da artık denetlenir (açık shared-role rezervasyonu hariç).
+Hunter'ın üç spec'i için2/X doluluğu, modifier geçişi ve S korunumu regresyonu
+model_test içine eklendi. recommendation_test altkatman kontrollerinde2/X istisnası
+kaldırıldı; katman içi Shift-letter kontrolü forward-compatible harfleri kapsar.
+Report docs/MOVEMENT_BINDING_AUDIT.tr.md yeniden üretildi; USER_GUIDE ve
+RECOMMENDATION_AUDIT güncellendi. 99 Flutter testi geçti; flutter analyze temiz; web build başarılı. Bu kontroller otomatik testtir, canlı oyun kabulü değildir.
+Addon0.22.4 değişmedi; kişisel profiller/oyun/gitrepo geçmişi değiştirilmedi.
+Kullanıcı web Ctrl+F5→Generate→yeniden oyun importu yapmalı; eski kilitli atama
+korunacağı için yeniden yerleşmesini istediği spellin kilidini önce kaldırmalı.
+
+## Eksiksiz Hunter importu / hareket kontrolü — 7 Aralık 2026
+Kullanıcının SPEC253 V4 payloadında altı hareket satırı eksiksiz; NONE geçerlidir.
+Canlı hatanın kesin nedeni henüz doğrulanmadı. İncelemede Validate/Apply yollarının
+payloadı EditBox'a yazıp tekrar okuduğu bulundu. ReboundBridge.lua artık API'den
+verilen metni doğrudan parse eder, UI taslağını değiştirmez. Boş metne ayrı hata,
+eksik hareket satırlarına isimli hata eklendi; manuel Preview korunur.
+tools/test_import_payload.py kullanıcının tam bindings payloadı ile boş editor,
+API validate/apply, eksik TURNLEFT ve manuel Preview regresyonlarını doğruladı.
+test_bridge ve test_loadouts (native/recovery/workflows dahil) geçti. Bunlar Lua5.1
+API mock testleridir; canlı istemci kabulü bekliyor. 0.22.5 TOC, kaynak ve web ZIP
+güncellendi; kurulu iki dosya güncellendi, Lua hash eşleşti. Yedek:
+build/addon-backups/before-0.22.5-20261207-004231/ReboundBridge.
+Kişisel kayıtlar değiştirilmedi, push yapılmadı. Sonraki adım kullanıcı /reload ve
+aynı seti tekrar Apply; sürerse yeni hata metniyle canlı neden ayrıştırılmalı.
+## Git teslimi — 7 Aralık 2026
+Kullanıcının açık push talebi üzerine origin fetch edildi; uzak dal ile HEAD
+arasında ayrışma yoktu. Mevcut kaynak, test, doküman ve paket değişiklikleri birlikte
+commit için hazırlandı. windows/ yerel üretilmiş dosyaları, build/ yedekleri,
+kişisel SavedVariables ve profiller teslim dışındadır. git diff --check temiz.
+Son doğrulamalar: 99 Flutter testi, 4536 öneri senaryosu, analyze ve web build;
+0.22.5 import/bridge/loadouts Lua mock testleri başarılı. Canlı import hatasının
+kesin nedeni ve /reload sonrası kullanıcı kabulü hâlâ bekliyor.

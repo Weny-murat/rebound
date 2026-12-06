@@ -176,20 +176,24 @@ local function importBackups()
   end
   return ReboundImportBackups
 end
-local function previewImport()
+local function previewImport(payload)
   pending=nil; apply:Disable()
   if not ready() then return end
-  if input:GetText():match('^REBOUND_SET:') then
+  -- Button callbacks pass a frame. API callers pass the authoritative payload;
+  -- never round-trip saved sets through an EditBox to validate or apply them.
+  local source=type(payload)=='string' and payload or input:GetText()
+  if not source or source=='' then status:SetText('Paste a Rebound export first.'); return end
+  if source:match('^REBOUND_SET:') then
     if not ReboundLoadouts then status:SetText('Saved sets module is unavailable. Reinstall the complete addon.'); return end
     input:ClearFocus()
-    local ok,err=pcall(ReboundLoadouts.Open,ReboundLoadouts,input:GetText())
+    local ok,err=pcall(ReboundLoadouts.Open,ReboundLoadouts,source)
     if not ok then status:SetText('Cannot open set preview: '..tostring(err)); return end
     status:SetText('Loadout import opened. Review and save it in Sets, then Apply the saved set.'); return
   end
   local rows,seen,spells,report,actions,oldKeys={},{},{},{},{},{}
   local header=false
   local version
-  for line in input:GetText():gmatch('[^\r\n]+') do
+  for line in source:gmatch('[^\r\n]+') do
     if not header then
       if line~='REBOUND:1:70305' and line~='REBOUND:2:70305' and line~='REBOUND:3:70305' and line~='REBOUND:4:70305' and line~='REBOUND:5:70305' then status:SetText('Invalid header.'); return end
       version=line
@@ -266,7 +270,9 @@ local function previewImport()
     end
   end
   if version~='REBOUND:1:70305' then
-    for action in pairs(movementActions) do if not actions[action] then status:SetText('Incomplete movement profile.'); return end end
+    local missing={}
+    for action in pairs(movementActions) do if not actions[action] then missing[#missing+1]=action end end
+    if #missing>0 then table.sort(missing); status:SetText('Incomplete movement profile. Missing: '..table.concat(missing,', ')); return end
   end
   if (#rows==0 and not (ReboundGuide and ReboundGuide.requestedUtility and next(ReboundGuide.requestedUtility))) or #rows>80 then status:SetText('Expected 1 to 80 assignments.'); return end
   local native
@@ -364,15 +370,15 @@ ReboundImportAPI={
   Read=function() return input:GetText() end,
   Validate=function(payload)
     local reserved=reserveToggle:GetChecked()
-    input:SetText(payload); reserveToggle:SetChecked(true)
-    local ok,err=pcall(previewImport)
+    reserveToggle:SetChecked(true)
+    local ok,err=pcall(previewImport,payload)
     reserveToggle:SetChecked(reserved)
     if not ok then error(err) end
     if not pending then error(status:GetText()) end
     local rows=pending.rows; pending=nil; apply:Disable(); return rows
   end,
   Apply=function(payload)
-    input:SetText(payload); previewImport()
+    previewImport(payload)
     if not pending then error(status:GetText()) end
     applyImport()
     if not lastApplySuccess then error(status:GetText()) end
@@ -394,6 +400,10 @@ SLASH_REBOUNDBRIDGE1='/rb'
 SLASH_REBOUNDBRIDGE2='/rebound'
 SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
+  if command=='plater' or command:match('^plater%s') then
+    local ok,message=ReboundPlater:Run(command:match('^plater%s+(.+)$'))
+    print('Rebound: '..message); return
+  end
   if command=='ui' then
     -- A command opens a fresh review; repeating it must never apply a layout.
     setNativeReview(nil); f:Show(); nativePreview(); return

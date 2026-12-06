@@ -15,6 +15,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final p = Profile(catalogs.keys.first)..suggest();
+      p.assignSpell(104773, 'SHIFT-F');
       p.assignSpell(6201, 'ALT-B');
       p.assignSpell(698, 'CTRL-B');
       await tester.pumpWidget(
@@ -89,7 +90,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(KeyboardBoard), findsNWidgets(2));
+    expect(find.byType(KeyboardBoard), findsNWidgets(1 + (p.bindings.values.any((key) => key.startsWith('SHIFT-')) ? 1 : 0)));
     expect(find.byKey(const ValueKey('layer-ALT-')), findsNothing);
     expect(find.byKey(const ValueKey('layer-CTRL-')), findsNothing);
     return p;

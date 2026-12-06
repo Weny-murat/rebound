@@ -112,9 +112,9 @@ def render():
         # Runtime custom grow packs visible trackers; definitions carry no icon grid.
         assert len({t['uid'] for t in trackers})==len(trackers),label
         group=f'Rebound / {cls} / {name}'
-        p=dict(templateVersion=7,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
+        p=dict(templateVersion=9,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
                group=dict(id=group,uid=f'RB{sid:03d}Group1',key=f'{token}.{sid}'),trackers=trackers,
-               summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native triggers only. Friendly group auras show your affected-unit count and earliest expiry. Cooldown icons appear while recharging, not as rotation advice.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
+               summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
         for t in trackers:t['id']=group+' / '+t['label']+(' ('+t['kind']+')' if t['kind'] in ('buff','debuff','group_aura') else '')
         assert len({t['id'] for t in trackers})==len(trackers),label
         packages.append(p)

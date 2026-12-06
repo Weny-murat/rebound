@@ -57,8 +57,8 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==7)
-  assert(not data.load.use_combat) -- visible outside combat for the trial
+  assert(data.internalVersion==26 and data.reboundAura.version==9)
+  assert(data==p.c[3] or not data.load.use_combat) -- charges now combat-only
 end
 for i,data in ipairs(p.c) do
   assert(data.parent==nil) -- WA builds the installed graph after creating the children.
@@ -80,15 +80,8 @@ assert(p.c[2].triggers[2].trigger.use_attackable)
 assert(p.c[2].triggers[3].trigger.health_operator=='>' and p.c[2].triggers[3].trigger.health=='0')
 local cd=p.c[3].triggers[1].trigger
 assert(cd.spellName==17962 and cd.track=='charges' and not cd.use_showgcd)
-assert(not cd.use_ignoreSpellKnown and cd.genericShowOn=='showAlways')
--- Mechanic triggers remain native; the separately tested customGrow is layout-only.
-local function noCode(t)
-  for k,v in pairs(t) do
-    assert(k~='custom' and k~='customText' and k~='customTriggerLogic' and k~='do_custom')
-    if type(v)=='table' then noCode(v) end
-  end
-end
-noCode(p)
+assert(not cd.use_ignoreSpellKnown and cd.genericShowOn=='showOnCooldown')
+-- Native timers plus read-only long-CD gate are tested separately.
 local byKey={}; local ids={}; local allUIDs={}
 for i,def in ipairs(ReboundAuraDefinitions.trackers) do
   local data=p.c[i]; byKey[def.key]=data
@@ -115,7 +108,7 @@ assert(byKey.sacrifice.load.use_combat==false and byKey.sacrifice.load.talent.si
 assert(byKey.pet_missing.load.talent.multi[16] and byKey.pet_missing.load.talent.multi[17])
 assert(not byKey.pet_missing.load.talent.multi[18]) -- no pet alarm with Sacrifice selected
 assert(byKey.command_demon.triggers[2].trigger.use_HasPet==true)
-assert(#byKey.service_cd.triggers==4 and byKey.service_cd.triggers.disjunctive=='any')
+assert(#byKey.service_cd.triggers==5 and byKey.service_cd.triggers.disjunctive=='custom')
 assert(byKey.healthstone_missing.triggers[1].trigger.itemName==5512)
 assert(byKey.healthstone_missing.triggers[1].trigger.use_includeCharges==false)
 p.c[1].load.spec.single=1
@@ -214,7 +207,7 @@ for _,defs in pairs(ReboundAuraPackages) do
     assert(data.parent==nil and not uids[data.uid] and #data.uid==11); uids[data.uid]=true
     assert(data.load.class.single==defs.class and data.load.spec.single==defs.specIndex)
     for _,entry in ipairs(data.triggers) do
-      assert(entry.trigger.type~='custom' or (defs.specId==269 and data.reboundAura.key=='last_attack'))
+      assert(entry.trigger.type~='custom' or (defs.specId==269 and data.reboundAura.key=='last_attack') or entry.trigger.custom:sub(1,#ReboundAuraTemplates.longCooldownGate)==ReboundAuraTemplates.longCooldownGate)
     end
   end
 end

@@ -383,3 +383,19 @@ Template v7, Bridge0.21.8. README/kılavuz/coverage güncellendi. Yeni Git push 
 hash ile doğrulandı; yedek backups/before-0.21.8-da88a1f1. Oyun girdisi yok.
 Mevcut WA grupları otomatik değiştirilmedi; reload + ilgili eski Rebound grubu
 ve çocuklarını kaldırıp yeniden import kullanıcıda.
+
+
+### 6 Aralık 2026 — Retri WA/Plater ve hareket önerileri
+
+Salt-okunur SavedVariables incelemesinde Retri grup+30çocuk v7; 284px Holy Power
+ve kısa Crusader Strike/Judgment CD adayları bulunuyordu. Son v8 paketi kullanıcının
+eski importuna otomatik uygulanmamış. İstemci karakter seçimindeydi; oyuna girdi
+verilmedi. Modern WA placement kodunda BOTTOM anchor doğrulandı; gerçek placement
+metotlarıyla bütün Retri üçlü→ikili→tekli altkümeler mock frame ortamında çakışmasız.
+Metin bandı regresyonu Havoc gibi center+bottom iki etiket çakışmasını yeniden
+üretti; v9 üst/alt etiket ayrımı bunu giderdi. Canlı font/combat görüntüsü bekliyor.
+
+Plater kurulu kaynak side4=sağlık altı, side8=sağlık üstü. Kaynak profilden
+side4 devralmak cast alt alanında isim çakışmasına yol açabiliyor. Rebound profilv2
+side8/y3 isim ve order3 cast altı alanını açıkça seçiyor. Canlı kalabalık hedef
+kabulü yapılmadı. Kişisel kayıtlar/profiller diskten değiştirilmedi.

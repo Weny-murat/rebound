@@ -1,5 +1,29 @@
 import 'legion_catalog.dart';
 
+// Conservative Legion base-cast classification for the freed S key. Unknown
+// actions stay on mobile keys. Proc-only usage and moving channels (Penance,
+// Fists of Fury, Demonwrath, Barrage, Blooddrinker, Wraith Walk) are not inferred
+// from the word "Channeled". Temporary instant/free-cast procs do not move binds.
+const stationaryCastSpells = <int>{
+  29722, 348, 116858, 686, 30108, 198590, 234153, 196447, 152108,
+  157695, 193396, 104316, 105174, 27243, 211714, // Warlock
+  116, 133, 30451, 5143, 12051, 2120, 199786, 205021, 214634, 224968,
+  190356, 198929, // Mage (Scorch can move; proc Pyroblast stays mobile)
+  585, 2060, 2061, 596, 8092, 15407, 34914, 186263, 194509,
+  152118, 205065, 205351, 207946, 214621, 228260, // Priest
+  19750, 82326, 200652, 204150, // Paladin
+  5185, 8936, 190984, 194153, 202347, 202767, // Druid
+  8004, 77472, 1064, 188196, 188443, 51505, 117014, 197995,
+  205495, 207778, 210714, // Shaman
+  19434, 204147, // Hunter: Aimed Shot, Windburst
+  116670, 124682, 115175, 205406, 198898, // Monk
+  198013, 212084, // Demon Hunter
+  5782, 710, 1098, 9484, 118, 339, // Stationary control
+  6201, 688, 691, 697, 712, 755, 7328, 2006, 2008,
+  32375, 33076, 64843, 32546, 73920, 116011, 112948, 20707,
+  115176, 116694, 123986, 48438,
+};
+
 // PvE heuristics, not a rotation simulator. Lower values get easier keys first.
 const combatPriority = <int, int>{
   // Warlock rotation and active rotational talents.

@@ -5,6 +5,23 @@ local function copy(value)
   local result={}; for k,v in pairs(value) do result[k]=copy(v) end
   return result
 end
+local function modern()
+  return WeakAuras and WeakAuras.InternalVersion and WeakAuras.InternalVersion()==86
+end
+-- The schema86 port keeps UID lookup private. Read its display index without
+-- mutating SavedVariables or accessing the addon's private namespace.
+function ReboundAuras:FindByUID(uid)
+  if not WeakAuras then return nil end
+  if type(WeakAuras.GetDataByUID)=='function' then return WeakAuras.GetDataByUID(uid) end
+  local found
+  for _,data in pairs(WeakAurasSaved and WeakAurasSaved.displays or {}) do
+    if data.uid==uid then
+      if found then error('Duplicate aura UID. Inspect the affected groups in /wa; nothing overwritten.') end
+      found=data
+    end
+  end
+  return found
+end
 local function check()
   if InCombatLockdown() then error('Leave combat before opening the aura import.') end
   local version,build=GetBuildInfo()
@@ -13,15 +30,27 @@ local function check()
   local spec=index and GetSpecializationInfo(index)
   local defs=ReboundAuraPackages[spec]
   if not defs or select(2,UnitClass('player'))~=defs.class then error('No matching Legion spec package. Select an active specialization, then reopen Auras.') end
-  if not WeakAuras then error('Enable WeakAuras 2.16.3 and restart WoW.') end
-  if GetAddOnMetadata('WeakAuras','Version')~='2.16.3' or not WeakAuras.InternalVersion or WeakAuras.InternalVersion()~=26 then
-    error('Unsupported WeakAuras version. This prototype targets the reviewed 2.16.3 Legion port (schema 26).')
+  if not WeakAuras then error('Enable WeakAuras and restart WoW.') end
+  local legacy=GetAddOnMetadata('WeakAuras','Version')=='2.16.3' and
+    WeakAuras.InternalVersion and WeakAuras.InternalVersion()==26
+  local supportedModern=modern() and type(WeakAuras.IsLegion)=='function' and WeakAuras.IsLegion()
+  if not legacy and not supportedModern then
+    error('Unsupported WeakAuras version. Supported: Legion schema 26 (2.16.3) or schema 86 Legion port.')
   end
-  for _,name in ipairs({'Import','GetData','GetDataByUID','LoadOptions','PreAdd','IsLoginFinished'}) do
+  local required={'Import','GetData','PreAdd','IsLoginFinished'}
+  if legacy then
+    required[#required+1]='GetDataByUID'; required[#required+1]='LoadOptions'
+  else
+    required[#required+1]='OpenOptions'; required[#required+1]='IsOptionsOpen'
+    if not WeakAurasSaved or type(WeakAurasSaved.displays)~='table' then
+      error('WeakAuras display index is not ready. Wait for login to finish.')
+    end
+  end
+  for _,name in ipairs(required) do
     if type(WeakAuras[name])~='function' then error('WeakAuras is missing '..name..'. Restart with the complete addon installed.') end
   end
   if not WeakAuras.IsLoginFinished() then error('Wait for WeakAuras login to finish, then try again.') end
-  if not WeakAuras.regionTypes or not WeakAuras.regionTypes.icon or not WeakAuras.regionTypes.aurabar or not WeakAuras.regionTypes.dynamicgroup then
+  if legacy and (not WeakAuras.regionTypes or not WeakAuras.regionTypes.icon or not WeakAuras.regionTypes.aurabar or not WeakAuras.regionTypes.dynamicgroup) then
     error('WeakAuras regions are not ready. Wait for login to finish and try again.')
   end
   return defs
@@ -33,10 +62,13 @@ local function installed(defs)
   local group
   for _,def in ipairs(expected) do
     local byName=WeakAuras.GetData(def.id)
-    local byUID=WeakAuras.GetDataByUID(def.uid)
+    local byUID=ReboundAuras:FindByUID(def.uid)
     local existing=byUID or byName
     if existing then
       local marker=existing.reboundAura
+      if modern() and marker and marker.owner=='Rebound' and marker.compatibility~=86 then
+        error('Older Rebound package installed. Export a backup if needed, delete only this spec package group with its children in /wa, then import again for schema 86.')
+      end
       if marker and marker.owner=='Rebound' and marker.key==def.key and existing.uid==def.uid and
           type(marker.version)=='number' and marker.version<defs.templateVersion then
         error('Older Rebound package installed. Export a backup if needed, delete only this spec package group with its children in /wa, then import again.')
@@ -71,7 +103,7 @@ local function installed(defs)
     linked[id]=true
   end
   for _,def in ipairs(defs.trackers) do
-    local child=WeakAuras.GetDataByUID(def.uid)
+    local child=ReboundAuras:FindByUID(def.uid)
     if not linked[child.id] or child.parent~=group.id then
       error('Partial Rebound group: trackers exist but their parent links are incomplete. Nothing overwritten; inspect it in /wa.')
     end
@@ -124,6 +156,7 @@ function ReboundAuras:OpenImport(expectedSpec)
   if not allowed then return false,message end
   local target
   if repair then
+    if modern() then error('Incomplete Rebound group. Back up and remove only this Rebound group in /wa, then retry. Automatic legacy repair is disabled for schema 86.') end
     if type(WeakAuras.Add)~='function' or type(WeakAuras.SetImporting)~='function' then
       error('WeakAuras repair APIs are unavailable. Nothing changed.')
     end
@@ -138,10 +171,31 @@ function ReboundAuras:OpenImport(expectedSpec)
     target=WeakAuras.GetDataByUID(repair.uid)
     if not target then error('Empty-group repair could not be confirmed. Original group is backed up.') end
   end
-  local loaded=WeakAuras.LoadOptions()
+  local loaded
+  if modern() then
+    if not WeakAuras.IsOptionsOpen() then WeakAuras.OpenOptions() end
+    loaded=WeakAuras.IsOptionsOpen()
+  else
+    loaded=WeakAuras.LoadOptions()
+  end
   if not loaded then error('WeakAuras options could not load. Wait for login to finish or enable WeakAurasOptions and try again.') end
   -- Build fresh data: PreAdd/Import may mutate the supplied tables.
   local payload=ReboundAuraTemplates:Build(check())
+  if modern() then
+    -- Legacy transport lets WA construct the group links and run its own
+    -- schema26 -> schema86 migration; never relabel old data as schema86.
+    payload.v=1421; payload.m='d'
+    payload.d.reboundAura.compatibility=86
+    for _,child in ipairs(payload.c) do
+      child.reboundAura.compatibility=86
+      for _,entry in ipairs(child.triggers) do
+        local t=entry.trigger
+        if t.type=='custom' and t.events then
+          t.events=t.events:gsub('COMBAT_LOG_EVENT_UNFILTERED ', 'COMBAT_LOG_EVENT_UNFILTERED:SPELL_CAST_SUCCESS ')
+        end
+      end
+    end
+  end
   if target then payload.d=copy(target); payload.d.controlledChildren={} end
   local ok,result,detail=pcall(WeakAuras.Import,payload,target)
   if not ok then error('WeakAuras preview failed: '..tostring(result)) end
@@ -149,7 +203,7 @@ function ReboundAuras:OpenImport(expectedSpec)
   if result==false and detail~='Invalid update target. Importing as an unknown payload.' then
     error('WeakAuras preview failed: '..tostring(detail))
   end
-  if result==nil then error('WeakAuras preview did not confirm opening: '..tostring(detail)) end
+  if result==nil and (not modern() or detail~=nil) then error('WeakAuras preview did not confirm opening: '..tostring(detail)) end
   return true,'WeakAuras preview requested. Finish or cancel in its Import window. This is not installation confirmation. Reopen Auras afterwards to check whether the group exists.'
 end
 function ReboundAuras:ShowUI()

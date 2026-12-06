@@ -22,7 +22,7 @@ See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
 templates and spec-specific groups. Bridge 0.21.8 offers **all 36 Legion specs**
-through `/rb → Auras → Open WA import` for the reviewed WA 2.16.3 Legion port.
+through `/rb → Auras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
 Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
 use native triggers. All packages use presentation-only custom Lua for compact
 dynamic placement (32px mechanics, separate 24px recharge icons, 4px gaps). See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)

@@ -1,4 +1,4 @@
-# Öneri motoru denetimi — 4 Aralık 2026
+# Öneri motoru denetimi — 7 Aralık 2026
 
 ## Kapsam
 
@@ -18,6 +18,24 @@ web spec/draft geçişi ve export hata kontrolleri incelendi.
 | Yeni spec ortak rol ve fixed-layout tercihini varsayılana döndürüyordu | Yeni draft bu tercihleri mevcut profilden devralır; kayıtlı draft kendi ayarını korur |
 | Açıklamalar combat utility için zorunlu Shift izlenimi veriyordu | Katmandan bağımsız açıklama ve açık rol önceliği metni |
 
+## Hareket ve spell kullanım biçimi
+
+S önceliği korunur; kural bütün tuşlara ve kullanıcının ileri hareket tuşuna
+uyarlanır. W ileri hareketinde aynı parmak grubu W/2/S/X durağan cast için
+tercih edilir. Hareketli/belirsiz aksiyonlar için yalnız S yasaktır; 2/X ve diğer
+parmak çakışmaları aynı katmanda daha düşük tercih alır. Yan hareketle
+parmak çakışmaları daha düşük tercih alır. E/S/F gibi başka hareket düzenlerinde
+aynı sınıflama gerçek ileri hareket tuşuna uygulanır. Bu standart sol el oyun
+pozisyonuna dayalı sezgiseldir; bütün el boyutları veya mouse ile hareket biçimleri
+aynı değildir. Kullanıcı ataması ve kilit daima önceliklidir.
+
+Normal→Shift→Alt→Ctrl sırası uygun tuşlar arasında korunur. Uygun durağan spell
+olmayınca yalnız S boş kalabilir. 2/X dahil uygun normal tuş boşken otomatik
+modifier ataması yapılmaz (kilit/preserve ve açık ortak rol tercihleri hariç). Cast/channel sınıflaması muhafazakârdır; hareketli
+channel ve proc odaklı instant kullanım örnekleri ayrı ele alınır. Geçici buff,
+artifact/gear istisnaları canlı simüle edilmez. Ayrıntılı 36spec tablosu ve4536
+senaryo sonucu [hareket denetimi](MOVEMENT_BINDING_AUDIT.tr.md) içindedir.
+
 ## Kalan bilinçli davranışlar
 
 - Generate kilitli atamaları korur; diğerlerini öncelik sırasıyla yeniden üretir.
@@ -35,7 +53,7 @@ web spec/draft geçişi ve export hata kontrolleri incelendi.
 
 ## Kanıt ve sınır
 
-95 Flutter testi geçti; analyze temiz. `recommendation_test.dart` 36 spec için
+99 Flutter testi geçti; Retri ve remap parmak grubu davranışı doğrulandı. `recommendation_test.dart` 36 spec için
 opsiyonel seçimler, excluded ve preserve yollarında alt katman boşluklarını denetler.
 `recommendation_audit_test.dart` 36 × 21 × 2 = 1512 talent/mouse senaryosunda
 çakışmasız üretim, deterministik Generate ve JSON round-trip kontrol eder.
