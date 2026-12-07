@@ -32,10 +32,14 @@ geçmişi değiştirmez. Aynı saldırının ikinci başarılı cast'i tekrar bi
 Tuşa basma veya başarısız deneme bu geçmişi değiştirmez. Son saldırı ikonunun altındaki
 `Last attack - avoid repeat` metni bir rotasyon emri değildir.
 
-Aday uygun saldırı listesi: Tiger Palm100780, Blackout Kick100784, RSK107428,
+Legion dönemindeki test matrisiyle eşleştirilen saldırı listesi: Tiger Palm100780, Blackout Kick100784, RSK107428,
 FoF113656, SCK101546, CJL117952, Chi Burst123986, Chi Wave115098, RJW116847,
 WDP152175, Windlord205320, Touch of Death115080, Flying Serpent Kick101545.
-Bu listenin her üyesinin sunucudaki Combo Strikes etkisi, özellikle ToD/FSK ve
+[Babylonius'un 26 Temmuz 2016 testi](https://www.peakofserenity.com/2016/07/26/spotlight-hit-combo-and-mastery/)
+FSK ve ToD'yi combo filler olarak doğrular; Roll, interrupt, Karma, SEF ve
+Serenity bu geçmişi değiştirmez. Planner Movement/Utility rolü mastery uygunluğu
+anlamına gelmez. FSK'yı yalnız hareket spell'i diye çıkarmak doğru değildir.
+Bu listenin Tauri sunucusundaki Combo Strikes etkisi, özellikle ToD/FSK ve
 channel başlangıcı, **canlı kabul bekliyor**; tam mastery simülatörü değildir.
 Hit Combo stacki bu listeden hesaplanmaz: doğrudan aura196741 okunur.
 Reload, world girişi, ölüm ve oyuncunun spec değişimi belirsiz geçmişi temizler.

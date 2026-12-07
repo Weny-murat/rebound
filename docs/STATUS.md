@@ -1,6 +1,6 @@
 # Rebound durum raporu
 
-4 Aralık 2026 · **Bridge 0.21.8 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+7 Aralık 2026 · **Bridge 0.24.5 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
 Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](LOCAL_TRIAL.tr.md).
 Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
 kendiliğinden başlatılmaz; yayınlama yapılmadı.
@@ -9,6 +9,7 @@ kendiliğinden başlatılmaz; yayınlama yapılmadı.
 
 | Alan | Mevcut durum | Sınır |
 | --- | --- | --- |
+| Oyun içi Plan | `/rb`: spellbook/talent, klavye, capture, kilit/hariç, Generate, reviewed Apply; 36 spec için 900 web parity senaryosu | Deneysel; canlı UI kabulü, özel macro/click-only editörü, kayıtlı seti taslağa alma ve practice açık |
 | Web editörü | İngilizce arayüz; TR/EN Q, drag/drop, menü ve hover capture; hareket tuşu düzenleme, kilit, hariç tuş, reset | Browser/OS kısayolları girişleri yakalayabilir |
 | Öneriler | Tüm spec'lerde ortak Normal → Shift → Alt → Ctrl havuzu; talent/pet/macro/ortak rol kuralları | Ortak rol ve mouse tercihleri açık istisnadır; kişisel erişim ölçümü ve rotasyon simülasyonu yok |
 | Profil | Spec/mod taslakları, JSON indir/yükle, kilitlerin Generate ile korunması | Bir spec/mod için tek tarayıcı taslağı; bulut ve history yok |
@@ -26,8 +27,8 @@ kendiliğinden başlatılmaz; yayınlama yapılmadı.
 ## WeakAuras kapsamı
 
 32px mekanik ikonları ve24px cooldownlar ayrı satırlarda; gizlenen ikonlar boşluk
-bırakmaz. Cooldownlar combat sırasında yeniden dolarken görünür; charge takibi
-korunur. Bütün paketlerde sunum amaçlı custom Lua, WW'de ayrıca başarılı saldırı
+bırakmaz. Cooldown ve charge ikonları yalnız savaşta, toplam cooldown/recharge süresi en az
+45 saniyeyken yeniden dolum sırasında görünür. Bütün paketlerde yerleşim ve CD filtresi için custom Lua, WW'de ayrıca başarılı saldırı
 takibi vardır. 28spec'e35 native aura eklendi; pet/grup alıcısı hataları düzeltildi.
 
 756 talent: **82 mekanik+CD, 78 mekanik, 155 yalnızCD, 441 inceleme bekliyor**.
@@ -42,12 +43,12 @@ Auras menüsünden yeniden import edilir.
 
 - Son WA kontrolleri: 36spec/1020tracker,756talent, unit/caster, talent gates,
   dolu/seyrek/boş layout ve gerçek kurulu WA import/grow kodu mock ortamda geçti.
-- Son web/model denetimi:95Flutter testi ve1512talent/mouse senaryosu geçti;
+- Son web/model denetimi:99 Flutter testi ve 4536 hareket/talent/mouse senaryosu geçti;
   analyze temiz. Bunlar tüm talent kombinasyonları veya DPS optimumu kanıtı değil.
-- 0.21.8 lokal web build/ZIP başarılı; kurulu addon dosyaları hash ile eşleşti.
+- 0.23.0 lokal web build/ZIP başarılı; kurulu addon dosyaları hash ile eşleşti.
 - Gerçek oyun: önceki Destruction import/restore ve Healthstone kullanımı gözlendi;
   4Aralık party/raid moverlarının öğrenme barlarından ayrıldığı doğrulandı.
-  Yeni0.21.8 WA ve castbar/resource davranışları canlı kabul almış sayılmaz.
+  Yeni0.23.0 WA ve castbar/resource davranışları canlı kabul almış sayılmaz.
 
 ## Öncelikli kalanlar
 

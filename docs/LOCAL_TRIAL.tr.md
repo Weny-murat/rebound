@@ -399,3 +399,226 @@ Plater kurulu kaynak side4=sağlık altı, side8=sağlık üstü. Kaynak profild
 side4 devralmak cast alt alanında isim çakışmasına yol açabiliyor. Rebound profilv2
 side8/y3 isim ve order3 cast altı alanını açıkça seçiyor. Canlı kalabalık hedef
 kabulü yapılmadı. Kişisel kayıtlar/profiller diskten değiştirilmedi.
+
+## 4 Aralık — girişte WeakAuras BuffTrigger.lua:900 hatası
+
+Kullanıcı yeniden giriş sonrası table index is nil bildirdi (14:49:57).
+Kurulu WeakAuras/BuffTrigger.lua:900, groupMembers[WeakAuras.myGUID] = WeakAuras.me.
+GroupRosterUpdate, myGUID boşsa UnitGUID(player) alıyor fakat bunun da nil döndüğü
+ilk giriş durumunu kontrol etmiyor. Fonksiyon gerçek kaynak dosyasından çıkarılıp
+Lua5.1 mock ortamda, hiçbir Rebound/aura tanımı yüklenmeden çalıştırıldı: GUID nil
+iken aynı table index is nil; geçerli GUID ile başarılı. Rebound kaynaklarında
+myGUID/GroupRosterUpdate değişikliği yok. Bu, WA portunun erken giriş GUID guard
+hatasıdır; belirli bir aura payload bozulması kanıtı değildir. Canlı olay sırası
+ölçülmedi. Rebound veya üçüncü parti addon/SavedVariables değiştirilmedi. Kalıcı
+çözüm WA fonksiyonunda GUID hazır değilken tabloya yazmayıp gecikmeli tekrar
+kontrol etmektir. Kullanıcıya teşhis bildirildi; aura silme gerekmiyor.
+
+## 4 Aralık — WW Flying Serpent Kick itirazının doğrulanması
+
+Kullanıcı FSK'nın utility olduğu için son combo saldırısı olarak görünmemesi
+olasılığını bildirdi. İlk yanıt çıkarılacağını ima etti; araştırma bu varsayımı
+desteklemedi. Babylonius'un 26Temmuz2016 doğrudan test matrisi FSK/ToD/CJL dahil
+13 saldırının combo filler olduğunu, Roll/Karma/SEF/Serenity vb. hariç olduğunu
+belirtiyor: https://www.peakofserenity.com/2016/07/26/spotlight-hit-combo-and-mastery/
+Runtime eligible listesi bu kaynakla eşleşiyor; FSK çıkarılmadı. Planner hareket
+rolüyle mastery eligibility karıştırılmamalı. 13 kabul ve20 utility ret kontrolü,
+TP→Roll→TP repeat / TP→FSK→TP nonrepeat regresyonu eklendi. Bunlar tarihsel liste
+ve olay işleme testidir; Tauri canlı mekanik kanıtı değildir. Hit Combo stacki
+zaten gerçek aura196741 üzerinden bağımsız okunuyor. Addon sürümü değiştirilmedi;
+yeniden import/kurulum gerekmez. Test ve provenance dokümanı güncellendi.
+
+## 7 Aralık — iş bilgisayarında Git güncelleme ve değerlendirme
+
+Güncel HEAD/main ve origin/main:57ad016 (f4b8c84 üzerinden fast-forward).
+Kaynak Bridge0.22.5; bu makinede kurulu addon hâlâ0.21.8 ve WA2.16.3/schema26.
+Bu işlem oyun kurulumu/web build veya publish/push yapmadı; yalnız Git alındı.
+Evdeki kurulum/test notları bu makinede kurulum yapıldığı anlamına gelmez.
+
+Yerel FSK kanıtı/testleri ve BuffTrigger900 teşhisi korundu. Geçici stash
+pre-pull local FSK audit 2026-12-07 yedek olarak tutuluyor; apply tamamlandı.
+SHARED_MEMORY/LOCAL_TRIAL metin çakışmaları her iki içeriği koruyarak çözüldü;
+kod çakışması yok. .vscode korunuyor. Commitlenmemiş değişiklikler bu yerel
+inceleme notları/testleridir; upstream kaynaklar eski sürümle değiştirilmedi.
+
+Bu makinede yeniden:99Flutter testi PASS, analyze temiz,4536 hareket/talent/mouse
+senaryosu PASS. Python test_bridge/binding_labels/loadouts/spellbook/import_payload/
+ui_policy/aura_catalog/aura_layout/auras PASS; mevcut WA26 kaynak destekli
+import/grow testleri PASS. WA86 gerçek kaynak testi uygun kurulum olmadığı için
+burada tekrarlanmadı. Hiçbiri canlı istemci kabulü değildir.
+
+İnceleme: import Validate/Apply editor round-trip kaldırılmış; payload doğrudan
+parse ediliyor. S durağan spell ayrımı kullanıcı ev tercihi;2/X soft-cost,
+katman sırası korunuyor. WA >=45sCD filtresi charges dahil (önceki tüm charge
+sürekli görünür yaklaşımını değiştirir); templatev9. ElvUI pet bar/unitframe,
+Plater apply/restore ve Disc adaptive heal macro eklenmiş. İncelenen yollar ve
+testlerde yeni bloklayıcı kod hatası saptanmadı; kapsamlı canlı doğruluk iddiası yok.
+README ve STATUS hâlâ0.21.8 gösteriyor; genel rapor/feature metinleri son davranışla
+senkronize edilmeli. MOVEMENT_BINDING_AUDIT generator metnindeki unknown→forward
+finger verilmez cümlesi artık hard-filter olmayan2/X kuralıyla çelişiyor; kod/test
+2/X'i uygun alt katmanda dolduruyor. Canlı Hunter import hatasının kesin nedeni,
+modernWA, petbar ve adaptiveheal geçiş kabulü açık.
+
+## 7 Aralık — iş bilgisayarı addon kurulumu / 0.22.6
+
+Kullanıcı addon güncelleme ve bulunan düzeltmeleri istedi. Schema86 boş-grup
+Review hatası düzeltildi: desteklenmeyen Complete WA import düğmesi yerine
+false + manuel export/remove/reimport açıklaması döner; legacy26 onarımı korunur.
+Yeni test_aura_review.py her iki şemayı, import çağrılmamasını ve kişisel verinin
+korunumunu mock ile doğrular. Templatev9 değişmedi; mevcut v9 tekrar import istemez.
+Import açıklamaları custom Lua CD filtresini de belirtir. README/STATUS/FEATURE/
+WEB_PLAN/ROADMAP ve kullanıcı/kabul kılavuzu sürüm ve WA port bilgileri güncellendi.
+Hareket audit üreticisi ve çıktısındaki ileri parmak hard-filter iddiası düzeltildi.
+
+Review/auras (kurulu26kaynaklarıyla)/catalog/import_payload/ui_policy/loadouts
+mock kontrolleri geçti. Flutter kaynakları önceki turdaki99test/analyze/4536audit
+sonrasında değiştirilmedi. Addon13dosya hash kontrolüyle kuruldu; eski0.21.8 yedeği
+backups/before-0.22.6-c8ec5cc2. ZIP yeniden üretildi. Oyun girdisi, SavedVariables,
+kişisel WA veya üçüncü parti addon değişikliği/push yok. Önceki BuffTrigger900
+üçüncü parti GUID hatası bu Rebound düzeltmesinin kapsamına alınmadı.
+
+Lokal Flutter web build başarılı; build/web indirme ZIP’i kaynak ZIP ile hash
+eşleşti. Deneme: /reload → /rb Learning UI → Apply; eski WA paketini v9 için
+ilgili grup bazında yeniden import. Web Ctrl+F5 → Generate → import.
+
+## 7 Aralık — 0.23.0 sade günlük import akışı
+
+Ana /rb ekranında Import text + Settings & recovery + Sets; eski tanılama,
+macro/Auras, tercih ve restore araçları gelişmiş görünümde. Draft korunur.
+Preview, raw ve named payloadı Loadouts tam review ekranına taşır. Review/Save
+çift tıklaması kaldırıldı: inceleme açılışta hazırlanır; Apply Save+Apply yapar.
+İsim/native tercih değişiminde inceleme yenilenir; stale review, geçersiz payload,
+combat/spec/kapasite ve rollback kuralları korunur. importNativeBars tercihi
+hatırlanır; click-only native ister. Hata halinde onaylanan set kaydedilmiş
+kalabilir, başarı mesajı yerine mevcut hata gösterilir. WA/Plater otomatik import
+veya overwrite edilmez; bu sürüm ilk sadeleştirme adımıdır.
+
+Günlük native importta unitframe/general/auras/pet ve ElvAB dışı moverlar korunur;
+ana barlar yeni binding/fixed-compact düzenini izler. Açık Learning UI Apply
+bilinçli yeniden kurulumdur, görünümü sıfırlar. Loadouts Recovery altındaki
+restore/capture araçları varsayılan gizlidir. Templatev9 değişmedi.
+
+Yeni test_simple_flow: advanced görünürlük, preview sırasında işlem olmaması,
+tek Apply kaydet/geçiş, hatırlanan tercih, bozuk payload ve kişisel mover korunumu
+PASS. Native/recovery/workflows/loadouts/import/UIreview testleri PASS (mock).
+Addon0.23.0 yedekli kuruldu: backups/before-0.23.0-233f8eb7; dosya hashleri eşleşti.
+Web build başarılı. Canlı görünüm/kullanım kabulü yok; oyun girdisi/push yok.
+Kullanıcı /reload → /rb → paste → Preview → Apply ile deneyebilir.
+
+
+## 7 Aralık — iş bilgisayarı addon kurulumu / 0.22.6
+
+Kullanıcı addon güncelleme ve bulunan düzeltmeleri istedi. Schema86 boş-grup
+Review hatası düzeltildi: desteklenmeyen Complete WA import düğmesi yerine
+false + manuel export/remove/reimport açıklaması döner; legacy26 onarımı korunur.
+Yeni test_aura_review.py her iki şemayı, import çağrılmamasını ve kişisel verinin
+korunumunu mock ile doğrular. Templatev9 değişmedi; mevcut v9 tekrar import istemez.
+Import açıklamaları custom Lua CD filtresini de belirtir. README/STATUS/FEATURE/
+WEB_PLAN/ROADMAP ve kullanıcı/kabul kılavuzu sürüm ve WA port bilgileri güncellendi.
+Hareket audit üreticisi ve çıktısındaki ileri parmak hard-filter iddiası düzeltildi.
+
+Review/auras (kurulu26kaynaklarıyla)/catalog/import_payload/ui_policy/loadouts
+mock kontrolleri geçti. Flutter kaynakları önceki turdaki99test/analyze/4536audit
+sonrasında değiştirilmedi. Addon13dosya hash kontrolüyle kuruldu; eski0.21.8 yedeği
+backups/before-0.22.6-c8ec5cc2. ZIP yeniden üretildi. Oyun girdisi, SavedVariables,
+kişisel WA veya üçüncü parti addon değişikliği/push yok. Önceki BuffTrigger900
+üçüncü parti GUID hatası bu Rebound düzeltmesinin kapsamına alınmadı.
+
+Lokal Flutter web build başarılı; build/web indirme ZIP’i kaynak ZIP ile hash
+eşleşti. Deneme: /reload → /rb Learning UI → Apply; eski WA paketini v9 için
+ilgili grup bazında yeniden import. Web Ctrl+F5 → Generate → import.
+
+## 7 Aralık — 0.23.0 sade günlük import akışı
+
+Ana /rb ekranında Import text + Settings & recovery + Sets; eski tanılama,
+macro/Auras, tercih ve restore araçları gelişmiş görünümde. Draft korunur.
+Preview, raw ve named payloadı Loadouts tam review ekranına taşır. Review/Save
+çift tıklaması kaldırıldı: inceleme açılışta hazırlanır; Apply Save+Apply yapar.
+İsim/native tercih değişiminde inceleme yenilenir; stale review, geçersiz payload,
+combat/spec/kapasite ve rollback kuralları korunur. importNativeBars tercihi
+hatırlanır; click-only native ister. Hata halinde onaylanan set kaydedilmiş
+kalabilir, başarı mesajı yerine mevcut hata gösterilir. WA/Plater otomatik import
+veya overwrite edilmez; bu sürüm ilk sadeleştirme adımıdır.
+
+Günlük native importta unitframe/general/auras/pet ve ElvAB dışı moverlar korunur;
+ana barlar yeni binding/fixed-compact düzenini izler. Açık Learning UI Apply
+bilinçli yeniden kurulumdur, görünümü sıfırlar. Loadouts Recovery altındaki
+restore/capture araçları varsayılan gizlidir. Templatev9 değişmedi.
+
+Yeni test_simple_flow: advanced görünürlük, preview sırasında işlem olmaması,
+tek Apply kaydet/geçiş, hatırlanan tercih, bozuk payload ve kişisel mover korunumu
+PASS. Native/recovery/workflows/loadouts/import/UIreview testleri PASS (mock).
+Addon0.23.0 yedekli kuruldu: backups/before-0.23.0-233f8eb7; dosya hashleri eşleşti.
+Web build başarılı. Canlı görünüm/kullanım kabulü yok; oyun girdisi/push yok.
+Kullanıcı /reload → /rb → paste → Preview → Apply ile deneyebilir.
+
+## 7 Aralık 2026 — 0.24.0 addon Plan (mock doğrulama)
+
+Kullanıcı tek yerden kontrol için geliştirmeyi onayladı. Web korunarak Plan
+addona taşındı; üç yeni Lua dosyası ve per-character PlannerDB TOC kaydı eklendi.
+36 spec/900 senaryoda Dart-Lua exact priority/assignment parity geçti; bunlar
+varsayılan ve tek talent varyantları, bütün talent kombinasyonlarının kanıtı değil.
+Planner UI mock testleri gerçek oyun yazımı olmadığını, lock/exclude/parked talent,
+spell filtreleme, set decode, reset/spec izolasyonunu doğruladı. Simple flow ve
+import/native/loadouts/recovery mock kontrolleri geçti. Canlı UI testi yapılmadı.
+
+16dosya hash eşleştirilerek kuruldu; yedek backups/before-0.24.0-02a47e2f.
+Flutter web build ve ZIP hash eşleşmesi başarılı. Tam oyun restart gerekir.
+Custom macro/click-only/practice/var olan seti taslağa yükleme henüz taşınmadı.
+Git push, SavedVariables değişikliği veya oyun girdisi yapılmadı.
+
+## 7 Aralık — 0.24.1 doğrudan hareket ataması ve klavye
+
+Kullanıcı A→Strafe Left akışını bulamadı, klavye görünümünü yetersiz buldu.
+Altı hareket aksiyonu seçili tuşun hemen altında; aynı tuştaki eski hareket atomik
+olarak değiştirilir, spell çakışması açık hata verir. Clear key hareketi de kaldırır.
+Şaşırtmalı sıralar, modifier kapları, büyük ikon/renkli seçili key ve aksiyon başlığı.
+Mock kullanıcı akışı/çakışma testleri ve 900 parity senaryosu geçti. Canlı görsel
+kabul yapılmadı. 16dosya hash doğrulamasıyla kuruldu; yedek before-0.24.1-f8448045.
+Web build ve paket yenilendi. Push/oyun girdisi/SavedVariables müdahalesi yok.
+
+## 7 Aralık — 0.24.2 referans klavye görünümü
+
+Kullanıcı gönderdiği ekran görüntüsündeki tam klavye/tuşu dolduran ikon yaklaşımını
+istedi. PlannerUI tam Q silueti, F/navigation/mouse alanı, full-key texture, köşe
+label ve hareket glyph'lerine geçti. Geniş manuel key whitelist; F8 reserved.
+Generate havuzu değişmedi. Noktalama/sistem tuşlarının bir kısmı read-only bağlam.
+Planner UI/import_payload (native/recovery/loadouts dahil) mock PASS;900parityPASS.
+Canlı görsel kontrol yok. Hash doğrulanarak kuruldu; backup before-0.24.2-829cf5c6.
+Web build başarılı, push/oyun girdisi yok. /reload ile denenebilir.
+
+## 7 Aralık — 0.24.3 kompakt taslak görünümü
+
+Kullanıcı gereksiz klavye alanları kesilmiş yeni referans gönderdi. /rb artık
+kompakt preview; dolu spell/movement ikonları,38px/1px çerçeve, ince toolbar ve
+yarı saydam zemin. Edit keys tam editör; ikon tıklamak seçili tuşla açar.
+Boş satırlar kırpılır; yatay geometri ve modifier mouse sırası korunur.
+Compact view draft'tır, secure combat bar/aktif binding overlay değildir.
+Mock görünürlük/layer/edit ve önceki UI/native regressions PASS;900parityPASS.
+Canlı görsel kabul yok. Backup before-0.24.3-40aeb9dd; dosya hashleri ve web build
+başarılı. /reload ile denenebilir. Push veya oyun girdisi yok.
+
+## 7 Aralık — 0.24.4 menü stili ve Learning UI erişimi
+
+Eski panel/planner/set düğmelerine ortak düz koyu stil. Kompakt panel ve geniş
+editörde doğrudan Learning UI / ElvUI girişi; temiz review ekranında Apply Learning
+UI, Refresh preview, Back to planner. /rb ui aynı yol. Mock readonly review,
+explicit Apply, re-review ve import/planner regresyonları PASS; canlı kabul yok.
+Yedek before-0.24.4-70763a7c;16dosya hash eşleşti; web build PASS. Push/oyun girdisi yok.
+
+## 7 Aralık — 0.24.5 özgün tema yüzeyi
+
+Kullanıcı standart addon yerine asset/ElvUI benzeri tasarım istedi. Özgün64x64
+ThemeSurface.tga ve üretici eklendi; panel/button/input/close/keycap teması
+planlayıcı, bridge ve loadouts'ta tutarlı hale getirildi. Third-party artwork yok.
+Mock simple_flow/planner_ui PASS, canlı görünüm henüz denenmedi.17dosya hash
+kurulumu, backup before-0.24.5-67220596, web build PASS. Yeni texture için tam
+restart önerildi. Push/oyun girdisi yok.
+
+## 7 Aralık — kullanıcı görünüm onayı ve Git teslimi
+
+Kullanıcı 0.24.5 görünümünü onaylayıp Git'e gönderilmesini istedi. Bu onay yalnız
+arayüz görünümü içindir. Biriken planner/import/tema/WA Review kaynakları ve
+üreticiler/testler/paket/dokümanlar teslim ediliyor. Planner900parity, planner_ui,
+simple_flow, aura_review, import_payload zinciri PASS; addon ZIP birebir kaynak
+kontrolü PASS. Kişisel .vscode ve yerel veriler commit dışında.

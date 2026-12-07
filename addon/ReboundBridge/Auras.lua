@@ -114,6 +114,9 @@ end
 function ReboundAuras:Review()
   local defs=check()
   local complete,repair=installed(defs)
+  if repair and modern() then
+    return false,'Incomplete Rebound group. Export a backup if needed, delete only this spec group with its children in /wa, then import again. Automatic repair is unavailable for schema 86.'
+  end
   if repair then
     return true,([[INCOMPLETE SPEC IMPORT: 0 / %d TRACKERS
 
@@ -131,7 +134,7 @@ To use a newer template, export a backup if needed, then delete only this group 
   if defs.specId~=267 then
     return true,defs.summary..[[
 
-Import includes only this spec. Compact layout uses presentation-only Lua; WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
+Import includes only this spec. Custom Lua handles layout and the 45-second cooldown filter; WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
 
 Source-reviewed prototype; live acceptance and complete gear/set coverage are pending. Finish or cancel in the WeakAuras import window.]]
   end
@@ -141,7 +144,7 @@ Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and
 
 Life Tap buff Missing appears in combat only with Empowered Life Tap selected. Low mana is a separate neutral warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included. No personal aura pack is assumed.
 
-Talent/spec gates update in game. Missing/ready checks do not cast anything. Native mechanic triggers; compact layout uses presentation-only Lua. No new bindings.
+Talent/spec gates update in game. Missing/ready checks do not cast anything. Native aura/resource triggers; custom Lua handles layout and the 45-second cooldown filter. No new bindings.
 
 Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/legendary coverage and server-specific aura behavior. This is not an all-class or fully live-certified package.
 

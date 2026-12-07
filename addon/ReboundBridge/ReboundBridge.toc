@@ -1,9 +1,9 @@
 ## Interface: 70300
 ## Title: Rebound Bridge
 ## Notes: Experimental Legion keybind import
-## Version: 0.22.5
+## Version: 0.24.5
 ## SavedVariables: ReboundBackup, ReboundSettings
-## SavedVariablesPerCharacter: ReboundCharacterSnapshot, ReboundGuideState, ReboundImportBackups, ReboundLoadoutDB
+## SavedVariablesPerCharacter: ReboundCharacterSnapshot, ReboundGuideState, ReboundImportBackups, ReboundLoadoutDB, ReboundPlannerDB
 BindingLabels.lua
 LearningGuide.lua
 SpecCatalog.lua
@@ -15,3 +15,6 @@ AuraTemplates.lua
 Auras.lua
 ReboundBridge.lua
 Loadouts.lua
+PlannerData.lua
+Planner.lua
+PlannerUI.lua

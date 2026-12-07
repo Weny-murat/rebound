@@ -110,8 +110,8 @@ Orta parmak W/2/S/X; yüzük 1/Q/A/Z; işaret E/R/T/D/F/G/C/V/3/4/5 varsayılır
 S yalnız durağan cast için ayrılır. 2/X dahil diğer parmak çakışmaları yalnız
 aynı katmandaki tercih sırasını etkiler; uygun normal tuş boşken modifier atlanmaz.
 Normal → Shift → Alt → Ctrl sırası uygun tuşlar arasında korunur. Manuel/kilitli
-atamalar korunur. Bilinmeyen spell/macro hareketli kabul edilerek ileri hareket
-parmağına verilmez. Geçici instant proc/gear istisnaları canlı simüle edilmez.
+atamalar korunur. Bilinmeyen spell/macro hareketli kabul edilir; ileri hareket
+parmağı aynı katmanda daha az tercih edilir, fakat yasaklanmaz. Geçici instant proc/gear istisnaları canlı simüle edilmez.
 S durağan kullanım önceliğini korur. Scorch, Penance, Fists of Fury, Demonwrath,
 Tranquility (Legion artifact), proc odaklı Pyroblast/Flurry hareketli taraftadır.
 

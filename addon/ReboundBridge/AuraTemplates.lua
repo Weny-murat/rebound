@@ -255,7 +255,11 @@ ReboundAuraTemplates.longCooldownGate = [[function()
 ]]
 
 -- Legion CLEU passes arguments directly. Only player successful eligible casts
--- change history; damage ticks, pets, failed casts and utility are ignored.
+-- change history; damage ticks, pets, failed casts and non-combo utility are ignored.
+-- Eligibility is NOT the planner's Movement/Utility role. Legion FSK and ToD
+-- count as combo fillers in Babylonius' tested 2016 ability matrix:
+-- https://www.peakofserenity.com/2016/07/26/spotlight-hit-combo-and-mastery/
+-- This establishes the historical list, not Tauri-specific CLEU acceptance.
 ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
   if event=='OPTIONS' then return false end
   if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_DEAD' or event=='PLAYER_SPECIALIZATION_CHANGED' then

@@ -1,6 +1,6 @@
 # Rebound roadmap
 
-Current delivery: **Bridge 0.21.8 / local Flutter web**.
+Current delivery: **Bridge 0.23.0 / local Flutter web**.
 See [Status](STATUS.md) for the current evidence and [Feature set](FEATURE_SET.md)
 for implemented behavior. Public hosting is not configured.
 

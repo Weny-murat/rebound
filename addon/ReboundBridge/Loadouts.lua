@@ -153,7 +153,7 @@ function api:Review(set)
   local lines={'SET: '..set.name,'Spec: '..set.spec,'Native bars: '..tostring(set.native==true),
     'Layout: '..(set.fixedPositions and 'fixed coordinates / 12 columns' or 'compact rows'),
     'Mouseover: '..tostring(set.mouseover==true),'Missing custom/rez macros: '..#macros,
-    'Saving approves this set for one-click switching. Talent changes require game permission.',
+    'Apply saves this set and switches talents, macros and bindings. Talent changes require game permission.',
     'If interrupted, talents may be partially changed; Restore previous set retries the previous talents.',
     'Generated macros are retained. Equipment and specialization are not changed.'}
   for row=1,7 do if set.talents[row] then lines[#lines+1]='Talent '..row..': '..tostring(GetSpellInfo(set.talents[row]) or set.talents[row]) end end
@@ -266,10 +266,10 @@ panel:SetSize(690,660); panel:SetPoint('CENTER'); panel:SetFrameStrata('FULLSCRE
 panel:SetBackdrop({bgFile='Interface/Tooltips/UI-Tooltip-Background',edgeFile='Interface/Tooltips/UI-Tooltip-Border',tile=true,tileSize=16,edgeSize=16})
 panel:SetBackdropColor(.06,.08,.12,1); panel:EnableMouse(true); panel:Hide()
 local title=panel:CreateFontString(nil,'OVERLAY','GameFontNormalLarge'); title:SetPoint('TOP',0,-18); title:SetText('Rebound / Saved sets')
-local close=CreateFrame('Button',nil,panel,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT',-4,-4)
+local close=CreateFrame('Button',nil,panel,'UIPanelButtonTemplate'); close:SetPoint('TOPRIGHT',-5,-5);if ReboundUI then ReboundUI:Close(close,panel) end
 local name=CreateFrame('EditBox','ReboundSetName',panel,'InputBoxTemplate'); name:SetSize(200,26); name:SetPoint('TOPLEFT',24,-52); name:SetAutoFocus(false); name:SetMaxLetters(80)
 local native=CreateFrame('CheckButton',nil,panel,'UICheckButtonTemplate'); native:SetPoint('TOPLEFT',235,-50)
-local nt=native:CreateFontString(nil,'OVERLAY','GameFontHighlight'); nt:SetPoint('LEFT',native,'RIGHT',0,0); nt:SetText('Native bars')
+local nt=native:CreateFontString(nil,'OVERLAY','GameFontHighlight'); nt:SetPoint('LEFT',native,'RIGHT',0,0); nt:SetText('Learning UI')
 local status=panel:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); status:SetPoint('BOTTOMLEFT',24,20); status:SetSize(640,80); status:SetJustifyH('LEFT'); api.status=status
 local scroll=CreateFrame('ScrollFrame',nil,panel,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',24,-100); scroll:SetSize(610,170)
 local text=CreateFrame('EditBox',nil,scroll); text:SetMultiLine(true); text:SetFontObject(ChatFontNormal); text:SetWidth(600); text:SetAutoFocus(false); scroll:SetScrollChild(text)
@@ -278,6 +278,7 @@ local rows,staged,reviewed={}
 local function button(label,x,y,width,fn)
   local b=CreateFrame('Button',nil,panel,'UIPanelButtonTemplate'); b:SetSize(width,24); b:SetPoint('TOPLEFT',x,y); b:SetText(label)
   b:SetFrameLevel(text:GetFrameLevel()+5)
+  if ReboundUI then ReboundUI:Button(b) end
   b:SetScript('OnClick',function() local ok,err=pcall(fn); if not ok then notify(tostring(err)) end end); return b
 end
 local function refresh()
@@ -289,27 +290,58 @@ local function refresh()
     rows[#rows+1]=button('Delete',450,-280-(i-1)*23,100,function() if job then error('Wait for the switch.') end; sets[n]=nil; refresh() end)
   end
 end
-button('Review / Save',400,-52,130,function()
-  if not staged then staged=api:Decode(ReboundImportAPI.Read()) end
-  staged.name=name:GetText(); staged.native=native:GetChecked() and true or false; staged.mouseover=ReboundSettings.nativeMouseover~=false
-  local review=api:Review(staged)
-  if reviewed~=review then reviewed=review; text:SetText(review); notify('Review the full set. Click Review / Save again to save or replace this name.'); return end
-  api:Save(staged.name,staged); reviewed=nil; refresh(); notify('Saved '..staged.name..'. Apply its button to switch in one click.')
+local confirm
+local function previewStaged()
+  reviewed=nil
+  if not staged then if confirm then confirm:Disable() end; return end
+  staged.name=name:GetText(); staged.native=native:GetChecked() and true or false
+  staged.mouseover=ReboundSettings.nativeMouseover~=false
+  local ok,review=pcall(api.Review,api,staged)
+  if not ok then text:SetText(tostring(review)); if confirm then confirm:Disable() end; return end
+  reviewed=review; text:SetText(review)
+  if confirm then confirm:Enable() end
+  local replacing=(store().sets[spec()] or {})[staged.name]~=nil
+  notify((replacing and 'Apply will replace this saved name. ' or '')..'Review talents, macros and bindings above. Apply saves and switches to this set.')
+end
+confirm=button('Apply',400,-52,130,function()
+  if not staged or not reviewed then error('Import a valid set first.') end
+  staged.name=name:GetText(); staged.native=native:GetChecked() and true or false
+  staged.mouseover=ReboundSettings.nativeMouseover~=false
+  if api:Review(staged)~=reviewed then previewStaged(); error('The review changed. Check it and click Apply again.') end
+  api:Save(staged.name,staged)
+  ReboundSettings.importNativeBars=staged.native
+  api:Apply(staged)
+  reviewed=nil; confirm:Disable(); refresh()
 end)
-button('Restore previous set',24,-525,190,function() api:Restore() end)
-button('Capture current talents',235,-525,190,function()
-  staged=api:Decode(ReboundImportAPI.Read()); staged.talents=currentTalents(); reviewed=nil; text:SetText(api:Review(staged)); notify('Current talents captured with the current import payload; review and save.')
+name:SetScript('OnTextChanged',previewStaged)
+native:SetScript('OnClick',previewStaged)
+local restorePrevious=button('Restore previous set',24,-525,190,function() api:Restore() end)
+local captureTalents=button('Capture current talents',235,-525,190,function()
+  staged=api:Decode(ReboundImportAPI.Read()); staged.talents=currentTalents(); previewStaged()
 end)
 function api:Open(payload)
-  panel:Show(); refresh(); reviewed=nil
+  if ReboundUI then ReboundUI:Panel(panel);ReboundUI:Input(name) end
+  panel:Show(); refresh(); staged=nil; reviewed=nil; confirm:Disable()
   status:SetText('Review the imported set before saving. Nothing has been applied.')
   local source=payload or ReboundImportAPI.Read()
   if source and source~='' then
     local ok,result=pcall(self.Decode,self,source)
-    if ok then staged=result; name:SetText(result.name); native:SetChecked(next(result.utility or {})~=nil or ReboundGuide:IsActive()); text:SetText('Choose a name and Native bars preference, then Review / Save.')
+    if ok then
+      name:SetText(result.name)
+      local preference=ReboundSettings.importNativeBars
+      if preference==nil then preference=ReboundGuide:IsActive() end
+      native:SetChecked(next(result.utility or {})~=nil or preference)
+      staged=result; previewStaged()
     else staged=nil; notify(tostring(result)) end
   else staged=nil; name:SetText(''); text:SetText('Paste or load an export in /rb first. Existing sets can be applied below.') end
+  ReboundBridgeFrame:Hide()
 end
 local open=CreateFrame('Button',nil,ReboundBridgeFrame,'UIPanelButtonTemplate'); open:SetSize(70,24); open:SetPoint('TOPRIGHT',-150,-14); open:SetText('Sets')
 open:SetFrameLevel(math.max(ReboundImportText:GetFrameLevel(),ReboundOutputText:GetFrameLevel())+5)
 open:SetScript('OnClick',function() api:Open() end)
+
+local options=button('Recovery',540,-52,120,function()
+  local show=not restorePrevious:IsShown()
+  if show then restorePrevious:Show(); captureTalents:Show() else restorePrevious:Hide(); captureTalents:Hide() end
+end)
+restorePrevious:Hide(); captureTalents:Hide()

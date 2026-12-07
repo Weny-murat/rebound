@@ -155,7 +155,7 @@ def render():
     content=addon.read_text(encoding='utf-8').split(MARKER)[0].rstrip()+'\n\n'+'\n'.join(generated)
     report=dict(schema=1,client='7.3.5.26972',evidenceSHA256=evidence['sha256'],packages=audits)
     docs=['# WeakAuras — 36 spec kapsamı','',
-          'Bridge 0.21.8 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
+          'Bridge 0.23.0 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
           'Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.','',
           '**36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**',
           'Kaynaklar ve talent kapıları katalogla eşleştirilir. Native proc, buff, DoT, kaynak ve CD',

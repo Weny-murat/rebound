@@ -1,6 +1,6 @@
 # Rebound feature set
 
-Current source: **Bridge 0.21.8**, 2026-12-04. English web UI for Legion 7.3.5 PvE.
+Current source: **Bridge 0.24.5**, 2026-12-07. English web UI for Legion 7.3.5 PvE.
 Implemented behavior is distinct from acceptance on the actual game server.
 
 | Area | Implemented | Current boundary |
@@ -24,7 +24,7 @@ Implemented behavior is distinct from acceptance on the actual game server.
 | Recovery | Last-import keys/slots/settings, first-native backup, spec/binding-set isolation | Generated macros remain; failed recovery retains a retryable backup |
 | F8 | Native bar visibility, deferred changes during combat | Utility Bar 6 stays visible |
 | Diagnostics | Client report, learned/known/usable flags, `catalogAction` flag | Diagnostic probes do not grant permission to import an unlearned action |
-| WeakAuras packages | `/rb → Auras` selects an independent group for any of the 36 Legion specs with talent-gated mechanics; 1020 tracker definitions, compact mechanic/recharge lanes and presentation-only custom Lua; WW last-attack history adds a custom trigger; opens native WA preview | Reviewed 2.16.3 Legion port only; 756-talent inventory includes unresolved mechanics; live acceptance pending; general updates deferred; replace the Rebound group via a fresh import for template changes |
+| WeakAuras packages | `/rb → Auras` selects an independent group for any of the 36 Legion specs with talent-gated mechanics; 1020 tracker definitions, compact mechanic/recharge lanes and presentation-only custom Lua; WW last-attack history adds a custom trigger; opens native WA preview | Legion schema 26 (2.16.3) and reviewed schema 86 port; 756-talent inventory includes unresolved mechanics; live acceptance pending; general updates deferred; replace the Rebound group via a fresh import for template changes |
 | Other third-party adapters | Local ElvUI/WeakAuras/DBM source references saved | ElvUI profile/DBM adapters and web WA string encoder not implemented |
 
 ## Import and migration
@@ -58,3 +58,7 @@ the game. Use the [game checklist](client-verification.md) for acceptance and th
 
 [User guide](USER_GUIDE.tr.md) · [coverage audit](catalog-coverage-audit.md) ·
 [remaining work](ROADMAP.md).
+
+## Experimental in-game planner (0.24.5)
+
+`/rb` now opens Plan: active player spellbook, selected talent grants, keyboard assignment/capture, movement, locks, exclusions, reset, Raid/M+ recommendations and reviewed set Apply. Drafts are per character/spec. Generated data comes from the web model; 900 assignment/priority scenarios match. Web remains for custom macro authoring, click-only editing, practice and JSON profile workflows. Saved sets apply as before but cannot yet be loaded into the planner for editing. No live-client acceptance is claimed.

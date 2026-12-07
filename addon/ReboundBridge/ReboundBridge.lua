@@ -1,3 +1,35 @@
+-- Shared restrained styling for Rebound-owned panels; never skins other addons.
+ReboundUI={}
+function ReboundUI:Button(b)
+ b:SetNormalTexture('');b:SetPushedTexture('');b:SetNormalFontObject('GameFontHighlightSmall');b:SetDisabledFontObject('GameFontDisableSmall')
+ b:SetHighlightTexture('Interface/Buttons/WHITE8X8','ADD')
+ local highlight=b:GetHighlightTexture();if highlight then highlight:SetVertexColor(.12,.25,.3,.25) end
+ b:SetBackdrop({bgFile='Interface/AddOns/ReboundBridge/ThemeSurface',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
+ b:SetBackdropColor(.08,.12,.15,.96);b:SetBackdropBorderColor(.25,.34,.38,1)
+end
+function ReboundUI:Panel(panel)
+ panel:SetBackdrop({bgFile='Interface/AddOns/ReboundBridge/ThemeSurface',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
+ panel:SetBackdropColor(.035,.05,.065,.96);panel:SetBackdropBorderColor(.25,.32,.36,1)
+end
+function ReboundUI:Input(edit)
+ for _,region in ipairs({edit:GetRegions()}) do
+  if region:GetObjectType()=='Texture' then region:Hide() end
+ end
+ edit:SetBackdrop({bgFile='Interface/Buttons/WHITE8X8',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
+ edit:SetBackdropColor(.025,.04,.05,1);edit:SetBackdropBorderColor(.2,.3,.34,1)
+ edit:SetTextInsets(8,8,4,4)
+end
+function ReboundUI:Close(b,parent)
+ self:Button(b);b:SetDisabledTexture('');b:SetText('x');b:SetSize(23,23)
+ b:SetScript('OnClick',function()parent:Hide()end)
+end
+function ReboundUI:Tree(root)
+ for _,child in ipairs({root:GetChildren()}) do
+  if child:GetObjectType()=='Button' and child:GetText() and child:GetText()~='' then self:Button(child) end
+  if child:GetObjectType()=='EditBox' then self:Input(child) end
+  self:Tree(child)
+ end
+end
 local f = CreateFrame('Frame', 'ReboundBridgeFrame', UIParent)
 f:SetSize(740, 710); f:SetPoint('CENTER'); f:SetFrameStrata('DIALOG')
 f:SetBackdrop({bgFile='Interface/Tooltips/UI-Tooltip-Background', edgeFile='Interface/Tooltips/UI-Tooltip-Border', tile=true,tileSize=16,edgeSize=16,insets={left=4,right=4,top=4,bottom=4}})
@@ -7,7 +39,7 @@ title:SetPoint('TOP',0,-20); title:SetText('Rebound / Control panel')
 f:SetMovable(true); f:SetClampedToScreen(true); f:RegisterForDrag('LeftButton')
 f:SetScript('OnDragStart',function(self) self:StartMoving() end)
 f:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
-local close = CreateFrame('Button',nil,f,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT',-4,-4)
+local close = CreateFrame('Button',nil,f,'UIPanelButtonTemplate'); close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,f)
 local learning=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
 learning:SetSize(105,24); learning:SetPoint('TOPRIGHT',-40,-14); learning:SetText('Learning UI')
 local nativeRestore=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
@@ -28,6 +60,16 @@ local status = f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
 status:SetPoint('TOPLEFT',24,-550); status:SetSize(690,85); status:SetJustifyH('LEFT'); status:SetJustifyV('TOP')
 status:SetText('Paste import text, then preview. Apply overwrites the listed keys in the current account/character binding set. Restore overwrites those keys with the previous values.')
 local pending, apply, nativeReview
+local advancedControls, dailyControls={},{}
+ReboundPanel={}
+function ReboundPanel:RegisterAdvanced(control)
+  advancedControls[#advancedControls+1]=control; control:Hide()
+end
+function ReboundPanel:SetAdvanced(enabled)
+  for _,control in ipairs(advancedControls) do if enabled then control:Show() else control:Hide() end end
+  for _,control in ipairs(dailyControls) do if enabled then control:Hide() else control:Show() end end
+  self.advanced=enabled
+end
 local function setNativeReview(review)
   nativeReview=review
   learning:SetText(review and 'Apply' or 'Learning UI')
@@ -80,6 +122,7 @@ mouseoverToggle:SetScript('OnClick',function(self)
   status:SetText('Native targeting preference changed. Preview the layout again.')
 end)
 local function nativePreview()
+  ReboundPanel:SetAdvanced(true)
   if not ReboundGuide then return end
   pending=nil; if apply then apply:Disable() end
   local ok,err=pcall(function()
@@ -99,6 +142,7 @@ end
 learning:SetScript('OnClick',nativePreview)
 if ReboundGuide then ReboundGuide.OpenPreview=function() setNativeReview(nil); f:Show(); nativePreview() end end
 local function showImport()
+  ReboundPanel:SetAdvanced(false)
   setNativeReview(nil)
   pending=nil; if apply then apply:Disable() end
   output:ClearFocus(); outputScroll:Hide(); scroll:Show()
@@ -127,6 +171,11 @@ local function checkedMacro(id,spellName)
   if not body or ReboundCustomMacros:Normalize(body)~=expected then return end
   return name
 end
+-- Full planner keyboard: explicit portable WoW tokens only. F8 belongs to Learning UI.
+for code=65,90 do allowed[string.char(code)]=true end
+for digit=0,9 do allowed[tostring(digit)]=true end
+for index=1,12 do if index~=8 then allowed['F'..index]=true end end
+for _,key in ipairs({'TAB','SPACE','BACKSPACE','INSERT','DELETE','HOME','END','PAGEUP','PAGEDOWN','BUTTON3','MOUSEWHEELUP','MOUSEWHEELDOWN'}) do allowed[key]=true end
 local function validKey(key)
   if not key then return false end
   local base=key:gsub('^CTRL%-',''):gsub('^ALT%-',''):gsub('^SHIFT%-','')
@@ -188,7 +237,7 @@ local function previewImport(payload)
     input:ClearFocus()
     local ok,err=pcall(ReboundLoadouts.Open,ReboundLoadouts,source)
     if not ok then status:SetText('Cannot open set preview: '..tostring(err)); return end
-    status:SetText('Loadout import opened. Review and save it in Sets, then Apply the saved set.'); return
+    status:SetText('Set review opened. Apply saves and switches to this set.'); return
   end
   local rows,seen,spells,report,actions,oldKeys={},{},{},{},{},{}
   local header=false
@@ -291,7 +340,13 @@ local function previewImport(payload)
   showOutput('Preview: review all changes below; nothing has been applied.',table.concat(report,'\n'))
   status:SetText('Preview ready. Apply changes uses the current account/character binding set.\n'..(pending.movement and 'All movement bindings will be replaced, including secondary keys.\n' or '')..'Return to Import text to edit the draft.'); apply:Enable()
 end
-button('1. Preview',24,previewImport)
+local previewButton=button('1. Preview',24,function()
+  if ReboundLoadouts then
+    local ok,err=pcall(ReboundLoadouts.Open,ReboundLoadouts,input:GetText())
+    if not ok then status:SetText(tostring(err)) end
+  else previewImport() end
+end)
+dailyControls[#dailyControls+1]=previewButton
 local lastApplySuccess=false
 local function applyImport()
   lastApplySuccess=false
@@ -365,6 +420,7 @@ local function applyImport()
   lastApplySuccess=true
 end
 apply=button('2. Apply changes',274,applyImport)
+dailyControls[#dailyControls+1]=apply
 ReboundImportAPI={
   IsValidKey=validKey,
   Read=function() return input:GetText() end,
@@ -386,7 +442,7 @@ ReboundImportAPI={
 }
 apply:Disable()
 input:SetScript('OnTextChanged',function() pending=nil; apply:Disable() end)
-button('Restore last import',524,function()
+local restoreImport=button('Restore last import',524,function()
   if not ready() then return end
   local backups=importBackups(); local key=backupKey(); local backup=backups[key]
   if not backup then status:SetText('No backup for this character/spec/binding set.'); return end
@@ -400,11 +456,17 @@ SLASH_REBOUNDBRIDGE1='/rb'
 SLASH_REBOUNDBRIDGE2='/rebound'
 SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
+  if (command=='' or command=='plan') and ReboundPlanner and ReboundPlanner.Show then
+    local ok,err=pcall(ReboundPlanner.Show,ReboundPlanner)
+    if not ok then print('Rebound: '..tostring(err)) end
+    return
+  end
   if command=='plater' or command:match('^plater%s') then
     local ok,message=ReboundPlater:Run(command:match('^plater%s+(.+)$'))
     print('Rebound: '..message); return
   end
   if command=='ui' then
+    if ReboundPanel.OpenLearning then ReboundPanel:OpenLearning();return end
     -- A command opens a fresh review; repeating it must never apply a layout.
     setNativeReview(nil); f:Show(); nativePreview(); return
   end
@@ -512,6 +574,7 @@ local function menuButton(label,x,action)
   local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
   b:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
   b:SetSize(112,28); b:SetPoint('TOPLEFT',x,-52); b:SetText(label); b:SetScript('OnClick',action)
+  if label~='Import text' then ReboundPanel:RegisterAdvanced(b) end
   return b
 end
 -- A scrolled multiline editor can overlap header controls on Legion clients.
@@ -556,6 +619,57 @@ end)
 menuButton('Help',604,function()
   pending=nil; apply:Disable()
   showOutput('Help: one entry command, /rb.',
-    'WEB IMPORT\n\n1. In the browser, choose your spec, talents and set name. Artifact actions are included; reserved actions become usable when learned and available.\n2. Choose Copy to WoW and copy the import string.\n3. Open /rb, click Import text and paste with Ctrl+V.\n4. Preview, then Sets: Review / Save twice, then Apply the saved set. Review macro bodies before saving. Talent changes require game permission outside combat.\n\nUNLEARNED ACTIONS\nReserve unlearned active-spec spells is enabled by default. Keep it enabled to prepare artifact keys before learning the ability. Native bars use a macro fallback. Learning an ability does not bypass equipment, resource or cooldown requirements.\n\nRECOVERY\nRestore last import restores previous keys and native slots for the current spec/binding set. Restore native layout uses the first native backup. If recovery fails, retry the operation shown in the error. Generated macros are retained.\n\nHEALTHSTONE\nUse Healthstone requires a stone in your bags. Preview shows its key.\n\nCLIENT REPORT\nClick Client report and copy the text. This is read-only. Apply and Restore are blocked during combat.')
+    'WEB IMPORT\n\n1. In the browser, choose your spec, talents and set name. Artifact actions are included; reserved actions become usable when learned and available.\n2. Choose Copy to WoW and copy the import string.\n3. Open /rb, click Import text and paste with Ctrl+V.\n4. Preview opens the complete set review. Choose Learning UI if wanted, then click Apply once to save and switch. Review macro bodies before saving. Talent changes require game permission outside combat.\n\nUNLEARNED ACTIONS\nReserve unlearned active-spec spells is enabled by default. Keep it enabled to prepare artifact keys before learning the ability. Native bars use a macro fallback. Learning an ability does not bypass equipment, resource or cooldown requirements.\n\nRECOVERY\nRestore last import restores previous keys and native slots for the current spec/binding set. Restore native layout uses the first native backup. If recovery fails, retry the operation shown in the error. Generated macros are retained.\n\nHEALTHSTONE\nUse Healthstone requires a stone in your bags. Preview shows its key.\n\nCLIENT REPORT\nClick Client report and copy the text. This is read-only. Apply and Restore are blocked during combat.')
   status:SetText('Nothing has been changed. Click Import text to begin. The panel can be moved by dragging its background.')
 end)
+
+-- Daily import/set switching stays separate from optional setup and recovery.
+for _,control in ipairs({learning,nativeRestore,reserveToggle,labelToggle,mouseoverToggle,restoreImport}) do
+  ReboundPanel:RegisterAdvanced(control)
+end
+local settings=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+settings:SetSize(200,28); settings:SetPoint('TOPLEFT',140,-52)
+settings:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
+settings:SetText('Settings & recovery')
+settings:SetScript('OnClick',function()
+  pending=nil; apply:Disable(); ReboundPanel:SetAdvanced(true)
+  showOutput('Settings & recovery', 'Preferences are remembered.\n\nLearning UI: preview or reapply the visual layout.\nAuras: review the current spec package; personal auras are never replaced automatically.\nClient report: copy diagnostics.\nRecovery: use the saved backup for the current character/spec.\n\nClick Import text to return. Your draft is preserved.')
+end)
+dailyControls[#dailyControls+1]=settings
+local planButton=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+planButton:SetSize(120,28); planButton:SetPoint('TOPLEFT',350,-52); planButton:SetText('Plan')
+planButton:SetScript('OnClick',function()
+  if not ReboundPlanner then status:SetText('Restart WoW completely to load Plan.');return end
+  local ok,err=pcall(ReboundPlanner.Show,ReboundPlanner);if not ok then status:SetText(tostring(err)) end
+end)
+dailyControls[#dailyControls+1]=planButton
+ReboundPanel:SetAdvanced(false)
+
+-- A dedicated reviewed Learning UI route, separate from import/recovery clutter.
+local learningApply=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+learningApply:SetSize(220,32);learningApply:SetPoint('BOTTOMLEFT',24,24);learningApply:SetText('Apply Learning UI');ReboundUI:Button(learningApply);learningApply:Hide()
+local learningBack=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+learningBack:SetSize(180,32);learningBack:SetPoint('BOTTOMRIGHT',-24,24);learningBack:SetText('Back to planner');ReboundUI:Button(learningBack);learningBack:Hide()
+local learningRefresh=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+learningRefresh:SetSize(160,24);learningRefresh:SetPoint('TOPRIGHT',-40,-14);learningRefresh:SetText('Refresh preview');ReboundUI:Button(learningRefresh);learningRefresh:Hide()
+local function learningOnly()
+ for _,control in ipairs(advancedControls) do control:Hide() end
+ for _,control in ipairs(dailyControls) do control:Hide() end
+ nativeRestore:Show();labelToggle:Show();mouseoverToggle:Show()
+ learningApply:Show();learningBack:Show();learningRefresh:Show()
+ if nativeReview then learningApply:Enable() else learningApply:Disable() end
+end
+function ReboundPanel:OpenLearning()
+ setNativeReview(nil);f:Show();nativePreview();learningOnly()
+ section:SetText('Learning UI / ElvUI — 1. Review below   2. Apply Learning UI')
+ if nativeReview then status:SetText('Preview only: nothing changed yet. Apply Learning UI creates/reapplies the Rebound ElvUI layout and key labels. Existing custom frame positions may be reset. F8 toggles the learning bars. Restore native layout returns to the original setup.') end
+ ReboundUI:Panel(f);ReboundUI:Tree(f)
+end
+learningApply:SetScript('OnClick',function()if not nativeReview then ReboundPanel:OpenLearning();return end;nativePreview();learningOnly()end)
+learningRefresh:SetScript('OnClick',function()ReboundPanel:OpenLearning()end)
+mouseoverToggle:HookScript('OnClick',function()if learningApply:IsShown() then learningApply:Disable();status:SetText('Preference changed. Click Refresh preview, then Apply Learning UI.')end end)
+learningBack:SetScript('OnClick',function()f:Hide();if ReboundPlanner then ReboundPlanner:Show() end end)
+f:HookScript('OnHide',function()learningApply:Hide();learningBack:Hide();learningRefresh:Hide()end)
+f:HookScript('OnShow',function()ReboundUI:Panel(f);ReboundUI:Tree(f)end)
+
+if ReboundGuide then ReboundGuide.OpenPreview=function()ReboundPanel:OpenLearning()end end

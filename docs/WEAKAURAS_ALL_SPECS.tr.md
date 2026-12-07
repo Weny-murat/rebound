@@ -1,6 +1,6 @@
 # WeakAuras — 36 spec kapsamı
 
-Bridge 0.21.8 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.
+Bridge 0.23.0 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.
 Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.
 
 **36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**

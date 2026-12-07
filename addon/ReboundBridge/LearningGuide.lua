@@ -661,7 +661,7 @@ local function auraPresentation(db)
     end
   end
 end
-local function profile(plan)
+local function profile(plan,preservePresentation)
   local E=engine()
   local previous=E.data:GetCurrentProfile()
   local exists=false
@@ -670,6 +670,11 @@ local function profile(plan)
   E.data:SetProfile('Rebound')
   if not exists then E.data:CopyProfile(previous) end
   local db=E.data.profile
+  local personal
+  if preservePresentation then
+    personal={unitframe=copy(db.unitframe),general=copy(db.general),auras=copy(db.auras),
+      pet=copy(db.actionbar.barPet),movers=copy(db.movers or {})}
+  end
   db.actionbar.hotkeytext=true; db.actionbar.macrotext=false
   -- Keep labels readable independently of the machine's global UI scale.
   db.actionbar.font='Expressway'; db.actionbar.fontSize=14; db.actionbar.fontOutline='OUTLINE'
@@ -745,6 +750,16 @@ local function profile(plan)
     stance.buttonsize=24; stance.buttonspacing=2; stance.buttonsPerRow=10
     db.movers.ShiftAB='BOTTOM,ElvUIParent,BOTTOM,-260,28'
     db.reboundStanceConfigured=true
+  end
+  if personal then
+    db.unitframe=personal.unitframe; db.general=personal.general; db.auras=personal.auras
+    db.actionbar.barPet=personal.pet
+    for key in pairs(db.movers) do
+      if not key:match('^ElvAB_') then db.movers[key]=personal.movers[key] end
+    end
+    for key,value in pairs(personal.movers) do
+      if not key:match('^ElvAB_') then db.movers[key]=value end
+    end
   end
   E:UpdateAll(true)
 end
@@ -841,7 +856,7 @@ function api:Setup(onPrepared,review)
       put(row.slot,row)
       if not row.clickOnly and not SetBinding(row.key,row.command) then error('Cannot assign '..row.key) end
     end
-    profile(plan)
+    profile(plan,onPrepared~=nil and self:IsActive())
     if GetBindingAction('F8')~='REBOUND_TOGGLE_GUIDE' then
       saved.previousF8=GetBindingAction('F8') or ''
       if not SetBinding('F8','REBOUND_TOGGLE_GUIDE') then error('Cannot assign F8.') end

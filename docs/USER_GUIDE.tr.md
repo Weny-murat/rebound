@@ -1,8 +1,29 @@
-# Rebound: web kullanım kılavuzu
+# Rebound: addon ve web kullanım kılavuzu
 
-4 Aralık 2026 · Bridge 0.21.8. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+7 Aralık 2026 · Bridge 0.24.5. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
-## İlk düzen
+## Oyun içinden düzenleme (0.24.5)
+
+`/rb` varsayılan olarak kompakt taslak görünümünü açar. Yalnız seçili katmanda atanmış spell ve hareket ikonları görünür; boş tuşlar/satırlar gizlenir. İnce çerçeve ve yarı saydam zemin kullanılır. Katmanlar arasında ana konumlar ve mouse sırası korunur. Bu bir taslak önizlemesidir, combat action bar değildir.
+
+**Edit keys** tam editörü açar. Bir kompakt ikona tıklamak da o tuş seçili editöre geçer. Editörden **Compact view** ile dönülür. Generate taslağı değiştirir; **Preview → Apply** gerçek uygulamadır. Yeni taslakta yalnız hareket tuşları görünebilir; Edit keys ile düzenleyin veya Generate kullanın.
+
+0.24.5 tam editör klavye görünümü: tam Q klavye silueti, F tuşları, yön/navigation bloğu ve mouse sütunu. Spell ikonları tuşu doldurur; tuş etiketi sağ üstte kalır. Harfler, sayılar, F1–F12 (F8 hariç), Tab/Space/Backspace, navigation ve mouse wheel/orta tuş elle atanabilir. Generate aynı ergonomik havuzu kullanır. F8 Learning UI görünürlüğüne ayrılmıştır; noktalama ve bazı sistem tuşları gri bağlam olarak gösterilir. Ek native bar kapasitesi önizlemede denetlenir.
+
+Yeni dosyaların yüklenmesi için WoW’u tamamen kapatıp açın. `/rb` doğrudan Plan ekranını açar.
+
+1. Set adını ve Raid/M+ öneri modunu seçin. Warlock için Pet ve Service tercihini belirtin.
+2. Hareket atamak için doğrudan tuşa tıklayın: **A → Strafe Left**. Alttaki altı hareket düğmesi seçili tuşa atar; önceki hareket aksiyonu aynı tuştaysa değiştirilir. Spell ataması varsa önce Clear key kullanın. Movement penceresi toplu düzenleme için de durur; boş bırakılan tuş spell için açılır. Talents mevcut seçimi okur; Keep planned talents yalnız taslağı değiştirir.
+3. Spell ve klavye tuşuna tıklayarak atayın; öğrenilmiş spell sürüklenebilir. Capture açıkken tuş üzerinde kombinasyona basın; Esc yakalamayı durdurur.
+4. Atanmış tuşa sağ tıklamak kilitler. Tuşu seçip Clear key, ardından Block / unblock ile fiziksel tuşu bütün modifier katmanlarında hariç tutabilirsiniz. Spell listesinde sağ tık otomatik öneriye dahil/hariç yapar.
+5. Generate taslağı düzenler; kilitleri ve geçici olarak bulunmayan talent atamalarını korur. Role keys açıkken ortak rol kısayolları ayrılır; kapalıyken Normal → Shift → Alt → Ctrl sırası izlenir.
+6. Preview & Apply tam set incelemesini açar; Learning UI tercihini kontrol edip Apply ile kaydedin ve uygulayın. Öncesinde gerçek tuşlar değişmez.
+
+Taslak karakter/spec başına SavedVariables içinde saklanır; güvenli disk kaydı oyun logout/reload sırasında yapılır. Mod düğmesi ayrı taslak oluşturmaz; M+ ve Raid düzenlerini farklı adlarla Apply edip Saved sets içinden geçiş yapın. Reset draft yalnız açık spec taslağını sıfırlar; son taslak verisi lastReset alanında korunur. Kayıtlı setleri ve oyun tuşlarını silmez.
+
+Import / settings eski import, Auras, Learning UI ve kurtarma araçlarına eriştirir. Özel macro yazımı, click-only bar editörü, web JSON taslağını oyun editörüne yükleme ve antrenman henüz taşınmadı; bu işler için web kullanılabilir. Mevcut kaydedilmiş setler uygulanabilir, fakat Plan içine düzenlemek üzere yükleme henüz yok. Arayüzün canlı kabul testi bekliyor.
+
+## Web üzerinde ilk düzen
 
 1. Üstten **Specialization** seçin; **Saved build** ile Raid veya M+ taslağını açın. **Set name** alanına anlamlı bir ad yazın.
 2. **Talents** panelinden talentleri seçin. Artifact yeteneği otomatik olarak düzenin parçasıdır; henüz öğrenilmediyse addon tuşu ayırır. Oyunda öğrenildiğinde ve kullanım koşulları sağlandığında çalışır.
@@ -21,8 +42,8 @@ Değişiklikler tarayıcıda spec ve Raid/M+ başına ayrı saklanır. Bu seçim
 1. **Profile & downloads → Download addon**. ZIP içindeki `ReboundBridge` klasörünü WoW `Interface/AddOns` altına çıkarın.
 2. WoW'u yeniden başlatın; karakter ekranında Rebound Bridge'i etkinleştirin.
 3. Web'de **Copy to WoW → Copy import string**. Pano engellenirse görünen metni seçip kopyalayın.
-4. Oyunda tek komut: `/rb`. **Import text** alanına yapıştırın, **Preview** ile inceleyin.
-5. **Sets → Review / Save** ile inceleyip ikinci tıklamada kaydedin. Sonra seti **Apply** ile uygulayın.
+4. Oyunda tek komut: `/rb`. **Import / settings → Import text** alanına yapıştırın, **Preview** ile inceleyin.
+5. Açılan set incelemesinde **Apply** ile kaydedin ve uygulayın.
 
 Import metni talent seçimi, makrolar ve tuş düzenini taşır. Web sitesi oyun klasörüne erişmez. Değiştirdiğiniz bir taslağı tekrar aktarmanız gerekir; canlı senkronizasyon yoktur.
 
@@ -390,3 +411,43 @@ boşken Shift'e, uygun Shift boşken Alt'a geçilmez. Açık ortak rol tercihler
 Web'i Ctrl+F5 ile yenileyip Generate yapın, sonra seti oyuna tekrar aktarın.
 Kilitli eski atamayı değiştirmek için önce kilidi kaldırın. Addon güncellemesi
 bu öneri motoru düzeltmesi için gerekli değildir.
+
+### 0.22.6 — WA import incelemesi
+
+Schema 86 portunda boş/yarım Rebound grubuna legacy onarım düğmesi sunulmaz.
+Gerekirse export yedeği alın, yalnız ilgili Rebound grubu ve çocuklarını kaldırıp
+Auras menüsünden yeniden import edin. Schema 26 boş-grup onarımı korunur.
+Bu sürüm tek başına aura şablonunu değiştirmez (v9); kurulu v9'u silmeniz gerekmez.
+
+### 0.23.0 — günlük import akışı
+
+`/rb` → Import text → yapıştır → Preview. Setin talent, macro ve binding incelemesi
+hemen açılır. İsmi ve Learning UI tercihini kontrol et; **Apply** tek seferde seti
+kaydeder ve geçişi başlatır. Eksik custom/rez makroları mevcut preflight/kapasite
+kurallarıyla bu akışta oluşturulur. Talent değişimi oyun tarafından engellenirse
+sebep gösterilir; combat sonrası habersiz set uygulama yoktur. Aynı isim varsa
+inceleme, kayıtlı setin değiştirileceğini belirtir. Başarısız uygulamada kayıtlı
+set kalabilir; durum mesajını kontrol et ve gerekirse Recovery kullan.
+
+Learning UI tercihi sonraki importta hatırlanır; click-only slotlar için açık
+olmalıdır. Önceden kurulmuş native düzen güncellenirken kişisel unitframe/aura/pet
+konumları korunur; ana skill satırları yeni binding düzenini izler. Settings &
+recovery içindeki Learning UI'ı ayrıca Apply yapmak görünümü bilerek yeniden kurar.
+
+Ana ekranda tanılama, macro araçları, Auras ve geri yükleme düğmeleri gizlidir;
+**Settings & recovery** altında bulunur. Import text ile geri dön; taslak korunur.
+**Sets** içinde kaydettiğin Raid/M+ setini tek Apply ile seçebilirsin; nadir set
+kurtarma/capture işleri Recovery altında açılır. WA ve Plater otomatik kurulmaz;
+kişisel WA grupları değiştirilmez. Bu sürüm aura şablonunu değiştirmez (v9).
+
+## Learning UI / ElvUI kurulumu (0.24.5)
+
+`/reload` → `/rb` → kompakt panelde **Learning UI / ElvUI**. Aynı giriş tam editörde de vardır. Ayrı önizleme açılır; burada henüz değişiklik yapılmaz. Makro ve yerleşim listesini inceleyip alttaki **Apply Learning UI** düğmesine basın. **F8** öğrenme barlarını gösterir/gizler. Bu işlem Rebound ElvUI yerleşimini yeniden kurar; kişisel frame konumları sıfırlanabilir. Eski yerleşim için **Restore native layout**, planlayıcıya dönüş için **Back to planner** kullanılır. Tercih değişince **Refresh preview** ile tekrar inceleyin. `/rb ui` de aynı ekrana gider. Oyun kısıtları ve mevcut önizleme/geri yükleme kontrolleri korunur.
+
+## Rebound teması (0.24.5)
+
+Planlayıcı, set ekranı ve Learning UI kontrol paneli özgün ThemeSurface.tga dokusu,
+ince kenarlar, koyu giriş kutuları ve düz kapatma düğmeleri kullanır. ElvUI artwork
+kopyalanmaz ve üçüncü parti addonlar skinlenmez. Yeni texture dosyası için bu
+sürümü kurduktan sonra WoW'u tamamen kapatıp açın. Tema değişimi tuş atamalarını
+ve kayıtlı setleri değiştirmez. Canlı görsel kabul henüz yapılmadı.

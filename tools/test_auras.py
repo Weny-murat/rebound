@@ -247,6 +247,30 @@ assert(cast(7,'SPELL_CAST_SUCCESS',100780)); assert(not comboStates[''].name:fin
 assert(combo(comboStates,'PLAYER_DEAD')); assert(not comboStates[''].show)
 assert(cast(8,'SPELL_CAST_SUCCESS',115098)); assert(combo(comboStates,'PLAYER_ENTERING_WORLD'))
 assert(aura_env.lastAttack==nil and aura_env.lastStamp==nil)
+-- Historical Legion eligibility matrix: never infer this from planner roles.
+-- FSK is Movement in the planner but a combo filler in the tested Legion matrix.
+local accepted={100780,100784,107428,113656,101546,117952,123986,115098,116847,152175,205320,115080,101545}
+for i,id in ipairs(accepted) do
+  combo(comboStates,'PLAYER_ENTERING_WORLD')
+  assert(cast(100+i,'SPELL_CAST_SUCCESS',id))
+  assert(comboStates[''].spellId==id)
+end
+-- Roll, Lust, Detox, Disable, heal, paralysis, taunt, interrupt, clones,
+-- Karma, Transcendence, Elixir, Ring, Sweep, defenses, Xuen and Serenity.
+local utility={109132,116841,218164,116095,116694,115078,115546,116705,
+  137639,122470,101643,119996,115288,116844,119381,122281,122783,122278,123904,152173}
+for i,id in ipairs(utility) do
+  assert(not cast(200+i,'SPELL_CAST_SUCCESS',id))
+  assert(comboStates[''].spellId==101545)
+end
+-- Utility between two Tiger Palms must not hide a repeat; FSK must separate it.
+combo(comboStates,'PLAYER_ENTERING_WORLD')
+assert(cast(300,'SPELL_CAST_SUCCESS',100780))
+assert(not cast(301,'SPELL_CAST_SUCCESS',109132))
+assert(cast(302,'SPELL_CAST_SUCCESS',100780)); assert(comboStates[''].name:find('Repeated'))
+assert(cast(303,'SPELL_CAST_SUCCESS',101545))
+assert(cast(304,'SPELL_CAST_SUCCESS',100780)); assert(not comboStates[''].name:find('Repeated'))
+
 ''')
 print('PASS: all spec payloads, distinct ownership, all emitted talent gates, six runes and actual WW successful-cast/repeat/reset code (mock events).')
 
