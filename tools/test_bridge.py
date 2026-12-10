@@ -438,17 +438,12 @@ assert(not ReboundBridgeFrame:IsShown())
 ''')
 print('Aura entry passed: missing module, dedicated review, preserved import draft, no binding save, stale Apply disabled.')
 
-# Learning layout review must expose the pending Apply step and clear it on exit.
+# Legacy Learning UI routes to planner review, never an independent apply.
 lua.execute("""
-local learning=buttons['Learning UI']
-local applied=0
-ReboundGuide={Preview=function() return {text='layout preview'} end,
-  Setup=function() applied=applied+1 end}
-learning.OnClick(); assert(learning:GetText()=='Apply' and applied==0)
-learning.OnClick(); assert(learning:GetText()=='Learning UI' and applied==1)
-learning.OnClick(); click('Import text'); assert(learning:GetText()=='Learning UI')
-learning.OnClick(); ReboundBridgeFrame:Hide(); assert(learning:GetText()=='Learning UI')
-ReboundGuide.Preview=function() error('preview failed') end
-learning.OnClick(); assert(learning:GetText()=='Learning UI' and applied==1)
+local calls=0
+ReboundPlanner={PreviewPlan=function(_,layout)assert(layout);calls=calls+1 end}
+buttons['Learning UI'].OnClick();assert(calls==1)
+ReboundPanel:OpenLearning();assert(calls==2)
+assert(not buttons['Apply Learning UI'])
 """)
-print('Learning UI label lifecycle passed: preview, apply, navigation, close and error (mock).')
+print('PASS: legacy Learning UI delegates to complete draft preview (mock).')

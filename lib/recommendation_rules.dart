@@ -1,7 +1,7 @@
 import 'legion_catalog.dart';
 
-// Conservative Legion base-cast classification for the freed S key. Unknown
-// actions stay on mobile keys. Proc-only usage and moving channels (Penance,
+// Conservative Legion base-cast preference, never a key eligibility rule.
+// Unknown actions prefer mobile keys but may use any freed key. Proc-only usage and moving channels (Penance,
 // Fists of Fury, Demonwrath, Barrage, Blooddrinker, Wraith Walk) are not inferred
 // from the word "Channeled". Temporary instant/free-cast procs do not move binds.
 const stationaryCastSpells = <int>{

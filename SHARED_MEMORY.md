@@ -1,10 +1,10 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **7 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.24.5 / oyun içi Plan + korunan Flutter web**.
-İş bilgisayarı teslim tabanı `57ad016`; 7 Aralık fetch kontrolü yapıldı.
-Kullanıcı 0.24.5 görünümünü onayladı ve biriken değişikliklerin Git gönderimini istedi.
-Bu teslim oyun içi planner, sade import/ElvUI akışı, tema ve WA Review düzeltmesini kapsar;
+Son güncelleme: **10 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.32.0 / oyun içi Plan + korunan Flutter web**.
+Bu teslimin tabanı `c56bc10`; 10 Aralık fetch kontrolünde main ve origin/main aynıydı.
+Kullanıcı tüm spec Generate denetimini ve biriken son değişikliklerin Git gönderimini istedi.
+Bu teslim oyun içi planner, ortak Apply/Utility, tema, talent/slot ve Generate düzeltmelerini kapsar;
 kişisel `.vscode/` dosyalarını commit etme. Kurulu WA burada 2.16.3/schema26;
 evdeki schema86 kaydını bu makinenin canlı sonucu sanma.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
@@ -54,6 +54,187 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
   uygulama/hata/menü değişimi/kapatma sonrası Learning UI adına döner.
 
 ## Güncel uygulanmış durum
+
+### 0.32.0 — tüm spec Generate denetimi (10 Aralık)
+
+- `Planner.lua`: seçili aktif talentler ortak kuraldan önerilir; tanım veya geçici
+  spell adı eksikliği onları sessizce listeden düşürmez. Pasif ve başka seçili
+  talentin değiştirdiği eylem filtrelenir. Apply doğrulamaları korunur.
+- Eski `included=false`, önerilen normal becerileri de susturmaz; yeni bilinçli
+  `explicitExcluded` korunur. Toparlanan eski kayıtlar Preview'de bildirilir.
+  Opsiyonel hazırlık spelleri sırf eski false temizlendi diye önerilmez.
+- Save/Load otomatik atamayı artık yanlışlıkla manual yapmaz. Metadata içindeki
+  gerçek manual atama ve açık dışlama korunur; metadata'sız import elle kabul edilir.
+- `test_talent_generation.py`: 36 spec × 2 mod × 21 talent seçimi = 1512 senaryo,
+  792 aktif grant kontrolü; normal önerilerin legacy false sonrası kapsamı da kontrol.
+  Diğer satırlarda ilk seçim kullanılır; tüm olası talent kombinasyonları değildir.
+- 99 Flutter testi geçti. 30 bağımsız Python test betiği geçti; schema86 dış kaynak
+  gerektiren test bu makinede fixture olmadığı için çalıştırılamadı. Bunlar mock/
+  otomatik doğrulama; canlı oyun kabulü değil. Oyun öne getirilmedi.
+- 0.32.0 ZIP yeniden üretildi; host addon değişen dosyaları yedeklenip hash ile
+  doğrulandı. Oyunda yüklenmesi için /reload gerekir; VM kopyası güncellenmedi.
+- Kişisel `.vscode/`, VM erişim yardımcıları, SavedVariables ve yedekler commit dışı.
+  Ayrıntı: `docs/GENERATION_AUDIT.tr.md`. Eski notlardaki genel included=false koruma
+  davranışının yerine artık açık dışlama kökeni kullanılır.
+
+### 0.31.2 — seçili aktif talent ve boş hotkey (10 Aralık)
+
+- Energizing Elixir (115288) katalogda raid/dungeon priority40 olmasına rağmen
+  Vukuf disk kaydında included=false idi. ShouldRecommend seçili aktif talent
+  grant'ini eski excluded/eksik priority nedeniyle atlamaz; Generate eski false
+  değerini true yapar. IsPassiveSpell filtresi var, Utility eylemi tekrarlanmaz.
+- Yeni bilinçli sağ-tık dışlaması explicitExcluded ile kaydedilir/Save-Load taşınır;
+  Generate bunu korur. Assign bu işareti kaldırır. Ortak UI Auto/Excluded ve eksik
+  sayı hesabı aynı ShouldRecommend kullanır. Eski unknown exclusion kökeni sadece
+  seçili aktif talent için temizlenir, normal spell dışlamaları korunur.
+- RefreshEmptyHotkeys gerçek key bound boş native düğmede sadece b.HotKey metnini
+  gösterir; ikinci overlay yoktur. Event + .25sn kozmetik yenileme, native Rebound
+  profili dışında işlem yok. Atanmamış tuş adı uydurulmaz.
+- Generate safety testine Elixir eski false, Utility, explicitExclude ve 36
+  katalogdaki selected grant kapsamı eklendi; key_columns native HotKey testi
+  eklendi. İkisi de action_slots/planner zinciriyle geçti (mock, canlı kabul yok).
+  Host + ZIP 0.31.2; /reload > Generate > Preview > Apply. Push yapılmadı.
+
+### 0.31.1 — işlevsiz sütunlar ve çift etiket (10 Aralık)
+
+- Kullanıcı screenshot'ında Alt-E boş ama ayrılmış olduğu için etiketliydi;
+  etiketsiz siyah sütunlar 12 sütun grid'inden kalan işlevsiz pozisyonlardı.
+  LearningGuide KeyColumns etkin Bar2–5 için action veya gerçek aktif key içeren
+  sütunların birleşimini kullanır; bütün katmanlar aynı sütun listesiyle daralır.
+  Görünüm değişir, action slot/key mapping değişmez. Bir katmanda boş hücre,
+  başka katmanda aynı sütun kullanılıyorsa hizalama için yerini korur ama
+  işlevsiz hücrenin kendisi görünmez/tıklanmaz. Utility/ek bar etkilenmez.
+- Native bars için custom empty-label overlay kaldırıldı; kurulu ElvUI LAB
+  UpdateHotkeys zaten boş slotun gerçek kısayolunu gösteriyor. Çift yazı giderildi.
+- ACTIONBAR_SLOT_CHANGED/UPDATE_BINDINGS ve ElvUI PositionAndSizeBar sonrası
+  yerleşim güncellenir; combat sırasında bekletilir, regen sonrası uygulanır.
+  Restore önce görünürlük/mouse değerlerini geri alır, ElvUI profil restore'u
+  kendi koordinatlarını yeniden üretir.
+- test_key_columns.py: boş sütun kaldırma, çapraz katman hizası, Alt-E boş
+  bağlı slotu koruma, eylem eklenince geri getirme, no-rebind ve combat deferral
+  geçti; action_slots zinciri de geçti. Lua mock, canlı görsel kabul değil.
+  Host + ZIP 0.31.1; /reload yeterli, Git push yok.
+
+### 0.31.0 — Generate yanlış basma riski ve ikon kapsamı (10 Aralık)
+
+- Addon Generate geneldir, WW/Leg Sweep özel tuş istisnası yok. Base cooldown
+  >=120 sn eylemler korunacak grupta; istemci bilgisi yoksa Cooldown veya yüksek
+  öncelik sayılı Talent rolü fallback'tir. Kontrol/interrupt ve sık/reaktif
+  eylemlerle aynı fiziksel tuşun modifier varyantı ve aynı katmanda Q-klavye
+  komşuluğu cezalandırılır. Önce daha düşük risk, sonra Normal/Shift/Alt/Ctrl,
+  sonra eski ergonomik maliyet sıralanır. Bu güvenlik amacıyla katman atlayabilir.
+- Base cooldown sınıflaması Generate başına eylem başına bir kere hesaplanır;
+  her aday karşılaştırmasında client API çağrılmaz. Bu bir ergonomi sezgisidir,
+  yanlış basmayı garantiyle önleme veya kişisel el ölçümü değildir.
+- Assign manuel key metadata'sı tutar, Generate manuel/kilitli atamayı korur;
+  Clear manuel işaretini siler. Talent paylaşımında manuel bilgi aktarılır,
+  Save/Load metadata ile taşınır. Önceki sürümden kaynağı belirsiz unlocked
+  atamalarda manuel/otomatik ayrımı geriye dönük tahmin edilmez.
+- Yer kısıtı veya manuel atama riski bırakırsa generateSafetyWarnings ortak
+  Preview'da KEY SAFETY olarak görünür; spell sessizce atamasız bırakılmaz.
+- Menü ikonları kategori eşlemeleri + idempotent fallback ile genişletildi;
+  20px ölçü/metin ayrımı korunur. Boş spell/key düğmelerine ikon eklenmez.
+- test_generate_safety.py: manuel seçim, komşu/modifier riski, kapasite,
+  36 katalogda deterministik/çakışmasız sonuç kontrolleri geçti. Dialog layout,
+  theme, learning panel regresyonları mock'tur; canlı Generate/görsel kabul yok.
+  Web öneri motoru bu değişiklikte değiştirilmedi. Host + ZIP 0.31.0; push yok.
+
+### 0.30.1 — pencere izolasyonu ve ölçü düzeni (10 Aralık)
+
+- Kullanıcı screenshot'ında Utility/Binek listesi aynı anda görünüyordu. Planner
+  dialog helper artık UIParent altında bağımsız, opak ekran açar; opener'ı gizler.
+  Suspend flag ile Utility > mounts > role üç seviyede yalnız aktif ekran görünür;
+  kapatma opener'ı geri getirir. Macro, Utility, Save/Save-as aynı geçişi kullanır.
+- Compact üst toolbar 4 eşit 118x32 düğme, 118x28 katman seçiciler; minimum genişlik
+  528. Utility başlığı/ikonları, Unassigned özeti, feedback ve footer ayrı düşey
+  alanlardır. 12 Utility öğesiyle artık uyarı satırı ikonların üstüne yazılmaz.
+  Hem yükseklik hem genişlik ekrana göre ölçeklenir.
+- Utility/mount/macro/Save menülerinde 32px eylem düğmeleri, düzenli 8px aralıklar;
+  menü ikonları 20px ve ayrılmış metin alanı. Uzun düğme yazıları sınırlanır;
+  Utility slot isimleri kısaltılır. Macro gövdesi scroll viewport içindedir.
+- test_dialog_layout.py: event-aware Show/Hide mock, üç seviyeli geri dönüş,
+  12 Utility doluyken düğme sınırı/örtüşme kontrolleri geçti. Gerçek Lua frame
+  koordinatlarından build/ui-previews mock görselleri üretildi ve incelendi;
+  bunlar canlı oyun screenshot'ı değildir. theme, learning_panel,
+  plan_completeness ve mount_utility bağlı regresyonları geçti.
+- Host + ZIP 0.30.1; oyun odağı, VM ve SavedVariables değişmedi. `/reload` ile
+  görsel kabul bekleniyor. Git push yapılmadı.
+
+### 0.30.0 — eksik eylemler, boş düğmeler ve canlı düzen kaydı (10 Aralık)
+
+- Planner:Unassigned aktif katalog/spellbook eylemlerini tuş ve Utility ile
+  karşılaştırır; seçili talent grant'leri öncelikli, explicit excluded olanlar
+  etiketlidir. Compact/editörde sayı, ortak Preview'da isim listesi gösterilir.
+  Pasifler listelenmez; karmaşık custom makrolar spell içeriyor diye tahmin
+  edilmez, bunun dolaylı kapsama olabileceği review'da açıklanır.
+- Native tuşlar düğmeye bağlıdır. ROLE görünümünde sabit sütunlar/grid korunur;
+  etkin satırlardaki boş pozisyonlara yalnız boşta olan veya Rebound'un önceki
+  boş-slot sahipliğindeki tuşlar ayrılır. Movement/excluded/diğer bağlı eylemler
+  korunur. Ayrılan boş düğme kısayolu overlay gösterir; restore yeni tuşları da
+  geri alır. Inactive katmanlar gösterilmez.
+- Save > Save current game layout > yeni isim > Save snapshot: gerçek current
+  binding eylemlerini, talentleri ve Bar6 Utility içeriğini kaydeder, taslağı
+  değiştirmez. Unbound ana bar eylemi, desteklenmeyen action veya key varsa
+  eksik kaydetmek yerine hata verir. Bu kayıt UI mover geometrisi/gear profili
+  değildir; keys/actions/Utility setidir. Kişisel makro gövdeleri aynen korunur.
+- Ana Preview/Apply/Save/Generate/Utility/Mounts/Macro/Edit keys düğmelerine
+  oyun içi küçük ikonlar eklendi; metinler korunur.
+- test_plan_completeness.py (new), action_slots, learning_panel, mount_utility,
+  theme, bridge geçti. Lua mock; gerçek UI/giriş doğrulaması yapılmadı.
+  Host + ZIP 0.30.0, VM/SavedVariables değişmedi. Kullanıcı /reload ardından
+  Preview/Apply ile boş-slot düzenini deneyebilir; Git push yapılmadı.
+
+### 0.29.0 — tek plan Apply ve tuş sırası (10 Aralık, güncel karar)
+
+- Ayrı Learning UI Apply ekranı kaldırıldı. Planner Preview ve eski Learning UI
+  girişleri aynı güncel draft üzerinden Loadouts review açar. Tuşlar, talentler,
+  Utility binekleri ve özel makrolar tek Apply işlemine girer. Yeni planda Learning
+  UI varsayılan açık; yalnız binding isteyenler review kutusunu kullanabilir
+  (Utility varsa native bar gerekir). Makro hazırlama ve WA ayrı araçlardır.
+- Ana planner'da Preview ve Save; Save menüsünde mevcut/farklı kaydet ve kayıtlı
+  setler vardır. Set listesindeki doğrudan Apply yerine Preview ortak incelemeyi
+  açar. Apply mevcut named-set kaydetme davranışını da sürdürür.
+- Kullanıcının yeni görsel düzeltmesi: role grupları Normal 3'ü Shift-3'ten ayrı
+  sıraya dağıtıyordu. Artık ROLE transport eski adı korusa da ana yerleşim
+  Normal/Shift/Alt/Ctrl ve sabit fiziksel sütunlardır; satırlar aynı düğme boyutu.
+  1/2/3 ve Shift-3 regresyonu eklendi. Talent paylaşımı korunur; Utility köşede,
+  yalnız preparation Utility düğmeleri combat'ta gizlenir. Ek tuşlar köşede
+  görünür kalır. Bu karar eski 0.28 görev bazlı bar bölünmesini geçersiz kılar.
+- Mock testler: action_slots, learning_panel, mount_utility (UI Apply'den gerçek
+  Lua yerleştirme akışı), simple_flow, bridge, theme geçti. Canlı oyun tıklaması
+  veya görsel kabul yapılmadı. Host kurulumu + ZIP 0.29.0; VM değişmedi.
+
+### 0.28.2 — metin girişi ve Utility görünürlüğü (10 Aralık)
+
+- Planner klavye gözlemcileri metin odağı sırasında kapanır. ReboundUI:Input
+  focus hook'u capture düğmelerini de durdurur; OnKeyDown hook'u yalnız tuş
+  ışığı/Pressed bilgisini gösterir, metin düzenleme tuşlarını değiştirmez.
+  Hover capture ayrıca metin odağı/capture durumu denetler ve giriş yayılımını açar.
+- Host Vukuf son SavedVariables kaydında draft ve uygulanmış Utility boştu;
+  canlı bellek okunmadı. Compact artık boş Utility'yi açıkça gösterir.
+  Dolu Bar 6 yeniden Apply edildiğinde eski mouseover/global fade/hide/button
+  count ayarları temizlenir. Mount/preparation için yalnız ilgili düğmeler
+  combat sırasında gizlenir; combat rez gibi diğer Utility öğeleri kalır.
+- test_action_slots.py, test_theme.py, test_mount_utility.py ve
+  test_learning_panel.py geçti (Lua mock; canlı klavye/görsel kabul değil).
+  ZIP/host kurulumu 0.28.2; `/reload` sonrası kullanıcı denemesi bekleniyor.
+  VM, SavedVariables ve oyun odağı değiştirilmedi.
+
+### 0.28.1 — Learning UI Apply tıklama düzeltmesi (10 Aralık)
+
+- Kullanıcı ekran görüntüsünde geçerli önizleme ve etkin Apply gösterdi ancak
+  tıklama çalışmıyordu. Yeni Learning UI alt düğmelerinde, eski import alt
+  düğmelerindeki Legion multiline editbox üstüne çıkma koruması eksikti.
+  Apply/Back/Refresh artık iki editörün frame level değerinden yukarıda.
+- Learning ekranı diğer doğrudan panel kontrollerini (Import/Sets dahil) gizler;
+  çıkışta önceki görünürlüklerini geri getirir. Apply doğrudan incelenen planı
+  uygular; tekrar tıklama yeni önizleme veya ikinci uygulama üretmez.
+- `tools/test_learning_panel.py` yeni mock regresyonu, `test_action_slots.py`,
+  `test_theme.py` ve `git diff --check` geçti. Gerçek oyun tıklaması denenmedi;
+  screenshot + kod bulgusu ve mock test sonucu canlı kabul sayılmaz.
+- ZIP yenilendi; host Legion addon klasörüne yalnız Bridge.lua/TOC yedeklenerek
+  kuruldu ve hash eşitliği doğrulandı. `/reload` sonrası kullanıcı denemesi bekliyor.
+  VM güncellenmedi, oyun odağı değiştirilmedi, SavedVariables değiştirilmedi.
 
 ### Web, profil ve aktarım
 
@@ -966,7 +1147,7 @@ finger verilmez cümlesi artık hard-filter olmayan2/X kuralıyla çelişiyor; k
 2/X'i uygun alt katmanda dolduruyor. Canlı Hunter import hatasının kesin nedeni,
 modernWA, petbar ve adaptiveheal geçiş kabulü açık.
 
-## Güncel teslim — 7 Aralık / 0.24.5 oyun içi Plan
+## Güncel teslim — 7 Aralık / 0.25.0 oyun içi Plan
 
 `/rb` artık ReboundPlanner:Show açar; Import / settings eski import/recovery/WA
 menüsüne, Saved sets mevcut set ekranına gider. Web kaldırılmadı. Yeni TOC dosyaları
@@ -1061,3 +1242,596 @@ kontrolleri PASS; native/loadouts/recovery mock testleri bu zincirde geçti.
 ZIP kaynak dosyalarıyla birebir doğrulandı. Kişisel .vscode, SavedVariables,
 profiller, build ve backups teslim dışında. Commit/push sonucu git log ve uzak
 main ile doğrulanmalı; gelecekteki push için bu izin kalıcı sayılmaz.
+
+## 7 Aralık — web/addon fark değerlendirmesi (uygulama değil)
+
+Kullanıcı kalan web özelliklerini önceliklendirmeyi ve mount sağ tık→ground/flying/
+aquatic→macro→tuşsuz Utility fikrini değerlendirmeyi istedi. Kod karşılaştırması
+ROADMAP.md'ye işlendi. Sıra: editable saved/current set + ayrı mode drafts;
+typed action/Utility model; macro editor+mount presets; portable profile/migration;
+keyboard/native preview parity; live context/pet/artifact; practice.
+Bar6 bugün spell/flyout kabul eder, arbitrary macro/item kabulü iki tarafta da
+YENİ altyapı. Mount type API belgeleri fizibilite desteği, Tauri7.3.5 kabulü değil.
+Öneri ilk Rebound mount listesi, sonra istemci sürümü doğrulanmış Journal context
+menu; basit mount directaction, conditional seçim macro. Kişisel macro ve dolu
+slotları koru, review/create/place combat dışında. Kullanıcıyla öncelik değerlendirme
+bekleniyor; bu tur runtime değişimi, kurulum veya push yapılmadı.
+
+## Güncel öncelik teslimi — 0.25.0 set + Utility
+
+Kullanıcı öncelik1/2 uygulamasını istedi; binek/macro authoring sonraya kaldı.
+PlannerDB modeDrafts[spec][raid|dungeon], selectedMode ve geriye uyumlu drafts
+alias; eski tek draft kendi moduna bir kez taşınır. Reset yalnız açık mod.
+Save/Save as oyun yazmadan Review+Save; Loadouts listesinde Edit; Edit active set
+son uygulanan Rebound kaydı (manuel oyun değişikliklerinin taraması DEĞİL).
+LoadSet atomik dönüşüm; beforeLoad ile aynı mod önceki draft restore. Snapshot
+locks/excluded/included/pet/mouse/shared ve parked binding korur. Native/mouseover/
+fixed-compact tercihleri reviewed Apply'dan tekrar kaydedilir. Custom/rez macro
+prefix/body opaque korunur, ilk yüklemede locked; authoring hâlâ yok.
+
+Utility editörü12slot, arama/paging, spell click/drag, sağ tık clear; Mage travel
+menüleri. Utility/key mutual exclusion, locked key ve occupied slot koruması;
+Generate utility'yi atlar. Utility-only Export destekli; mevcut Native Bar6
+validation/preflight/recovery yolu kullanılır. Genel item/mount/custom-macro
+Utility bu teslimde yok; sonraki faz. UI kompakt Utility veya Edit keys→Utility
+bar; Saved sets→Edit; Save/Save as; Restore previous draft.
+
+Yeni tools/test_planner_sets.py mode migration/isolation, set round trips, macro
+exact retention, malformed atomic rejection, utility constraints/UI, reviewed Apply
+metadata ve previous draft restore PASS (mock, no game writes).900parity PASS;
+simple_flow/import_payload ve içerdikleri native/loadouts/recovery PASS. Canlı
+0.25 akış kabulü yapılmadı.17dosya hash kurulumu, backup before-0.25.0-0abf1b11.
+Kaynak/ZIP/webZIP eşleşti; web build PASS. /reload yeterli; oyun girdisi/push yok.
+README/FEATURE/STATUS/USER_GUIDE/ROADMAP güncellendi. Git tabanı c56bc10;
+0.25.0 ve önceki fark değerlendirmesi yerel, commit/push edilmedi.
+
+## Güncel teslim — 0.26.0 mount ve Utility macro
+
+Kullanıcı binek sağ tık ground/flying/aquatic→Utility ve macro çalışmasını istedi.
+Rebound mount picker C_MountJournal.GetMountIDs/GetMountInfoByID collected+hidden
+filtreli liste; rol seçimi manual tercih, uçuş yetkisi garantisi değil. Sağ tık
+menüsü Rebound listesindedir, Blizzard MountJournal hook yok. 0.26.2 ile seçim ilk
+boş Utility slotuna otomatik eklenir; reviewed Apply macro oluşturur/native Bar6'ya koyar.
+Smart mount swimming/flyable/ground koşulları, ground zorunlu;255byte sınırı.
+Mount name RBM_spellID, smartname gövdehash'i; aynıseçim tekrar macro üretmez.
+Farklıseçim yeni macro olabilir; eski macro otomatik silinmez. Macro draft generic
+text+equip6/15/13/14 şablonları. Utility'de existingmacro seçip metin açılabilir;
+kişisel aynıad farklıbody overwrite edilmez, yeniisim gerekir. Key-bound/replacement
+macro editor ve bag picker henüz yok; mevcut imported macro keys korunur.
+
+Utility value artık spellID/flyout string veya {kind='macro',name,body,...}.
+Loadouts named-set V5 SLOT:6:n:CUSTOM:namehex:bodyhex ekledi; eskiV1-4 decodekorundu.
+MacroPlan typedutility'yi exactbody/capacity/duplicatekontrole katar, Apply creation
+sonrası LearningGuide macro Check+place yapar. Native restore/slot ownership mevcut.
+Metadata mountChoices ve icon/displayName korunur. Yeni payload Bridge0.26gerektirir.
+
+Yeni tools/test_mount_utility: collected filtering, roles, V5 roundtrip, UI sağtık,
+body limits + gerçek addoncode Apply/nativeBar6/reuse/conflict/combat/restore PASS
+(mock APIs). Planner900parity, import_payload, simple_flow zinciri PASS. Canlı
+mount/flyable/zone testleri YAPILMADI.17dosya hashkurulum, backup before-0.26.0-338e9669;
+web build PASS. /reload yeterli. Push/oyun girdisi yok;0.25+0.26 yerel değişiklikler.
+Öneriler: sharedUtility profili, çantadan item seçimi/sayı, portableprofiles, sonra
+replacement/keymacro editörü. Kullanıcı ayrıca önceliklendirebilir.
+
+## Güncel düzeltme — 0.26.1 koyu tema gerilemesi
+
+Kullanıcı yeni Utility ekranlarında eski WoW görünümünün döndüğünü bildirdi;
+öncelik tema, yeni özellik ekleme değil. Kodda UIPanelButtonTemplate Left/Middle/
+Right texture parçaları normal texture temizliğinden sonra kalabiliyordu; Input
+tekrar skinlemesi kendi backdrop texturelarını da gizleyebiliyordu. ReboundUI
+one-time stripping + explicit FontString + NewButton ekledi. Planner/Utility/
+Mounts/macrodraft ve bridge/loadouts düğmeleri plain Button; tooltip panel borders
+kaldırıldı. Koyu tema ortak factory üzerinden gelir. Önceki0.24.5 görsel onayı
+0.26 yeni ekranların kabulü olarak kullanılmamalı.
+
+Yeni test_theme template parçalarının gizlenmesi ve repeated skin sonrası kendi
+surface'ının korunmasını mock doğruladı. MountUtility/simple_flow/planner zinciri
+PASS. Canlı ekran görülmedi; görsel kabul bekliyor.17dosya hashkurulum backup
+before-0.26.1-86a092b3;webbuildPASS. /reload yeterli;push/oyun girdisi yok.
+
+
+## Güncel çalışma — 0.26.2 görünür Utility ataması
+
+Kullanıcı canlı Utility/Mount/Macro görünümü istedi; bir WoW ana ekranı görüldü,
+ancak girdi öncesi kullanıcı başka uygulamaya geçti. Kullanıcı sonrasında açıkça
+"oyunu ön plana getirme, başka türlü kontrol et" dedi. Canlı etkileşim durduruldu;
+Utility/Mount/Macro canlı ekranları görülmedi, görsel kabul ve gerçek mount Apply
+kanıtlanmadı. Önceki canlı kontrol izni bu yeni kısıtlamayı geçersiz kılmaz.
+
+Planner:AddUtility ilk boş slotu kullanır, mevcut aynı kimliği yerinde tutar,
+dolu barı reddeder. Mount/Smart mount/Macro draft callback bunu kullanır; artık
+ikinci bir slot tıklaması şart değil. Hatalar açık alt pencerede gösterilir.
+Utility bağımsız koyu paneldir; arkasındaki tam editör gizlenir. Done kompakt
+panele döner. 0.26.3 ile Utility içindeki mükerrer Preview & Apply kaldırıldı;
+ana planın ortak Preview/Apply işlemi bütün tuş/macro/Utility atamalarını kapsar. Kompakt panelde dolu Utility ikonları,
+slot numaraları ve draft tooltip görünür; canlı cast barı değildir. Var olan koyu
+ReboundUI teması üç pencerede ortaktır. Tema görünümü canlı onay bekliyor.
+
+Planner.lua, PlannerUI.lua, TOC ve kullanım belgeleri güncellendi. Mount/Utility
+ve tema testleri, içerdikleri loadouts/native/recovery zincirleri PASS (mock).
+Yeni testler otomatik yerleştirme, tekrar seçim, dolu bar koruması ve kompakt ikon
+varlığını denetler; piksel/görsel test değildir. Git push yapılmadı.
+
+0.26.2 kurulum: 17 kaynak dosyası oyun kopyasıyla SHA256 eşleşti; backup
+`backups/before-0.26.2-c1c74ed1`. Dağıtım ZIP kaynakla eşleşti, mevcut web build
+ZIP kopyası güncellendi. Oyun reload yapılmadı; kullanıcı yapmalı.
+
+
+## 0.26.3 — tek ortak uygulama akışı
+Kullanıcı ayrı Utility uygulama düğmesine itiraz etti. PlannerUI'dan mükerrer
+düğme kaldırıldı; açıklamalar Utility'nin ana planla birlikte uygulandığını söyler.
+Ana panel Preview zaten bütün Utility/macro slotlarını içeriyordu; önceki yanıtta
+Utility içine girmek gerekiyormuş gibi anlatılması yanlıştı. test_mount_utility.py
+ana Preview payload'ında mount ve ekipman macrosunu birlikte doğrular; suite PASS
+(mock). Oyun girdisi, canlı kabul ve push yok. Kullanım kılavuzu güncellendi.
+
+0.26.3 oyun kurulumu 17 dosyada hash eşleşti; yedek
+`backups/before-0.26.3-0d8059de`. ZIP kaynakla doğrulandı; mevcut web ZIP
+kopyası güncellendi. Kullanıcı /reload yapmalı.
+
+
+## 0.26.4 — Generate serbest S kisitlamasi kaldirildi
+Kullanici channel orneginin S icin yasaga donusturulmesine itiraz etti.
+Lua Planner.Generate ve Dart Profile.suggest icindeki stationary-only S kurali
+kaldirildi. Serbest S her spell turunu alabilir. Hareket parmak maliyeti yumusak
+tercihtir; yakin SADWEQRF harfleri uzak tuslardan once gelir. Katman onceligi,
+ortak rol tercihleri, kilitler, hareket ve exclusions korunur. Az aksiyon varsa
+her bos tusun dolmasi garanti degildir; S artik spell turu yuzunden elenmez.
+
+Dosyalar: Planner.lua, model.dart, recommendation_rules yorumlari, model testleri,
+movement audit uretici/raporu, 900 parity fixtures, TOC, dagitim ZIP ve belgeler.
+37 model/recommendation testi, 4536 hareket/talent/mouse senaryosu, 900 Lua-Dart
+parity ve planner UI/native/loadouts mock zinciri PASS. Web build PASS. Bunlar
+canli ergonomi/kullanici kabul testi degildir. Oyun girdisi verilmedi.
+17 addon dosyasi hash kontrolu ile kuruldu; yedek before-0.26.4-e452bf5c.
+Kullanici /reload -> Generate -> ortak Preview/Apply yapmali; kilitli atamalar
+Generate tarafindan korunur. Push yok.
+
+
+## 0.26.5 — Clear ve tus geri bildirimi
+Clear artik yalniz bindings girdisini siler; included tercihine dokunmaz.
+PlaceUtility de included=false yazmaz; Generate zaten Utility aksiyonlarini
+atlar. Utility'den kaldirilan onceden dahil spell tekrar onerilebilir. Acik
+sag tik exclude tercihi korunur. Eski Clear islemlerinin false degerleri manuel
+exclude ile ayirt edilemez; hepsi otomatik acilmadi. Eski Excluded girdiler
+spell listesinden sag tik ile tekrar dahil edilebilir.
+
+PlannerUI tam klavyede ve kompakt gorunumde mevcut tuslarda kisa mavi overlay,
+Pressed kombinasyon/spell metni verir. Modifier capleri, Mouse3/4/5 polling ve
+panel ustunde wheel destekli. Metin kutusu odaginda klavye feedback atlanir.
+Normal gozlem oyun girdisini iletir; capture modu mevcut davranisini korur.
+Tuslar fiziksel basimla yeniden atanmaz. Yeni dugme eklenmedi.
+
+PlannerUI mock testleri Clear->Generate, explicit exclusion, Utility->clear,
+keyboard/modifier, focus, mouse/wheel, glow expiry ve no-binding-write denetler.
+MountUtility/native/loadouts zinciri PASS (mock). Canli input/gorsel kabul yok;
+kullanici oyunu one getirmeme kisitlamasi devam ediyor. Push yok.
+
+0.26.5 kuruldu: 17 dosyada hash eslesti; yedek before-0.26.5-5d8ac01c.
+ZIP dogrulandi, mevcut web ZIP yenilendi. /reload kullaniciya birakildi.
+
+
+## 7 Aralık — eksik analizi ve Destruction mekanik test önerisi
+Kullanıcı eksikleri değerlendirmek ve Practice altında private-server talent/
+legendary doğrulamasını Destruction ile başlatmanın fizibilitesini istedi.
+docs/MECHANIC_TEST_PLAN.tr.md hazırlandı; uygulama henüz YOK. Web practice mevcut,
+addon practice/recorder yok. WA trackerlar mekanik doğrulama kanıtı değil.
+Details opsiyonel segment/spell karşılaştırması; temel kanıt Rebound ham olayları,
+metadata ve sürümlenmiş beklenti kuralları. İkisi aynı client verisine dayanır;
+Details toplamı tek başına server doğruluğu kanıtı değil. Belirtilen Legion AddOns
+klasöründe Details paketi bulunmadı; 7.3.5 sürümü/API henüz doğrulanmadı.
+İlk öneri: kayıt altyapısı -> Backdraft/Empowered Life Tap/Eradication ->
+Soul Conduit + sahip olunan legendary -> kapsam genişletme. RNG/gear-stat farkı,
+shard cap, event eksikliği ve kaynak sürüm çelişkisi raporda açık ele alınır.
+Tauri spell/item sayfaları web aracıyla açılamadı; oranlar tahminen sabitlenmedi.
+STATUS/ROADMAP eski Utility/macro/set eksiklik iddiaları düzeltildi, docs index
+bağlantısı eklendi. Bu tur kod değişikliği, yeni test koşusu, oyun girdisi,
+kurulum veya push yok. Kullanıcıyla tasarımı değerlendirme aşaması.
+
+
+## 0.27.0 — RB regression checks and first server mechanic experiment
+User installed Details and authorized RB completion then server-test development.
+Installed Details source: v7.3.5.5572/core130, Interface70300; GetCurrentCombat,
+GetCombatId, damage container/actor serial/spell fields inspected locally.
+Earlier "Details absent / design only" observation is superseded by this entry.
+
+Added MechanicTests.lua + MechanicTestUI.lua, TOC and ReboundTestDB. One Practice
+entry in full/compact planner; one Start/Stop, result history and copy export.
+Read-only bounded CLEU/UNIT cast/aura/power recorder; 4000 events/300 seconds,
+five histories, context interruption, reload recovery, no auto casts/gear/binds.
+Backdraft117828 correlation with Conflagrate and successful Incinerate/Chaos Bolt;
+cast intervals, cancelled casts and haste changes handled. Three observations
+are only a display threshold, NOT statistical certification. Local talent source
+contains a 0% placeholder; no numeric percentage verdict. Artifact traits and
+full dynamic aura context not captured; no damage/proc/legendary certification.
+Details snapshots are segment context ONLY, not matched test-session totals.
+JSON export aliases player/target GUIDs and stores no player/realm names.
+
+RB planner/set/Utility/native/recovery/theme mock chains pass. New mechanic replay
+and UI tests pass: prerequisites, ownership, trigger/consumption/cancellation,
+haste, invalid event shape, limits, context, history/reload, Details errors and
+no-write behavior, JSON decoding/anonymization. No foreground game control,
+no live cast/UI acceptance and no push. Remaining RB live matrix is not claimed
+complete. Docs STATUS/README/USER_GUIDE/MECHANIC_TEST_PLAN updated.
+Next: real Destro Backdraft recording/export, verify event/aura IDs and timing;
+then ELT/Eradication and owned legendary, numeric reference validation and A/B.
+
+0.27.0 installed: 19 files hash-matched; backup before-0.27.0-9fa559da.
+All Lua sources parse under Lua5.1; ZIP verified, local web ZIP refreshed.
+New files/TOC require full game restart recommendation, not agent-controlled reload.
+
+
+## VMware background access — keyboard verified via MKS
+User authorized background VM testing while preserving host foreground focus.
+VM encryption and guest credentials were entered manually and remain DPAPI local
+under ignored build/vm-access. Never print or commit credentials/screenshots.
+
+Working path (2026-12-07): tools/vmware-access.ps1 Capture uses authenticated
+vmrun captureScreen. tools/vmware-mks-probe.py uses installed vmcli MKS through
+pywinpty/ConPTY; vmcli rejects redirected stdin but accepts a real pseudoterminal.
+The helper decrypts the saved VM password through a private subprocess pipe and
+answers the console prompt without logging raw console output or secret argv.
+pywinpty 3.1.2 is installed only in ignored build/vm-access/python-deps.
+Run under the real host user (sandbox require_escalated for DPAPI), no Windows
+Administrator/UAC elevation needed for the successful MKS test.
+
+Verified: query exits 0; test-key sends MKS sendKeySequence a, exits 0; fresh
+capture shows one a in Notepad, status bar 1 character, caret column 2. Host
+foreground was not activated. This proves background single-key delivery and
+capture, NOT mouse control, all chords, WoW input or live addon acceptance.
+No Codex install inside VM needed for this verified keyboard/capture route.
+
+Failed path: vmrun typeKeystrokesInGuest reports host permissions with and without
+guest credentials; user RunAs attempt also failed. Do NOT repeat that command or
+assert admin elevation fixes it. VMAuthdService Running. No security settings,
+groups, persistent elevated broker, game files or host foreground changed.
+Probe now supports a small allowlist of key actions, 20s timeout, no raw PTY
+output. In this vmcli build sendKeySequence takes literal text: 'enter' typed
+letters and opened a spec panel; sendKeyEvent 40 0 did not open chat. Literal
+CR via sendKeySequence DID open WoW chat; '/rb' was visually verified before
+CR submission. WoW rejected /rb because the addon was absent, not a UI bug.
+
+2026-12-08 guest installation: active game C:\Games\Tauri\Legion\Wow-64.exe,
+Destruction observed. Rebound and Details initially absent. Installed repository
+Rebound 0.27.0 and host's existing Legion-compatible Details family (16 addon
+directories) with no-overwrite and archive traversal guards. All 408 guest file
+SHA256 values match the source manifest; no extra files. No SavedVariables or
+profiles changed. Turkish guest regex case-folding rejected a legitimate addon
+name; fixed validation to case-sensitive regex before extraction. InspectGame
+confirms Interface70300 / Version0.27.0 and Details present. Host focus untouched.
+User restarted guest WoW and logged in. Live /rb now opens the compact dark
+planner successfully, with Practice and Utility visible; DRAFT contains only
+movement keys (fresh guest profile). Details Damage Done window visible. No
+Generate/Apply or binding/profile changes performed. User clicked Practice;
+live screenshot confirms shared dark Practice / Server mechanics panel, all four
+bottom buttons visible, 'No test recorded yet', no visible error dialog. Host
+focus preserved. User explicitly confirmed Rebellious Felguard is the training
+dummy and authorized agent-driven casts; this supersedes manual-cast requests.
+
+2026-12-08 LIVE TEST completed by agent: /rb test start/stop subcommands added to
+ReboundBridge.lua, deployed with backup; controlled /cast Incinerate and
+/cast Conflagrate sent via background MKS, no host focus. Saved recording copied
+to ignored build/vm-access/mechanic-saved.lua after stop + reload. 185.542 seconds,
+640 events, 3 Conflagrates, 9 Incinerates, no issues, status stopped. Each Conflag
+applied Backdraft117828 with 2 stacks; first Incinerates produced 3 removals to
+1 stack. Three remaining auras expired about 10s after application; slow command
+transport pushed second casts near expiry. 4 baseline/5 buffed timing samples,
+but variable procs/haste and cast-event latency prevent certifying 30% reduction.
+No confirmed server bug in this limited test; two-consumption-before-expiry and
+Chaos Bolt branch remain unverified. Details read-only adapter loaded.
+
+Fixed genuine addon UI issue: recording state incorrectly said conditions changed;
+now Recording / collecting evidence, actual dirty sessions still incomplete.
+Haste display rounded to 2 decimals. MechanicTests.lua deployed with backup and
+reload. Synthetic regression test added, full existing chain passed. /rb test
+opens results; start/stop record only, addon itself never auto-casts.
+Control transport needs separate chat-open and command calls (>=500ms wait);
+combined CR+text lost leading characters, caught/cleared before submission.
+Literal backspace works; literal ESC returned failure. Mouse still unverified.
+Report: docs/BACKDRAFT_VM_TRIAL_2026-12-08.tr.md. Next improve transport timing
+and capture planned client cast interval before strict numeric certification.
+No push. Detailed diagnostic history is in docs/LOCAL_TRIAL.tr.md.
+
+## Current Destruction test handoff — 8 December 2026
+
+User requests comprehensive Destruction checks before Affliction. VM is controlled
+in background with existing vmware-access.ps1 / vmware-mks-probe.py; never steal
+host focus or reposition the mouse. User positioned cursor over four Rebellious
+Imp AoE dummies (NPC102052). No push authorized or performed. Preserve dirty tree,
+personal .vscode, profiles, raw SavedVariables and credentials outside commits.
+
+Current code: generic Destruction recorder, planned pet/target transition modes,
+owned summon events, channel timing, HP/absorbs, charges/cooldowns, raw resource
+and energize suffix, per-state target association, explicit diagnostic talent
+backup/restore. Updates deployed individually to VM with backups; release ZIP
+not refreshed in this test session. Synthetic mechanic/UI chain and analyzer
+regressions passed; this is not live acceptance of every mechanic.
+
+Live reports and current gaps:
+- docs/DESTRUCTION_COVERAGE.tr.md: all21talents, measured vs pending.
+- docs/DESTRUCTION_EXTENDED_TRIAL_2026-12-08.tr.md: single-target talent/resource,
+  absorb, pet, cooldown results; sample-size and simulation limits.
+- docs/DESTRUCTION_AOE_TRIAL_2026-12-08.tr.md: four-target test and early aura loss.
+- docs/LOCAL_TRIAL.tr.md: historical run details. Earlier stat/Immolate reports
+  retain full numbers; do not repeat setup or mislabel the T19 sim sample.
+
+Key results: CDF3channels/45hits; Eradication7s; SoulConduit2refunds/10spent
+(not probability certification); DarkPact cost/400%absorb plus versatility
+matches; DemonSkin1%HP/s and20%cap observed; Shadowburn5fragments; SoulHarvest
+oneImmolate16s; WreakHavoc25sCD vs45sbaseline. Chrono860 live6574haste matches
+SimC6573.85. SimC735-02/build25901 vs game26972; no matched fullDPS profile.
+Rift log amount0 despite raw+3fragments repeated: log limitation, not failed
+resource generation. No all-mechanics-pass or confirmed gameplay-bug verdict.
+
+AoE: each of4Imp received3Incinerates; Cataclysm4hits/4Immolates; RainOfFire
+5hits/target; Shadowfury4IMMUNE. Havoc copied Conflagrate to second target.
+IMPORTANT: off-target Immolate removed after3.9–4.92s, Havoc after6.747s and
+3.948s. CB arrived later, so its missing copy is NOT evidence of broken Havoc.
+Follow-up below confirmed reset transitions and tested a pet-maintained target;
+these earlier failed copies must not be presented as a Havoc defect.
+Analyzer targetAuras now shares anonymous damage target aliases.
+
+### Current continuation: reset investigation and remaining dummy tests
+User restricts further testing to dummies; defer kill/CC/incoming-damage tests.
+Reset26: off-target combat ends + aura removed, then health restores to full.
+PetHavoc27: Imp keeps target active, Havoc full10s; pet passive then reset.
+FocusHavoc29: oneCB successfully copied to2targets within Havoc. Early missing
+copies were confounded by reset/late arrival, not a confirmed spell defect.
+Roaring28:2Conflag + refresh; damage trend present, coefficient not certified.
+HarvestCDF30:2Immolates =>SoulHarvest20s; CDF15hits on each4targets=60hits.
+See docs/DESTRUCTION_RESET_TRIAL_2026-12-08.tr.md; raw ignored build/vm-access.
+
+Current continuation: runs38–52 completed; restoration verified in run53.
+Rain41/42/45 and Roaring28/51 show repeated reference mismatches. Rift guardians
+all3 variants observed; full hits approx15% above local735-02, normalImp matches.
+52CDF15primary/45splash ~half damage, Harvest1Immolate16s, DrainLife12ticks
+6x grossheal. Detail: docs/DESTRUCTION_COEFFICIENT_TRIAL_2026-12-08.tr.md.
+Original7 talentIDs196406,235157,30283,196408,111400,108503,196447 restored
+and run53 confirmed original7, backupPending=false, pet=false, fullHP2427121. No gear/bindings
+changed. No push. Affliction not started; no blanket spec acceptance.
+Artifact capture command /rb test artifact inspects equipped weapon only;
+captures rank/relic/tooltip evidence without spending AP or inserting relics.
+897 Scepter,35points,tier1; MasterOfDisaster5(+2),FireAndFlames4(+1).
+Actual Troll/stat/rank-matched local SimC coefficient fixture now exists under
+ignored build/vm-access/simc-reference, not a matched fullDPS/HP profile.
+Incinerate haste-normalized planned cast1.84s matches effective rank4.
+Rain41/42:6ticks each;42Imp kept primary combat active, no reset duringeffect.
+Berserking45:38.7394%haste,5ticks; localSim bothhastevalues8ticks. Reproduced
+dummy-scene reference mismatch; no blanket Destruction pass/Affliction switch.
+GetItemStats artifact values are base/unscaled. Weapon13623int resolved:
+SimCdebug has2110+11513; JSON summary exposes only11513, not serverstatbug.
+Fullgear/ref relic/rank fixture WITHOUT stat overrides now matchesSP/int36654,
+ratings6561crit/6854haste/6154mastery/1287vers; HP differs1rounding. An'she
+bonus604 must be included for926haste. Nightwell3000 source=head/shoulder2set.
+LordFlames47: previous226802 expired600s after43, nextInfernal3extras;44within
+ICD noextras.43terminated on unplannedpettransition;47explicitpetmode clean
+apart from declaredpettransition. Never label43 a clean fullsession.
+Soulsnatcher effective3rank9%, SoulConduitDestro15% (spec modifier-5), not
+genericdescription multiplications.46SoulSnatcher1shard,CoC4buffs/3consumed
+crit, EternalStruggle6s/Devourer15s observed. Proc probabilities unproven.
+Rift46/48/50:85uncapped Incinerates,2early charge gains at cast completion in50.
+DimensionRipper functional; exact5%rate unproven. tools/analyze_rift_charges.py
+separates natural45s charge/capped casts. First zero-proc samples not a bug.
+
+Run34 clean201.75s/41Incinerate: largest matched cell9baseline/16ELT ratio1.05551.
+Run36 reversed order clean253.6s/41Incinerate: largest10/10cell ratio1.11930.
+First low effect did NOT reproduce; do not claim ELT5%bug or exact10% acceptance.
+Client descriptions235156/235157 both say10%; localisolatedSim1000iterations
+noncritmeans135081/148590 ~1.10001 (not matched fullcharacterDPS).
+Initial reverseAB failed Start after DrainLife combat; interrupted and discarded.
+Corrected36 started only after Recording visually verified. Reports keep both.
+Run35 SupremacyInfernal+LordFlames3extras, ownedmelee/AoE observed. Cleanup done.
+Run31 petDarkPact cost242712/absorb997153, playerHP unchanged. Run32 Shadowburn
+2charge then3rdrejected, Rift3then4threjected. Run33 uncapped CB mana64988->449988
+exact385000=35%maxmana, furtherregen separate. Raw ignored build/vm-access.
+
+Recorder samples target/focus/nameplate/pet HP/combat/debuff250ms, deduped,
+capped. Runtime cache excluded from export. Mana, ownedguardianSWING_DAMAGE,
+client spellDescriptions added. Export GUID map keys also anonymized. Latest
+module deployed with backup and finalreload. Synthetic samplerdedup/privacy,
+foreignmelee exclusion/reset/analyzer and mechanic/UI chain passed; diffcheck
+passed. Not blanket live certification. Release ZIP not refreshed; no commit.
+
+Next meaningful work (dummy-only): resolve reproduced Rain/Roaring discrepancies
+and Rift+15% reference difference; enlarge strict Eradication/proc distributions,
+CDFcancel/partialtick boundaries. SoulHarvest36s cap needs6targets, current4
+cannot certify. Owned artifact/relic inventory and fullgear stats now checked;
+rank0traits/unavailable items remain untested. Non-dummy kill/CC/incomingdamage
+explicitly deferred. No Affliction while Destruction full acceptance is unmet.
+
+
+### Rain of Fire report package — 8 December 2026
+User requested shareable video/report. Prepared docs/RAIN_OF_FIRE_BUG_REPORT.en.md
+and ignored build/bug-reports/rain-of-fire-report.zip: English report, two portable
+SimC profiles/original outputs, selected anonymized evidence.json, SHA256 hashes,
+24s1280x720MP4. Video is explicitly a LOG ANIMATION, NOT gameplay footage;
+previous trials had no screen video. Uses actual primary-target timestamps from
+42/45, shows SimC count8 as static reference (no invented simulation timing).
+25/37.5% describes missing tick opportunities, not measured overall DPS loss.
+SimC25901 vs client26972 and static-haste approximation disclosed. MP4 decoded
+288frames/24s; preview checked. No game interaction, upload, commit or push.
+
+
+### Completed: actual Rain of Fire gameplay video — 8 December 2026
+Actual VM footage replaces the rejected log animation. New deliverable:
+build/bug-reports/rain-of-fire-gameplay-report.zip (42.1MB); combined actual
+rain-of-fire-gameplay.mp4 is72s/1360x940, two complete36s clips, no speed changes.
+ElvUI/WA/Details off, names/chat hidden, live CLEU42223 panel via temporary
+observer in Rebound (NOT native Combat Log tab). Observer source included.
+Baseline20.6431%cast-haste6hits; Berserking38.7396%5hits. Both have post-cast
+haste procs: NOT fixed-haste isolation. Earlier42/45 logs remain separate.
+Second selected target is adjacent full-health dummy in unchanged groundarea.
+All11displayed amounts independently matched native WoWCombatLog rows;
+redacted excerpts included. Videos fully decoded and start/mid/end inspected.
+Docs/RAIN_OF_FIRE_BUG_REPORT.en.md updated. Oldanimation not innewZIP.
+Original module/Toc restored and checked; original addon flags0/2 restored;
+all15AddOns.txt byte-identical after reverting explicit default-enabled entries.
+Display CVars/logging restored through savedstate, pet sacrificed/buff cancelled,
+original talents/gear unchanged. OriginalUI visually verified before guest
+interactive session became unavailable; remainingfilechecks backgroundonly.
+Temporary captureState remains inactive/restored in SavedVariables for audit;
+original module no longer loads observer. Guestbackup retained at
+C:/Users/Public/ReboundCaptureBackup-20261208. Helpers ignored build/vm-access;
+capture-guest.ps1 now NONinteractive forfileops. Recording needs -interactive
+VMconsole (never hostfocus). No public upload, commit or push.
+
+
+Latest video delivery supersedes previous package: user requested Class Hall
+strip and Windows activation watermark removed. Both actual source recordings
+spatially cropped x0/y28/w1000/h912; combined72s timing unchanged, all CLEU text
+and dummy impact area retained. No gameplay input or settings changes this turn.
+Final video build/bug-reports/rain-of-fire-gameplay-clean/rain-of-fire-gameplay.mp4;
+new package build/bug-reports/rain-of-fire-gameplay-clean-report.zip. Report
+and hashes updated. Original uncropped videos retained locally outside newZIP.
+Full ffmpeg decode passed; sampled cropped frames visually inspected.
+
+
+### Native Combat Log video completed — 9 December 2026
+User requested native unchanged Combat Log, no pet, overhead name hidden,
+ClassHall/rightWindows cropped. Final accepted clip is the 08:45:04.028 cast,
+NOT the subsequent failed08:50cast or latestretry. Initially thought its disklog
+missing; later read proves buffered original rows existed. Corrected diagnosis:
+delayed disk writes, not evidence that logging stopped. Video first8 and later16
+visible damage amounts match originalrows exactly. One5740cast,24damage42223,
+6per4targets at +.985,1.990,2.984,3.949,4.949,5.931sec. SelectedGUID endingC54B6
+has no intermediate aura removal (04.358–10.859); othertargets have aurachurn.
+SimC735-02 reference onecast8ticks; SP37105,19.21startinghaste. Reference is NOT
+fullgear/procreplay or fullDPScomparison. Report discloses DBC/targetlevel/procs.
+Files: docs/RAIN_OF_FIRE_NATIVE_REPORT.en.md; ignored deliverable folder
+build/bug-reports/rain-of-fire-native and rain-of-fire-native-report.zip.
+36s1000x912crop, actualnativeChatFrame2, no customCLEUpanel; no testpet/Sacbuff.
+Mountedpasserby appears briefly (notplayerpet); retained/disclosed, not editedout.
+Rawexcerpt same08:45cast, originalselectedplayerlines unchanged. JSONgrouping,
+SimCinput+actualoutputs, SHA256manifest included. FullffmpegdecodePASS; sampled
+start/damage/endframes visuallyinspected. Originaluncroppedvideoretainedlocal.
+RESTORED: originalMechanicTests.lua/Toc hashverified,15AddOns.txt exactbackupmatch;
+originaladdons/CVars/font/fading/logging restored, Sacrificebuff restored (60m
+visible), nativeChatFrame2 redocked and General selected; finalElvUI screenshot
+confirms nooverlay. Temporaryone-shotredock removed and reloadcompleted.
+Backup C:/Users/Public/ReboundCaptureBackup-20261209 preserved. No hostfocus,
+no push/upload. Earliercustompanelvideos are superseded for this delivery.
+
+9 December reviewed delivery supersedes native ZIP for sharing:
+build/bug-reports/rain-of-fire-reviewed-report.zip (17files), presentation
+rain-of-fire-reviewed/rain-of-fire-explained.mp4 (88seconds,1000x912,15fps).
+User asked remove Firestorm: absent from reviewedreport/video/ISSUE. Only
+Blizzard26Sep2016 and BrusalkLegion7.1.5 quoted+linked. Sourcequotes verifiedonline.
+Timeline0intro/8sources/20native36s/56result/66earlier5tick/80conclusion.
+No counter/replacementlog overgameplay; raw36s alsoincluded. Explanatorycards
+clearlyseparateeditorialcontent fromnativefootage. Fullffmpegdecode1320frames88s
+PASS; source/highhaste/gameplayframesvisuallyinspected. Silentvideo, external
+SRT contains fullsourceURLs, reporthasclickablelinks.
+Recovered original8Dec17:30:36.136 castfromnative-rain-log-verified.txt:5damage
+rows onselectedGUID, amounts55751/57322/117280/57067/60016 matchobserverexactly.
+Aura17:30:36.385–42.055 nointermediateremoval. Startinghaste38.7396fromobserver;
+petpresent and laterprocs. Shared15s originalplayer-sourcedexcerpt unchanged,
+separatesummaryJSON+highhasteSimCinput/output. Earliercustompanelclip excluded;
+5tickshownaslog-evidencecard, NOT freshnativevideo. Specificproc causality and
+serverrootcause remainunproven. README ISSUE.en.md iscopyableissuebody. Updated
+docs/RAIN_OF_FIRE_NATIVE_REPORT.en.md; hashes/ZIPchecked. No livegamecontrol,
+no newcapture, no publish/push. Originals/backups preserved.
+
+
+9Dec final gameplay-only delivery replaces explanatory-card video:
+User explicitly wants actualpets-free5tick footage and shortidlecuts, noexplain.
+Fresh09:23:48.530cast recorded in28srealVMvideo native-high-game.mp4. Passive
+castaudit:37.0941619873haste,berserkingtrue,petfalse,SP37105. Disklog flushed on
+/logout; reentered samecharacter immediately. Exact20damage42223rows=5each4targets;
+selectedC54B6aura48.812–54.484 nointermediateremoval. Source and displayedfirst4
+61266/108970/63995/55200 plusremaining16match. Laterprocs/Berserkingexpiry remain
+confounders; nofixed-haste orspecificproc-causeclaim.
+New deliverables build/bug-reports/rain-of-fire-short-report.zip (16files),
+rain-of-fire-short/rain-of-fire-comparison.mp4 (~20.33s,1000x912,15fps): baseline
+first~10.5sec thennewhighhaste~10sec, nocards/counters/customlog/pet. Bothfullcast
+intervals retained atnormalspeed; onlyidleedges andtop/rightcrop. Originalsources
+preserved. RevisedREPORT/ISSUE and2rawlogexcerpts/summaries,SimCinputs/results.
+SimC newBerserkingprofile with6328haste explicitlycasts racialthenRoF:1cast8ticks
+verified. EarlymistypedAPLruns hadnocast andwerereplaced; onlyverifiedoutputs
+packaged. Blizzard+Brusalk quotationslinked; Firestormabsent.
+Restorecomplete: originalmodule/Toc hashcheck,15/15Addonconfigs matchfresh
+ReboundCaptureBackup-20261209-high; nativechatredocked,normalElvUIverified.
+FirstSacrestorefailed0shards; afterreloginConflagrate thenSummonImp/Sacrifice
+succeeded (60minDemPower anddeadpet visible). Noactivecapturehelperloaded.
+Fullfinalvideodecode305frames20.33sPASS, native/highframesvisuallychecked.
+Nohostfocus,publish,push. Docs/RAIN_OF_FIRE_NATIVE_REPORT.en.md current.
+
+
+9Dec CURRENT DELIVERY: fresh Rain of Fire footage completed after isolating
+periodic screenshot observer. DX11 alone did NOT fix stutter. Host pythonw
+command_bridge.py (Documents/Codex/2026-10-20/7/bot, PID16296) polled VM screenshot
+every~2.7s; stopping only it removed .33-.37s pauses. Remains stopped intentionally;
+do not silently restart it during captures. Timer probe now writes [] correctly.
+New full raw videos build/vm-access/rain-smooth-baseline.mp4 and rain-smooth-haste.mp4
+have max gaps .100/.0667s, no>150ms gaps/repeated runs. No interpolation or retiming.
+Deliverable build/bug-reports/rain-of-fire-smooth/comparison-extended.mp4 ~26.6s,1360x912;
+first12s baseline then Berserking. Full native buff area retained, native combat
+log, no pet or Demonic Power, no cards/counters. Cropped desktop/ClassHall top
+and trimmed only idle edges. ZIP includes logs, GUID counts, SimC and report.
+10:06:35.915 cast:haste19.2122%,24hits=6each4targets. 10:07:37.310 cast:
+haste37.0941%,Berserkingtrue,20hits=5each4targets. Bothpetfalse,SP37105.
+Fresh logs have aura resets/reapplications; explicitly disclose, do NOT claim
+reset-free controls. Earlier09:23 uninterrupted C54B6 evidence included separately.
+Docs/RAIN_OF_FIRE_NATIVE_REPORT.en.md updated with fresh evidence/limits.
+Final794frames~26.6s full decode and frame timing PASS; cropped buff frame and
+full raw contact sheets visually inspected. User visual acceptance still pending.
+Restoration complete: /rbperf restore then /rbnative restore; originalmodule/Toc
+from ReboundCaptureBackup-20261209-smooth restored, addonconfigs15/15match after
+removing only extra enabled-default lines. NormalElvUI and60minDemonicPower
+verified; temporary observer module removed; ElvUI tutorial Hide clicked.
+VM still running DX11 override (VulkanFALSE,DX12FALSE,DX11TRUE), original backup
+build/vm-access/renderer-original-vmx.txt. Override is NOT necessary/proven fix;
+revert only three keys at a later normal shutdown, not suspend resume (GPUstate
+incompatibility). Hostfocus preserved; no security/hypervisor changes or push.
+
+9Dec video pacing revision: user rejected immediate cut after final ticks.
+Extended baseline raw range3–15s and haste3.4–18s, retaining approx4–5s real
+post-hit footage each; no added stills or internal edits. Updated comparison.mp4,
+comparison-extended.mp4, ZIP, reports and hashes. No game interaction this revision.
+
+
+## 10 Aralık 2026 — yerel durum denetimi
+
+Kaynak sürümü0.27.0, main HEAD c56bc10; uzak fetch/push yapılmadı. Çalışma ağacında
+çok sayıda teslim edilmemiş değişiklik var. Kaynak/ZIP byte karşılaştırmasında
+MechanicTests.lua, MechanicTestUI.lua ve ReboundBridge.lua farklı; ZIP güncel değil.
+Bu rapor isteğinde ZIP veya ürün kodu değiştirilmedi.
+Yeniden çalıştırılan test_mount_utility.py (bağımlı planner/set/import/restore zinciri),
+test_mechanic_tests.py ve test_theme.py geçti. Bunlar mocked/synthetic kontroller;
+yeni oyun içi kabul veya bütün-spec testi değil. Canlı oyun kontrol edilmedi.
+En büyük açıklar: dağıtım eşitleme; set/spec/restart/restore/combat canlı matrisi;
+addon portable editör profili, key-bound/replacement macro authoring, bag item
+picker, ortak Utility, TR/EN native planner parity; all-spec WA özel mekanikleri;
+oyun içi speed/accuracy practice. Server-test altyapısı kayıt+export ve Backdraft
+odaklı ilk deneydir; bütün talent/legendaryler için otomatik karar/sim karşılaştırma
+ürünü değildir. Destruction açık bulguları sürüyor, Affliction testine geçilmedi.
+Roadmap başlığı0.26.0 ve bazı tarihi kabul notları güncel kaynak0.27.0 gerisinde.
+
+
+## 0.28.0 — talent yuvaları ve görev bazlı ElvUI (10 Aralık)
+
+- Ortak ActionSlots katmanı 36 spec kataloğundaki aktif talent alternatiflerinden
+  koşullu makro üretir. Seçili talent değişince aynı tuş/bar düğmesi yeni beceriyi
+  kullanır; pasif seçim cast yapmaz ve rezerve tuş başka beceriye dağıtılmaz.
+- Bir talent birden fazla eylem veriyorsa yalnız tanımlı ana eylem paylaşılır;
+  ek pet/yardımcı eylemler ayrı kalır. Belirsiz replacement ilişkileri birleştirilmez.
+  Farklı tuşlara bilerek atanmış alternatifler korunur. Kişisel makrolar değiştirilmez.
+- Yeni Plan export'u LAYOUT:ROLE ve gerekirse V5 CUSTOM taşır. Eski FIXED/COMPACT
+  importları geçerlidir. Learning UI önizlemesi yeni görev düzenini uygular.
+- Ana beceriler alt ortada36px, cooldown/destek32px; hazırlık ve utility köşede28px.
+  Combat barları tam opak; hazırlık .85, utility .90 alpha. Hazırlık barı savaşta
+  gizlenir. Karışık Utility'de yalnız tanınan mount/hazırlık düğmeleri gizlenir;
+  sağlık taşı, combat rez, bilinmeyen ve kişisel makrolar görünür kalır.
+- İlk uygulama Preview/Apply gerektirir; sonrasında talent makrosu için Generate
+  gerekmez. Yeni Lua dosyası nedeniyle denemeden önce istemciyi yeniden başlat.
+- test_action_slots.py:36spec koşullu macro/255byte, kilit devri, pasif rezervasyon,
+  V5 export/load, gerçek native Setup koduyla tekrar Apply/slot sürekliliği,
+  karışık Utility görünürlüğü, kişisel macro ve restore mock testleri PASS.
+  Mount/utility, tema, mekanik test regresyonları da geçti. Bunlar canlı görsel
+  kabul değildir; yeni görünümün oyundaki ölçek/okunabilirlik kabulü bekliyor.
+
+Changed source: ActionSlots.lua(new), Planner.lua, LearningGuide.lua, Loadouts.lua,
+TOC0.28.0. Tests:test_action_slots.py(new), test_planner_ui.py role-default expectation.
+Local host C:/Repositories/Tauri/Legion/Interface/AddOns/ReboundBridge updated with
+source files; old code backed up under ignored build/local-backups. WTF untouched.
+VM addon not updated this turn; no game input/profile Apply, no push. Download ZIP
+regenerated from all current sources, closing the stale-mechanic-files discrepancy.

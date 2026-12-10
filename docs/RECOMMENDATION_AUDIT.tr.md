@@ -20,19 +20,12 @@ web spec/draft geçişi ve export hata kontrolleri incelendi.
 
 ## Hareket ve spell kullanım biçimi
 
-S önceliği korunur; kural bütün tuşlara ve kullanıcının ileri hareket tuşuna
-uyarlanır. W ileri hareketinde aynı parmak grubu W/2/S/X durağan cast için
-tercih edilir. Hareketli/belirsiz aksiyonlar için yalnız S yasaktır; 2/X ve diğer
-parmak çakışmaları aynı katmanda daha düşük tercih alır. Yan hareketle
-parmak çakışmaları daha düşük tercih alır. E/S/F gibi başka hareket düzenlerinde
-aynı sınıflama gerçek ileri hareket tuşuna uygulanır. Bu standart sol el oyun
-pozisyonuna dayalı sezgiseldir; bütün el boyutları veya mouse ile hareket biçimleri
-aynı değildir. Kullanıcı ataması ve kilit daima önceliklidir.
-
-Normal→Shift→Alt→Ctrl sırası uygun tuşlar arasında korunur. Uygun durağan spell
-olmayınca yalnız S boş kalabilir. 2/X dahil uygun normal tuş boşken otomatik
-modifier ataması yapılmaz (kilit/preserve ve açık ortak rol tercihleri hariç). Cast/channel sınıflaması muhafazakârdır; hareketli
-channel ve proc odaklı instant kullanım örnekleri ayrı ele alınır. Geçici buff,
+Freed movement keys, including S, accept every spell type. Movement-finger
+conflicts are preference costs, not eligibility restrictions. Nearby letters
+are preferred over farther keys; stationary casts retain a soft preference for
+the forward-finger area. Actual movement assignments, exclusions and locks remain
+protected. Normal -> Shift -> Alt -> Ctrl remains the primary ordering, with
+explicit shared-role and locked bindings preserved. Temporary proc and
 artifact/gear istisnaları canlı simüle edilmez. Ayrıntılı 36spec tablosu ve4536
 senaryo sonucu [hareket denetimi](MOVEMENT_BINDING_AUDIT.tr.md) içindedir.
 

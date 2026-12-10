@@ -50,19 +50,14 @@ assert(slots[55].kind=='macro')
 ReboundSettings.nativeMouseover=false; ReboundGuide:Setup(nil,ReboundGuide:Preview())
 assert(slots[55].kind=='spell')
 
--- The real Learning UI button requires two clicks; stale previews cannot apply.
-fresh(); bindings={E='SPELL Known'}
-SlashCmdList.REBOUNDBRIDGE(' ui '); SlashCmdList.REBOUNDBRIDGE('UI')
-assert(current=='Original' and slots[55]==nil)
-assert(ReboundOutputText:GetText():find('Known',1,true))
-ReboundGuide.OpenPreview(); ReboundGuide.OpenPreview()
-assert(current=='Original' and slots[55]==nil)
--- Reset the command review before testing the button's two-step confirmation.
-SlashCmdList.REBOUNDBRIDGE(); SlashCmdList.REBOUNDBRIDGE()
-click('Learning UI'); assert(current=='Original' and slots[55]==nil)
-bindings.E='SPELL Old'; click('Learning UI'); assert(current=='Original' and slots[55]==nil)
-click('Learning UI'); click('Learning UI')
-assert(current=='Rebound' and slots[55].id==99)
+-- Legacy UI entry points delegate to the full planner review without game writes.
+fresh();bindings={E='SPELL Known'}
+local opens=0
+ReboundPlanner={PreviewPlan=function(_,layout)assert(layout);opens=opens+1 end}
+SlashCmdList.REBOUNDBRIDGE('ui');ReboundGuide.OpenPreview();click('Learning UI')
+assert(opens==3 and current=='Original' and slots[55]==nil)
+ReboundPlanner=nil
+bindings.E='SPELL Old';ReboundGuide:Setup()
 -- Native capacity failure blocks the bridge Preview before import mutates keys.
 full=true
 ReboundImportText:SetText('REBOUND:1:70305\\n116858=E'); click('1. Preview')

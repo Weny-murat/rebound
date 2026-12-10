@@ -179,6 +179,10 @@ end
 local function generatedSpell(row)
   if row.kind~='macro' or not row.name then return end
   if adaptiveBody(row.name,row.body) then return 186263 end
+  if ReboundActionSlots then
+    local id=ReboundActionSlots:Identify(row.name,row.body,function(id)return api:SpellMacroBody(id)end)
+    if id then return id end
+  end
   local id=tonumber(row.name:match('^RB_[SM](%d+)$'))
   local name=id and GetSpellInfo(id)
   if name and (norm(row.body)=='#showtooltip '..name..'\n/cast '..name or norm(row.body)==api:SpellMacroBody(id,true)) then return id end
@@ -344,7 +348,7 @@ local function restoreBackup(backup)
   if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
 end
 local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured','reboundResourceOriginal'}
-local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions'}
+local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions','roleLayout','roleSlots','preparationButtons','emptyKeys'}
 local function captureProfile()
   local E=engine()
   local current=E.data:GetCurrentProfile()
@@ -382,7 +386,15 @@ local function restoreProfile(snapshot)
   E.data:SetProfile(snapshot.current)
   E:UpdateAll(true)
 end
+function api:ClearPreparationDrivers()
+ for _,button in pairs(self.preparationDrivers or {}) do
+  UnregisterStateDriver(button,'visibility');button:Show()
+ end
+ self.preparationDrivers={}
+end
 function api:RestoreSnapshot(backup)
+  self:ClearKeyColumns()
+  self:ClearPreparationDrivers()
   -- Resolve ElvUI before touching slots/keys; keep the caller's backup on any error.
   engine()
   restoreBackup(backup)
@@ -405,7 +417,12 @@ function api:Plan(rows)
     local id=utility[button]
     if id then
       local row
-      if type(id)=='string' then row=self:ResolveTravelMenu(id)
+      if type(id)=='table' then
+        ReboundCustomMacros:ValidateDefinition(id)
+        local index,err=ReboundCustomMacros:Check(id.name,id.body)
+        if not index then error(err) end
+        row={kind='macro',id=index,name=id.name,body=id.body}
+      elseif type(id)=='string' then row=self:ResolveTravelMenu(id)
       else
         local name=GetSpellInfo(id)
         if not name then error('Unknown click-only spell: '..tostring(id)) end
@@ -419,6 +436,9 @@ function api:Plan(rows)
   local plan={rows=rows,macros={},bars={},backup={slots={},keys={},set=GetCurrentBindingSet(),spec=GetSpecialization(),owner=UnitName('player')..'-'..GetRealmName()}}
   plan.fixedPositions=self.requestedFixedPositions
   if plan.fixedPositions==nil then plan.fixedPositions=state().fixedPositions==true end
+  plan.roleLayout=self.requestedRoleLayout
+  if plan.roleLayout==nil then plan.roleLayout=ReboundActionSlots~=nil end
+  plan.roleSlots={};plan.preparationButtons={}
   plan.utilitySpells=copy(utility)
   plan.extraKeys={}
   local active={}; for _,row in ipairs(rows) do active[row.key]=true end
@@ -444,6 +464,19 @@ function api:Plan(rows)
     end
     return 1,index
   end
+  -- Explicitly separate alternative keys are never collapsed by a native setup.
+  local separate={}
+  if ReboundActionSlots then
+    local groupKeys={}
+    for _,row in ipairs(rows) do
+      local id=generatedSpell(row) or row.kind=='spell' and row.id
+      local g=id and ReboundActionSlots:Group(ReboundActionSlots:Spec(),id)
+      if g then
+        if groupKeys[g.row] and groupKeys[g.row]~=row.key then separate[g.row]=true end
+        groupKeys[g.row]=row.key
+      end
+    end
+  end
   -- Only rows with assignments are visible; preserve fixed key positions.
   local byBody={}
   local accountUsed,charUsed=GetNumMacros()
@@ -456,7 +489,14 @@ function api:Plan(rows)
       row.kind,row.id,row.name,row.body='spell',generated,GetSpellInfo(generated),nil
     end
     local bar,button
-    if row.clickOnly then bar,button=6,row.utilityButton else bar,button=destination(row.key) end
+    row.role=ReboundActionSlots and ReboundActionSlots:Role(ReboundActionSlots:Spec(),row) or 'support'
+    if row.clickOnly then
+      bar,button=6,row.utilityButton
+      if plan.roleLayout and row.role=='preparation' then plan.preparationButtons[button]=true end
+    else
+      bar,button=destination(row.key)
+      if plan.roleLayout then plan.roleSlots[row.key]={bar=bar,button=button,role=row.role} end
+    end
     row.bar=bar; row.slot=(pages[bar]-1)*12+button; row.command=commands[bar]..button
     plan.bars[bar]=math.max(plan.bars[bar] or 0,button)
     if not row.clickOnly then plan.backup.keys[row.key]=GetBindingAction(row.key) or ''
@@ -468,13 +508,20 @@ function api:Plan(rows)
       if not row.name or not row.body then error('Missing macro at '..row.key) end
     elseif row.kind=='spell' or row.kind=='item' then
       local useMouseover=row.kind=='spell' and targeting[row.id] and (not ReboundSettings or ReboundSettings.nativeMouseover~=false)
-      local canPlace=not useMouseover and row.id~=186263 and (row.kind~='spell' or IsPlayerSpell(row.id)) and pickup(row)
+      local talentMacro,talentError
+      if row.kind=='spell' and ReboundActionSlots then
+        local group=ReboundActionSlots:Group(ReboundActionSlots:Spec(),row.id)
+        local draft=ReboundPlannerDB and ReboundPlannerDB.drafts and ReboundPlannerDB.drafts[ReboundActionSlots:Spec()]
+        if group and not separate[group.row] and not ReboundActionSlots:Separate(group,draft and draft.bindings) then talentMacro,talentError=ReboundActionSlots:Macro(group.spec,row.id,function(id)return self:SpellMacroBody(id)end) end
+      end
+      if talentError then error(talentError) end
+      local canPlace=not talentMacro and not useMouseover and row.id~=186263 and (row.kind~='spell' or IsPlayerSpell(row.id)) and pickup(row)
       ClearCursor()
       if not canPlace then
         local name=row.kind=='spell' and GetSpellInfo(row.id) or ('item:'..row.id)
         if not name then error('Missing spell name: '..row.id) end
-        local body=row.kind=='spell' and self:SpellMacroBody(row.id) or ('#showtooltip '..name..'\n/use '..name)
-        local macroName='RB_'..(row.kind=='item' and 'I' or (useMouseover and 'M' or 'S'))..row.id
+        local body=talentMacro and talentMacro.body or row.kind=='spell' and self:SpellMacroBody(row.id) or ('#showtooltip '..name..'\n/use '..name)
+        local macroName=talentMacro and talentMacro.name or 'RB_'..(row.kind=='item' and 'I' or (useMouseover and 'M' or 'S'))..row.id
         local id,err,reason=ReboundCustomMacros:Check(macroName,body)
         if not id and adaptiveBody(macroName,body) then
           local existing=GetMacroIndexByName(macroName)
@@ -489,7 +536,7 @@ function api:Plan(rows)
           if accountUsed>(MAX_ACCOUNT_MACROS or 120) then error('Not enough free macro slots for unlearned spells.') end
           byBody[macroName]=true
           local _,_,icon=GetSpellInfo(row.id)
-          plan.macros[#plan.macros+1]={name=macroName,body=body,perCharacter=perCharacter,icon=row.kind=='spell' and icon or nil}
+          plan.macros[#plan.macros+1]={name=macroName,body=body,perCharacter=perCharacter,icon=talentMacro and 'INV_Misc_QuestionMark' or row.kind=='spell' and icon or nil}
         end
         row.kind,row.id,row.name,row.body='macro',id,macroName,body
       end
@@ -542,6 +589,28 @@ function api:Plan(rows)
         if not validBackup(old) then error('Cannot back up obsolete slot '..slot..'. No bars changed.') end
         plan.backup.slots[slot]=old; plan.clear[slot]=true
       end
+    end
+  end
+  plan.emptyKeys={}
+  if plan.roleLayout or plan.fixedPositions then
+    local blocked=copy((self.requestedPlanner or {}).excluded or {})
+    for _,key in pairs((self.requestedPlanner or {}).movement or {}) do blocked[key]=true end
+    local movement={MOVEFORWARD=true,MOVEBACKWARD=true,TURNLEFT=true,TURNRIGHT=true,STRAFELEFT=true,STRAFERIGHT=true}
+    for prefix,bar in pairs(fixedBars) do if plan.bars[bar] then
+      for index,base in ipairs(primary) do
+        local key=prefix..base;local slot=(pages[bar]-1)*12+index;local command=commands[bar]..index
+        local current=GetBindingAction(key) or ''
+        if not active[key] and not blocked[base] and not blocked[key] and not movement[GetBindingAction(base)]
+          and not destinations[slot] and (not action(slot).kind or plan.clear[slot])
+          and (current=='' or (state().emptyKeys or {})[key]==current) then
+          plan.emptyKeys[key]=command;plan.backup.keys[key]=current
+        end
+      end
+    end end
+  end
+  for key,command in pairs(state().emptyKeys or {}) do
+    if not active[key] and not plan.emptyKeys[key] and GetBindingAction(key)==command then
+      plan.backup.keys[key]=command;plan.clearKeys[key]=true
     end
   end
   return plan
@@ -697,6 +766,19 @@ local function profile(plan,preservePresentation)
     end
     if plan.fixedPositions or config.enabled then y=y+38 end
   end
+  if plan.roleLayout then
+    local positions={[2]='BOTTOM,ElvUIParent,BOTTOM,0,28',[3]='BOTTOM,ElvUIParent,BOTTOM,0,72',
+      [4]='BOTTOM,ElvUIParent,BOTTOM,0,116',[5]='BOTTOM,ElvUIParent,BOTTOM,0,156',
+      [1]='BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,330'}
+    for _,bar in ipairs(order) do
+      local c=db.actionbar['bar'..bar]
+      c.buttons=bar==1 and (plan.bars[bar] or 1) or 12;c.buttonsPerRow=bar==1 and 4 or 12
+      c.buttonsize=bar==1 and 28 or 32
+      c.alpha=bar==1 and .85 or 1;c.backdrop=false;c.showGrid=true
+      c.visibility='[petbattle] hide; show'
+      db.movers['ElvAB_'..bar]=positions[bar]
+    end
+  end
   -- Reserve the bottom centre for all five learning rows, including empty
   -- fixed rows. Group frames belong to the left, never on top of key labels.
   for _,name in ipairs({'Party','Raid','Raid40'}) do
@@ -733,6 +815,14 @@ local function profile(plan,preservePresentation)
     db.reboundUtilityConfigured=true
   end
   utility.buttonsize=32; utility.buttonspacing=3
+  -- Reapply functional visibility even on profiles configured by older versions.
+  -- Combat hiding is per preparation button, never the whole mixed Utility bar.
+  utility.buttons=12;utility.mouseover=false;utility.inheritGlobalFade=false;utility.alpha=1
+  utility.visibility='[petbattle] hide; show'
+  if plan.roleLayout then
+    utility.buttonsPerRow=4;utility.buttonsize=28;utility.alpha=.9;utility.backdrop=false
+    db.movers.ElvAB_6='BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220'
+  end
   -- Pet commands need their own lane even when all five fixed rows are used.
   -- Main rows end at 212 (+frame padding); WA resources start at 280.
   local pet=db.actionbar.barPet or {}
@@ -801,13 +891,14 @@ function api:Preview(imported,cleared)
   local plan=self:Plan(imported and self:ImportRows(imported,cleared) or nil)
   local account,character=GetNumMacros()
   local lines={'NATIVE LAYOUT PREVIEW — no bindings, bars or macros changed.',
+    plan.roleLayout and 'Key layout: Normal, Shift, Alt, Ctrl; fixed physical columns. Utility stays in its corner; preparation buttons hide in combat. Talent alternatives share one conditional macro; passive choices do not cast.' or 'Legacy keyboard layout.',
     'Only assigned rows are shown (32px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
     'Party/raid frames move to the left; player/target frames sit above the learning bars. Restore returns their previous positions.',
     'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
     'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
     'Generated macros remain after restore. Custom macros are never rewritten. F8 visibility changes wait until combat ends.'}
   for _,row in ipairs(plan.rows) do
-    lines[#lines+1]=row.key..' -> bar '..row.bar..', slot '..row.slot..': '..(row.name or tostring(row.id))
+    lines[#lines+1]=row.key..(plan.roleLayout and ' ['..row.role..']' or '')..' -> bar '..row.bar..', slot '..row.slot..': '..(row.name or tostring(row.id))
     if row.body then lines[#lines+1]=row.body end
   end
   for _,macro in ipairs(plan.macros) do
@@ -839,7 +930,7 @@ function api:Setup(onPrepared,review)
   -- Unlearned spells cannot resolve #showtooltip yet; retain their actual icon.
   for _,row in ipairs(plan.rows) do
     local spellID=generatedSpell(row)
-    if spellID then
+    if spellID and not row.name:match('^RB_T') then
       local name,_,icon=GetSpellInfo(self:EffectiveSpell(spellID))
       if name and icon then
         local id=ReboundCustomMacros:Check(row.name,row.body)
@@ -856,6 +947,7 @@ function api:Setup(onPrepared,review)
       put(row.slot,row)
       if not row.clickOnly and not SetBinding(row.key,row.command) then error('Cannot assign '..row.key) end
     end
+    for key,command in pairs(plan.emptyKeys) do if not SetBinding(key,command) then error('Cannot reserve empty key '..key) end end
     profile(plan,onPrepared~=nil and self:IsActive())
     if GetBindingAction('F8')~='REBOUND_TOGGLE_GUIDE' then
       saved.previousF8=GetBindingAction('F8') or ''
@@ -875,9 +967,11 @@ function api:Setup(onPrepared,review)
     for slot,row in pairs(plan.backup.slots) do if original.slots[slot]==nil then original.slots[slot]=row end end
     for key,command in pairs(plan.backup.keys) do if original.keys[key]==nil then original.keys[key]=command end end
   else saved.nativeBackup=plan.backup end
+  saved.emptyKeys=copy(plan.emptyKeys)
   saved.utilitySpells=copy(plan.utilitySpells)
   saved.extraKeys=plan.extraKeys
   saved.fixedPositions=plan.fixedPositions
+  saved.roleLayout=plan.roleLayout;saved.roleSlots=copy(plan.roleSlots);saved.preparationButtons=copy(plan.preparationButtons)
   saved.managedSlots={}
   for _,row in ipairs(plan.rows) do saved.managedSlots[row.slot]=action(row.slot) end
   saved.utilityBar=true; saved.nativeBars=plan.bars; saved.visible=true; saved.native=true
@@ -951,16 +1045,95 @@ function api:RefreshAvailability()
     end
   end
 end
+-- Only presentation changes: action slots and their bindings never move.
+function api:ClearKeyColumns()
+ for button,original in pairs(self.columnButtons or {}) do
+  button:SetAlpha(original.alpha);button:EnableMouse(original.mouse)
+ end
+ self.columnButtons={}
+end
+function api:KeyColumns()
+ local saved=state();local keep,cells={},{}
+ for bar=2,5 do if (saved.nativeBars or {})[bar] then
+  cells[bar]={}
+  for index=1,12 do
+   local command=commands[bar]..index;local bound=false
+   for _,key in ipairs({GetBindingKey(command)}) do if GetBindingAction(key,true)==command then bound=true end end
+   local used=GetActionInfo((pages[bar]-1)*12+index)~=nil or bound
+   cells[bar][index]=used;if used then keep[index]=true end
+  end
+ end end
+ local columns={};for index=1,12 do if keep[index] then columns[#columns+1]=index end end
+ return columns,cells
+end
+function api:RefreshEmptyHotkeys()
+ local saved=state();local E=ElvUI and ElvUI[1]
+ if not saved.native or not E or not E.data or E.data:GetCurrentProfile()~='Rebound' then return end
+ for bar=2,5 do if (saved.nativeBars or {})[bar] then
+  for index=1,12 do
+   if not GetActionInfo((pages[bar]-1)*12+index) then
+    local b=_G['ElvUI_Bar'..bar..'Button'..index];local hotkey=b and b.HotKey
+    if hotkey and type(hotkey)~='function' then
+     local command=commands[bar]..index;local active
+     for _,key in ipairs({GetBindingKey(command)}) do if GetBindingAction(key,true)==command then active=key;break end end
+     if active then
+      hotkey:SetText(active:gsub('SHIFT%-','S-'):gsub('CTRL%-','C-'):gsub('ALT%-','A-'));hotkey:Show()
+     else hotkey:Hide() end
+    end
+   end
+  end
+ end end
+end
+function api:CompactKeyColumns()
+ if InCombatLockdown() then return end
+ local saved=state();local E=ElvUI and ElvUI[1]
+ if not saved.native or not saved.roleLayout or not E or not E.data or E.data:GetCurrentProfile()~='Rebound' then self:ClearKeyColumns();return end
+ local columns,cells=self:KeyColumns();local positions={};for x,index in ipairs(columns) do positions[index]=x-1 end
+ self.columnButtons=self.columnButtons or {}
+ for bar,used in pairs(cells) do
+  local frame=_G['ElvUI_Bar'..bar];local config=E.data.profile.actionbar['bar'..bar]
+  if frame then
+   local size,spacing=config.buttonsize or 32,config.buttonspacing or 3
+   if E.Scale then size=E:Scale(size);spacing=E:Scale(spacing) end
+   for index=1,12 do
+    local button=_G['ElvUI_Bar'..bar..'Button'..index]
+    if button and button.ClearAllPoints and button.SetPoint and button.EnableMouse then
+     if not self.columnButtons[button] then
+      local alpha=button.GetAlpha and button:GetAlpha();local mouse=button.IsMouseEnabled and button:IsMouseEnabled()
+      self.columnButtons[button]={alpha=type(alpha)=='number' and alpha or 1,mouse=mouse~=false}
+     end
+     button:SetAlpha(used[index] and 1 or 0);button:EnableMouse(used[index]==true)
+     if positions[index] then button:ClearAllPoints();button:SetPoint('BOTTOMLEFT',frame,'BOTTOMLEFT',positions[index]*(size+spacing),0) end
+    end
+   end
+   if frame.SetWidth then frame:SetWidth(math.max(1,#columns*(size+spacing)-spacing)) end
+  end
+ end
+ if not self.columnHook and E.GetModule and hooksecurefunc then
+  local AB=E:GetModule('ActionBars',true)
+  if AB and AB.PositionAndSizeBar then
+   self.columnHook=true;hooksecurefunc(AB,'PositionAndSizeBar',function()self:CompactKeyColumns()end)
+  end
+ end
+end
 function api:Refresh()
   self:RefreshAdaptiveMacros()
   local saved=state()
   self:RefreshAvailability()
-  if not saved.native or not ElvUI or not ElvUI[1].data or ElvUI[1].data:GetCurrentProfile()~='Rebound' then return end
+  self:RefreshEmptyHotkeys()
+  if not InCombatLockdown() then self:ClearPreparationDrivers() end
+  for _,label in pairs(self.emptyLabels or {}) do label:Hide() end
+  if not saved.native or not ElvUI or not ElvUI[1].data or ElvUI[1].data:GetCurrentProfile()~='Rebound' then if not InCombatLockdown() then self:ClearKeyColumns() end;return end
   if InCombatLockdown() then return end
+  self:CompactKeyColumns()
+  for index in pairs(saved.roleLayout and saved.preparationButtons or {}) do
+    local button=_G['ElvUI_Bar6Button'..index]
+    if button then RegisterStateDriver(button,'visibility','[petbattle][combat] hide; show');self.preparationDrivers[index]=button end
+  end
   for bar in pairs(saved.nativeBars or {}) do
     local frame=_G['ElvUI_Bar'..bar]
     if frame then
-      frame:SetAlpha(1)
+      frame:SetAlpha(ElvUI[1].data.profile.actionbar['bar'..bar].alpha or 1)
       RegisterStateDriver(frame,'visibility',bar~=6 and saved.visible==false and 'hide' or ElvUI[1].data.profile.actionbar['bar'..bar].visibility or '[petbattle] hide; show')
     end
   end
@@ -1002,12 +1175,14 @@ end
 SLASH_REBOUNDGUIDE1='/rbguide'
 SlashCmdList.REBOUNDGUIDE=function() api:Toggle() end
 local events=CreateFrame('Frame')
-events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
+events:RegisterEvent('UPDATE_BINDINGS');events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
 for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
 events:SetScript('OnEvent',function() api:Refresh(); api:RefreshResources() end)
-local resourceElapsed=0
+local resourceElapsed,hotkeyElapsed=0,0
 -- Imports/deletions in WA do not emit a standard WoW event.
 events:SetScript('OnUpdate',function(_,elapsed)
+  hotkeyElapsed=hotkeyElapsed+elapsed
+  if hotkeyElapsed>=.25 then hotkeyElapsed=0;api:RefreshEmptyHotkeys() end
   resourceElapsed=resourceElapsed+elapsed
   if resourceElapsed>=2 then resourceElapsed=0; api:RefreshResources() end
 end)

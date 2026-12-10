@@ -72,3 +72,17 @@ function api:CreateMissing(payload)
   end
   return created
 end
+
+function api:ValidateDefinition(row)
+ if type(row)~='table' or row.kind~='macro' or type(row.name)~='string' or type(row.body)~='string' or
+  #row.name==0 or #row.name>16 or row.name:find('%c') or row.name:match('^%s') or row.name:match('%s$') or
+  #row.body==0 or #row.body>255 or row.body:find('%z') or row.body:match('^%s*$') then
+  error('Macro needs a unique name (1-16 bytes) and body (1-255 bytes).')
+ end
+ return row
+end
+function api:Hex(value)return(value:gsub('.',function(c)return string.format('%02X',string.byte(c))end))end
+function api:UtilityIdentity(value)
+ if type(value)=='table' then self:ValidateDefinition(value);return 'macro:'..value.name end
+ return type(value)..':'..tostring(value)
+end

@@ -3,7 +3,7 @@ import 'package:rebound/model.dart';
 
 void main() {
   test(
-    'Every Hunter spec uses 2 and X before Shift while S stays stationary-only',
+    'Every Hunter spec can use all freed normal keys before Shift',
     () {
       for (final spec in catalogs.keys.where((s) => s.startsWith('Hunter'))) {
         final p = Profile(spec)..sharedRoleKeys = false;
@@ -18,45 +18,36 @@ void main() {
         expect(p.bindings.containsValue('2'), isTrue, reason: spec);
         expect(p.bindings.containsValue('X'), isTrue, reason: spec);
         expect(p.bindings.values.any((k) => k.startsWith('SHIFT-')), isTrue);
-        for (final a in p.active) {
-          if (p.bindings[a.id]?.split('-').last == 'S') {
-            expect(p.prefersStationaryKey(a), isTrue);
-          }
-        }
+        expect(p.bindings.containsValue('S'), isTrue, reason: spec);
       }
     },
   );
-  test('S prefers stationary casts while Retri attacks remain mobile', () {
-    final p = Profile('Paladin · Retribution');
-    p.assignMovement('STRAFELEFT', 'A');
-    p.assignMovement('STRAFERIGHT', 'D');
-    p.movement.remove('MOVEBACKWARD');
+  test('Freed S accepts instant combat actions and preserves manual locks', () {
+    final p = Profile('Paladin · Retribution')..sharedRoleKeys = false;
+    p.movement..clear()..addAll({'MOVEFORWARD':'W','STRAFELEFT':'A','STRAFERIGHT':'D'});
     p.suggest();
-    expect(p.bindings[35395], 'E');
-    expect(p.bindings[184575], 'Q');
-    expect(p.bindings[20271], 'R');
-    expect(p.bindings[85256], 'F');
-    expect(p.bindings.values.any((k) => k.split('-').last == 'S'), isFalse);
-    p.setSpellIncluded(19750, true); // Optional stationary Flash of Light.
-    p.suggest();
-    expect(p.bindings[19750], 'S');
-    expect(p.bindings[35395], 'E');
+    expect(p.bindings.containsValue('S'), isTrue);
+    final sAction = p.active.firstWhere((a) => p.bindings[a.id] == 'S');
+    expect(p.prefersStationaryKey(sAction), isFalse);
     p.assignSpell(35395, 'S');
     p.lockedBindings.add(35395);
     p.suggest();
     expect(p.bindings[35395], 'S');
   });
 
-  test('All specs reserve automatic S layers for stationary casts', () {
+  test('All specs can reuse S but respect movement and exclusions', () {
     for (final spec in catalogs.keys) {
-      final p = Profile(spec);
-      p.movement.remove('MOVEBACKWARD');
+      final p = Profile(spec)..sharedRoleKeys = false;
+      p.movement..clear()..addAll({'MOVEFORWARD':'W','STRAFELEFT':'A','STRAFERIGHT':'D'});
       p.suggest();
-      for (final a in p.active) {
-        if (p.bindings[a.id]?.split('-').last == 'S') {
-          expect(p.prefersStationaryKey(a), isTrue, reason: '$spec: ${a.name}');
-        }
-      }
+      expect(p.bindings.containsValue('S'), isTrue, reason: spec);
+      p.setExcludedKeys({'S'});
+      p.suggest();
+      expect(p.bindings.values.any((k) => k.split('-').last == 'S'), isFalse);
+      p.setExcludedKeys({});
+      p.movement['MOVEBACKWARD'] = 'S';
+      p.suggest();
+      expect(p.bindings.values.any((k) => k.split('-').last == 'S'), isFalse);
     }
   });
 
@@ -66,7 +57,7 @@ void main() {
       ..clear()
       ..addAll({'MOVEFORWARD': 'W', 'STRAFELEFT': 'A', 'STRAFERIGHT': 'D'});
     p.suggest();
-    expect(p.bindings.values.any((k) => k.split('-').last == 'S'), isFalse);
+    expect(p.bindings.containsValue('S'), isTrue);
     p.movement
       ..clear()
       ..addAll({'MOVEFORWARD': 'E', 'STRAFELEFT': 'S', 'STRAFERIGHT': 'F'});

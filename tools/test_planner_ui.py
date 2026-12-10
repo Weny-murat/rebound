@@ -14,6 +14,12 @@ function CreateFrame(kind,name,parent,...)
  return obj
 end
 local m=getmetatable(CreateFrame('Frame')).__index
+function m:EnableKeyboard(value)self.keyboardEnabled=value end
+function m:SetPropagateKeyboardInput(value)self.propagate=value end
+function m:HookScript(event,callback)
+ local previous=rawget(self,event)
+ self[event]=function(...)if previous then previous(...)end;callback(...)end
+end
 function m:CreateTexture() return CreateFrame('Texture') end
 function GetSpellTexture(id) return 'icon' end
 function GetSpecializationInfo() return 267 end
@@ -46,7 +52,7 @@ for id,k in pairs(d.bindings)do assert(id==196447 or k~='SHIFT-Q')end
 local text=p:Export(d,a)
 assert(not text:find('196447=',1,true))
 local set=ReboundLoadouts:Decode(text)
-assert(set.fixedPositions and set.spec==267 and set.name=='My plan')
+assert(set.roleLayout and not set.fixedPositions and set.spec==267 and set.name=='My plan')
 assert(set.payload:find('MOVE:MOVEBACKWARD=NONE',1,true))
 assert(set.payload:find('29722=S',1,true))
 -- Planned talent spell and parked slot return without wiping existing draft.
@@ -74,7 +80,7 @@ buttons['Normal'].OnClick();assert(ReboundCompactPlanner:IsShown() and compactS:
 buttons['Edit keys'].OnClick()
 assert(ReboundPlannerFrame:IsShown() and not ReboundBridgeFrame:IsShown())
 buttons['Generate'].OnClick()
-buttons['Preview & Apply'].OnClick()
+buttons['Preview'].OnClick()
 assert(opened and opened:match('^REBOUND_SET:4:70305'))
 assert(not ReboundPlannerFrame:IsShown())
 p:ShowEditor();buttons['Movement'].OnClick();buttons['Cancel'].OnClick()
@@ -99,6 +105,46 @@ buttons['Clear key'].OnClick();assert(draft.movement.STRAFELEFT==nil)
 draft.bindings[29722]='A';draft.locks[29722]=true;draft.movement.STRAFELEFT='Q'
 assert(not pcall(p.AssignMovement,p,draft,'STRAFELEFT','A'))
 assert(draft.movement.STRAFELEFT=='Q' and draft.bindings[29722]=='A')
+-- Clear removes a binding, not the user's recommendation preference.
+draft.locks[29722]=nil;draft.included[29722]=true
+aKey.OnClick(aKey,'LeftButton');buttons['Clear key'].OnClick()
+assert(not draft.bindings[29722] and draft.included[29722]==true)
+draft.included[17962]=false;draft.explicitExcluded={[17962]=true}
+p:Generate(draft,p:Actions(draft))
+assert(draft.bindings[29722] and not draft.bindings[17962])
+p:PlaceUtility(draft,1,29722);assert(not draft.bindings[29722])
+p:Generate(draft,p:Actions(draft));assert(not draft.bindings[29722])
+draft.utility[1]=nil;p:Generate(draft,p:Actions(draft));assert(draft.bindings[29722])
+-- Physical-key feedback is read-only, expires, and respects text-entry focus.
+local heldShift=false
+function IsShiftKeyDown()return heldShift end
+function IsControlKeyDown()return false end
+function IsAltKeyDown()return false end
+function GetCurrentKeyBoardFocus()return nil end
+local prior=draft.bindings[29722]
+ReboundPlannerFrame.OnKeyDown(ReboundPlannerFrame,'A');assert(aKey.pressGlow:IsShown())
+ReboundPlannerFrame.OnUpdate(ReboundPlannerFrame,.5);assert(not aKey.pressGlow:IsShown())
+heldShift=true;ReboundPlannerFrame.OnKeyDown(ReboundPlannerFrame,'A')
+assert(aKey.pressGlow:IsShown() and draft.bindings[29722]==prior)
+ReboundPlannerFrame.OnUpdate(ReboundPlannerFrame,.5)
+function GetCurrentKeyBoardFocus()return {}end
+ReboundPlannerFrame.OnUpdate(ReboundPlannerFrame,.01)
+assert(not ReboundPlannerFrame.keyboardEnabled and not aKey.keyboardEnabled)
+-- The focused edit box owns editing. Its hook only flashes; capture cannot assign.
+local input
+for _,obj in ipairs(plannerObjects)do if obj.kind=='EditBox' and rawget(obj,'OnEditFocusGained') then input=obj;break end end
+assert(input);input.OnEditFocusGained(input)
+input.OnKeyDown(input,'A');assert(aKey.pressGlow:IsShown())
+input:SetText('abc');input.OnKeyDown(input,'BACKSPACE');assert(input:GetText()=='abc')
+buttons['Capture: toggle'].OnClick()
+aKey.OnKeyDown(aKey,'BACKSPACE');assert(aKey.propagate and draft.bindings[29722]==prior)
+buttons['Capture: toggle'].OnClick()
+function GetCurrentKeyBoardFocus()return nil end
+ReboundPlannerFrame.OnUpdate(ReboundPlannerFrame,.5);assert(ReboundPlannerFrame.keyboardEnabled)
+function IsMouseButtonDown(button)return button=='Button4'end
+ReboundPlannerFrame.OnUpdate(ReboundPlannerFrame,.01);assert(buttons.BUTTON4.pressGlow:IsShown())
+ReboundPlannerFrame.OnMouseWheel(ReboundPlannerFrame,1);assert(buttons.MOUSEWHEELUP.pressGlow:IsShown())
+IsMouseButtonDown=nil;heldShift=false
 function GetSpecializationInfo()return 251 end
 local frost=p:Draft();assert(frost.spec==251 and frost~=d)
 assert(not pcall(p.Export,p,d,a))

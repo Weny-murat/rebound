@@ -678,7 +678,7 @@ class Profile {
   }
 
   bool suitableSuggestedKey(Ability ability, String key) =>
-      prefersStationaryKey(ability) || key.split('-').last != 'S';
+      !movement.containsValue(key.split('-').last) && !isKeyExcluded(key);
 
   int movementKeyCost(Ability ability, String key) {
     if (prefersStationaryKey(ability)) {
@@ -687,8 +687,13 @@ class Profile {
       return conflictsWithForward(key) ? 1 : 2;
     }
     // Finger conflicts change preference WITHIN a layer, never eligibility.
-    // Use remaining normal keys (including 2/X) before moving to Shift.
-    return (conflictsWithForward(key) ? 10 : 0) +
+    // Keep nearby letters ahead of farther keys, even if they share a movement
+    // finger. Freed movement keys have no spell-type eligibility restriction.
+    final reach = {'S', 'A', 'D', 'W', 'E', 'Q', 'R', 'F'}
+            .contains(key.split('-').last)
+        ? 0
+        : 20;
+    return reach + (conflictsWithForward(key) ? 10 : 0) +
         ['STRAFELEFT', 'STRAFERIGHT', 'TURNLEFT', 'TURNRIGHT']
             .where(
               (action) =>

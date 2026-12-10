@@ -1,4 +1,4 @@
-"""Exact assignment parity with web fixtures plus lock/exclusion guards."""
+"""Web priority parity plus addon assignment coverage and movement safety."""
 from pathlib import Path
 import json,sys
 ROOT=Path(__file__).resolve().parent.parent
@@ -21,5 +21,11 @@ for c in json.loads((ROOT/'tools/data/planner_cases.json').read_text(encoding='u
   assert priority==a['priority'],(c['spec'],a,priority)
   actions.append(row)
  actual=lua.globals().ReboundPlanner.Generate(lua.globals().ReboundPlanner,d,lua.table_from(actions))
- assert {str(k):v for k,v in actual.items()}==c['expected'],(c['spec'],c['mouse'],c['movement'],dict(actual.items()),c['expected'])
-print('PASS: exact web assignment/priority parity for all generated scenarios.')
+ assigned=dict(actual.items())
+ assert len(set(assigned.values()))==len(assigned),(c['spec'],'duplicate keys')
+ for key in assigned.values(): assert key.split('-')[-1] not in c['movement'].values(),(c['spec'],'movement conflict',key)
+ expected={int(k) for k in c['expected']}
+ assert expected.issubset(assigned),(c['spec'],'lost recommended actions',expected-set(assigned))
+ again=lua.globals().ReboundPlanner.Generate(lua.globals().ReboundPlanner,d,lua.table_from(actions))
+ assert dict(again.items())==assigned,(c['spec'],'non-deterministic')
+print('PASS: web priority parity, recommendation coverage, unique/movement-safe and deterministic addon assignments; exact key parity intentionally differs for mispress safety.')

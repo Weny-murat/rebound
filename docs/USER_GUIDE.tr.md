@@ -1,6 +1,36 @@
+## Eksik beceriler ve elle düzenleme — 0.30.0
+
+Planner'daki **Unassigned** sayısı, tuş veya Utility ataması olmayan aktif
+becerileri gösterir. Preview listesinde **TALENT** satırları seçili talentten gelen
+becerilerdir; **excluded** öneriden bilerek çıkarılanları belirtir. Özel makroların
+karmaşık içeriği otomatik olarak beceri ataması sayılmaz; liste danışma amaçlıdır.
+
+ElvUI tuşları düğmeye bağlıdır. Sütunlar sabit kalır; görünür satırların boş
+pozisyonlarına yalnız uygun boş tuşlar ayrılır. Tuşu görünen boş düğmeye spell
+sürükleyebilirsiniz. Başka işe bağlı, hareket veya engellenmiş tuşlar alınmaz.
+
+**Save → Save current game layout → Save snapshot** mevcut oyundaki tuş/eylem,
+talent ve Utility içeriğini yeni adla kaydeder. Taslak aynı kalır. Ana barda tuşsuz
+bir eylem varsa kaydetmeden önce tuş atayın veya Utility'ye taşıyın. Kayıt arayüz
+pencerelerinin piksel konumunu veya gear'ı içermez.
+
+## Güncel akış — 0.29.0
+
+`/rb` içinde planı düzenle → **Preview** → ortak önizlemede **Apply**.
+Tuşlar, talentler, Utility binekleri ve özel makrolar birlikte uygulanır.
+Ayrı Learning UI Apply yoktur; eski girişler de aynı plan önizlemesini açar.
+Learning UI kutusu bar yerleşimini bu işlemin parçası yapar. Utility için açık
+olmalıdır. Macro oluşturma ve WA aktarımı ayrı araç olarak kullanılabilir.
+**Save** menüsü mevcut seti kaydetme, farklı adla kaydetme ve kayıtlı setleri açma
+işlerini toplar. Kayıtlı set de uygulanmadan önce Preview açar.
+
+Ana ElvUI satırları Normal → Shift → Alt → Ctrl, sütunlar fiziksel tuş sırasıdır.
+3 ve Shift-3 aynı sütundadır; becerinin rolü artık tuşu başka satıra taşımaz.
+Utility köşede kalır; binek/hazırlık düğmeleri combat dışında görünür.
+
 # Rebound: addon ve web kullanım kılavuzu
 
-7 Aralık 2026 · Bridge 0.24.5. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+10 Aralık 2026 · Bridge 0.32.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## Oyun içinden düzenleme (0.24.5)
 
@@ -19,9 +49,13 @@ Yeni dosyaların yüklenmesi için WoW’u tamamen kapatıp açın. `/rb` doğru
 5. Generate taslağı düzenler; kilitleri ve geçici olarak bulunmayan talent atamalarını korur. Role keys açıkken ortak rol kısayolları ayrılır; kapalıyken Normal → Shift → Alt → Ctrl sırası izlenir.
 6. Preview & Apply tam set incelemesini açar; Learning UI tercihini kontrol edip Apply ile kaydedin ve uygulayın. Öncesinde gerçek tuşlar değişmez.
 
-Taslak karakter/spec başına SavedVariables içinde saklanır; güvenli disk kaydı oyun logout/reload sırasında yapılır. Mod düğmesi ayrı taslak oluşturmaz; M+ ve Raid düzenlerini farklı adlarla Apply edip Saved sets içinden geçiş yapın. Reset draft yalnız açık spec taslağını sıfırlar; son taslak verisi lastReset alanında korunur. Kayıtlı setleri ve oyun tuşlarını silmez.
+Taslaklar karakter/spec ve Raid/M+ başına ayrı saklanır; mod düğmesi ilgili taslağa geçer. Eski taslak kendi modunda korunur. Disk kaydı oyunun logout/reload akışındadır.
 
-Import / settings eski import, Auras, Learning UI ve kurtarma araçlarına eriştirir. Özel macro yazımı, click-only bar editörü, web JSON taslağını oyun editörüne yükleme ve antrenman henüz taşınmadı; bu işler için web kullanılabilir. Mevcut kaydedilmiş setler uygulanabilir, fakat Plan içine düzenlemek üzere yükleme henüz yok. Arayüzün canlı kabul testi bekliyor.
+**Save** seti kaydeder, oyuna uygulamaz. **Save as** yeni adla kopyalar; var olan ada sessizce yazmaz. **Saved sets → Edit** kayıtlı seti editöre yükler. **Edit active set** son uygulanan Rebound kaydını açar; sonradan oyun barında elle yapılan değişiklikleri okumaz. **Restore previous draft** son set yüklemesinden önceki aynı mod taslağını geri getirir. Reset yalnız açık mod/spec taslağını sıfırlar.
+
+**Utility bar** (kompakt panelde Utility) 12 tuşsuz slotu açar. Sağdaki spell listesinden seçip slota tıklayın veya öğrenilmiş spelli sürükleyin. Sağ tık slotu temizler; dolu başka slot önce temizlenmelidir. Kilitli key önce açılmalıdır. Utility'ye taşınan spell'in key'i kaldırılır; Generate ona tekrar key vermez. Mage Portal/Teleport toplu menüleri de seçilebilir. Save ile saklayın, Preview & Apply ile native Bar 6'ya kurun. Utility varsa Learning UI/native bars gereklidir. Yalnız Utility içeren set desteklenir.
+
+Kayıtlı setin custom/rez macro metni yükle/kaydet sırasında aynı korunur; bu atamalar ilk açılışta kilitlidir. 0.26 ile Utility macro yazımı ve binek seçimi eklendi; çantadan otomatik item seçimi, web JSON taslağı importu ve practice sonraki aşamadır. Tanınmayan/bozuk veri yüklemesi mevcut taslağı değiştirmeden hata verir. Slot/native kapasite ve gerçek kullanım kontrolleri Apply yolunda korunur. Yeni akışın canlı kabulü bekliyor.
 
 ## Web üzerinde ilk düzen
 
@@ -451,3 +485,108 @@ ince kenarlar, koyu giriş kutuları ve düz kapatma düğmeleri kullanır. ElvU
 kopyalanmaz ve üçüncü parti addonlar skinlenmez. Yeni texture dosyası için bu
 sürümü kurduktan sonra WoW'u tamamen kapatıp açın. Tema değişimi tuş atamalarını
 ve kayıtlı setleri değiştirmez. Canlı görsel kabul henüz yapılmadı.
+
+## Binek ve macro Utility (0.26.0)
+
+1. `/reload → /rb → Utility → Mounts`.
+2. Rebound listesindeki sahip olduğunuz bineğe sağ tıklayın: **Use as ground / flying / aquatic mount**.
+3. Binek ilk boş Utility slotuna otomatik eklenir; aynı binek zaten varsa mevcut slotunda kalır. Dolu bar üzerine yazılmaz. Yerini değiştirmek için dolu slotu seçip boş slota tıklayabilirsiniz.
+4. **Done → ana panelde Preview → Apply**: macro oluşturulur ve native Bar 6'ya tuşsuz konur. Listeden seçim/kaydetme kendiliğinden macro çalıştırmaz veya bind değiştirmez.
+
+Rol seçimleri açık Raid/M+ taslağında saklanır. Bunlar kullanıcı tercihleridir;
+uçuş yeteneğini veya bölge koşullarını değiştirmez. “Unavailable here” bineği
+başka yerde kullanmak üzere planlayabilirsiniz. **Smart mount**, seçilen su/uçan/
+kara rollerinden koşullu macro üretir; kara seçimi gereklidir. Macro255byte sınırını
+aşarsa ayrı binek düğmeleri kullanın. Gerçek uçuş/zone koşulları canlı test bekler.
+
+**Macro draft** kendi metninizi veya Belt/Cloak/Trinket1/2 şablonlarını hazırlar.
+Use draft otomatik boş slota ekler. Done ile ana plana dönün; ana planın Preview → Apply işlemi tuşları, macroları ve Utility barını birlikte uygular. Utility için ayrı uygulama yoktur. Done ile ana panele dönünce Utility ikonları tuş atamalarının altında görünür; bunlar taslak önizlemesidir, canlı bar için Apply gerekir.
+İsim1-16byte, gövde1-255byte. Önce atanmış macro slotuna tıklayarak seçip Macro draft
+ile metnini açabilirsiniz. Aynı isimde farklı kişisel macro varsa Apply durur;
+yeni isim kullanın. Kullanıcının mevcut macrosu sessizce güncellenmez.
+
+Binek macrosunun adı spellID'den, Smart mount adı gövdesinden deterministik üretilir;
+aynı seçim tekrar macro çoğaltmaz. Farklı binek veya farklı smart kombinasyonu
+yeni macro kullanabilir; eskileri otomatik silmeyiz, kapasite Apply öncesi denetlenir.
+Sağ tık menüsü Rebound mount listesindedir; Blizzard Mount Journal değiştirilmedi.
+Yeni Utility macro taşıması named-set V5 gerektirir; önceki addon sürümü okuyamaz.
+
+
+### Clear ve tus denemesi (0.26.5)
+Clear key sadece mevcut atamayi siler; sonraki Generate spell'i tekrar kullanir.
+Kalici dislama spell listesinde sag tik ile yapilir. Onceki surumde Clear ile
+Excluded kalan spell'i bir kez sag tiklayarak tekrar dahil edin.
+Edit keys acikken klavyeden bastiginiz tus mavi yanar; modifier ve kombinasyon
+Pressed satirinda gorunur. Mouse3/4/5 ve panel uzerinde wheel desteklenir.
+Normal gozlem oyun girdisini engellemez; metin kutusunda yazarken yanma yapmaz.
+Kompakt gorunumde yalniz gorunen tuslar aydinlanir; tum tuslar icin Edit keys.
+
+
+### Practice / Destruction observation (0.27.0)
+New addon files and a SavedVariables entry were added: fully exit and reopen WoW
+once after installation. Open /rb -> Practice. This is a real-cast observation
+experiment, not the web key-speed exercise. Select Destruction,
+a living hostile training dummy, and wait for any Backdraft buff to expire.
+Start outside combat. For the Backdraft experiment, select Backdraft first.
+Cast Incinerate without its buff, Conflagrate, then two
+Incinerates; repeat at least three times, then Stop test. Keep target/gear/pet
+unchanged. Closing the panel does not stop recording; it stops at five minutes
+or 4000 events, death or context changes. No spells are cast automatically.
+
+Trigger and consumption observed means correlated events were seen; it does NOT
+certify the talent's damage/cast-time percentage. The local source has a 0%
+placeholder, so no numeric verdict is issued. Cast intervals are observations,
+not latency-free server timings. Interrupted casts and changed conditions are
+reported separately. Details snapshots describe segments, not exact session totals.
+Previous result cycles through five saved reports; Copy report opens anonymized
+JSON for Ctrl+C. This report is not an import string. Do not paste it into an
+addon import box. No report is uploaded automatically.
+
+
+### Practice için klavye erişimi
+
+`/rb test` sonuç ekranını açar; `/rb test start` Destruction, hedef ve combat
+önkoşullarını kontrol ederek kaydı başlatır; `/rb test stop` kaydı durdurur.
+Bu üç komut spell atmaz, talent veya bind değiştirmez. Backdraft seçili olmak
+genel kayıt için zorunlu değildir.
+
+İleri testlerde `/rb test pets`, kasıtlı pet geçişlerini işaretleyerek kaydeder;
+bu kayıt sabit petli bir hasar karşılaştırması değildir. `/rb test talent ROW COLUMN`
+yalnız kayıt dışı ve combat dışında talent değişimi ister; ilk seçimleri ayrı
+test yedeğinde tutar. Oyun kısıtları hâlâ geçerlidir. Bitince `/rb test restore talents`
+ile geri yükle; işlem asenkron ise aynı komutu tekrar çalıştırarak doğrula.
+Yedek yalnız seçimler gerçekten eşleşince temizlenir. Bind/gear profilleri değişmez.
+
+[Destruction test kapsamı](DESTRUCTION_COVERAGE.tr.md) ve
+[canlı sonuçlar](DESTRUCTION_EXTENDED_TRIAL_2026-12-08.tr.md), hangi mekaniklerin
+yalnız gözlendiğini ve hangilerinde ek koşul gerektiğini ayrı gösterir.
+
+
+Çok hedef tanılama için `/rb test multi` planlı hedef geçişlerini işaretleyerek
+kayıt başlatır. `/rb test ground` aynı kaydı pencereyi gizleyerek başlatır;
+zemin hedeflemesini panel engellemez. Bunlar otomatik cast yapmaz. `/rb test stop`
+kaydı bitirir. Hedef değişimi ve aura erken silinmesi ayrı incelenmelidir;
+"recorded" tek başına mekanik doğrulaması değildir.
+
+
+## 0.28.0 — talent yuvaları ve görev bazlı ElvUI (10 Aralık)
+
+- Ortak ActionSlots katmanı 36 spec kataloğundaki aktif talent alternatiflerinden
+  koşullu makro üretir. Seçili talent değişince aynı tuş/bar düğmesi yeni beceriyi
+  kullanır; pasif seçim cast yapmaz ve rezerve tuş başka beceriye dağıtılmaz.
+- Bir talent birden fazla eylem veriyorsa yalnız tanımlı ana eylem paylaşılır;
+  ek pet/yardımcı eylemler ayrı kalır. Belirsiz replacement ilişkileri birleştirilmez.
+  Farklı tuşlara bilerek atanmış alternatifler korunur. Kişisel makrolar değiştirilmez.
+- Yeni Plan export'u LAYOUT:ROLE ve gerekirse V5 CUSTOM taşır. Eski FIXED/COMPACT
+  importları geçerlidir. Learning UI önizlemesi yeni görev düzenini uygular.
+- Ana beceriler alt ortada36px, cooldown/destek32px; hazırlık ve utility köşede28px.
+  Combat barları tam opak; hazırlık .85, utility .90 alpha. Hazırlık barı savaşta
+  gizlenir. Karışık Utility'de yalnız tanınan mount/hazırlık düğmeleri gizlenir;
+  sağlık taşı, combat rez, bilinmeyen ve kişisel makrolar görünür kalır.
+- İlk uygulama Preview/Apply gerektirir; sonrasında talent makrosu için Generate
+  gerekmez. Yeni Lua dosyası nedeniyle denemeden önce istemciyi yeniden başlat.
+- test_action_slots.py:36spec koşullu macro/255byte, kilit devri, pasif rezervasyon,
+  V5 export/load, gerçek native Setup koduyla tekrar Apply/slot sürekliliği,
+  karışık Utility görünürlüğü, kişisel macro ve restore mock testleri PASS.
+  Mount/utility, tema, mekanik test regresyonları da geçti. Bunlar canlı görsel
+  kabul değildir; yeni görünümün oyundaki ölçek/okunabilirlik kabulü bekliyor.

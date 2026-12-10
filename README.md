@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.24.5** also provides an experimental in-game planner: `/rb` → Plan → Generate → Preview & Apply. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.32.0** also provides an experimental in-game planner: `/rb` → Plan → Generate → Preview & Apply. The web remains available while remaining editor features are ported.
 
 ## Use
 
@@ -21,7 +21,7 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups. Bridge 0.24.5 offers **all 36 Legion specs**
+templates and spec-specific groups. Bridge 0.32.0 offers **all 36 Legion specs**
 through `/rb → Import / settings → Settings & recovery → Auras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
 Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
 use native aura/resource triggers. Custom Lua filters short cooldowns and provides compact
@@ -34,9 +34,9 @@ Dated observations are in the [trial log](docs/LOCAL_TRIAL.tr.md).
 
 ## In-game planner
 
-Restart WoW completely after installing 0.24.5 (new Lua files). `/rb` opens a per-character, per-spec draft. Select a spell and key, drag a learned spell, or enable hover capture. Right-click assigned keys to lock; clear a key before blocking its physical key and modifiers. Movement is editable; talents can be planned without learning them. Generate preserves locks and reserves absent talent assignments. Only the reviewed Apply changes the game. Named Raid/M+ sets use the existing Saved sets workflow.
+Restart WoW completely after installing 0.24.5 (new Lua files). `/rb` opens a per-character, per-spec and Raid/M+ draft. Select a spell and key, drag a learned spell, or enable hover capture. Right-click assigned keys to lock; clear a key before blocking its physical key and modifiers. Movement is editable; talents can be planned without learning them. Generate preserves locks and reserves absent talent assignments. Only the reviewed Apply changes the game. Named Raid/M+ sets use the existing Saved sets workflow.
 
-The planner reads the active player spellbook and selected talent grants. Unknown character spells remain optional. Warlocks choose Pet/Service preferences explicitly. Role keys reserve shared shortcuts; disable for strict modifier progression. Custom macro authoring, click-only bar editing, practice and web-profile migration remain in the web; existing imports/sets still work. One draft per spec, with Raid/M+ recommendation mode; changing mode does not create a second draft.
+The planner reads the active player spellbook and selected talent grants. Unknown character spells remain optional. Warlocks choose Pet/Service preferences explicitly. Role keys reserve shared shortcuts; disable for strict modifier progression. Saved sets → Edit opens a set; Save stores without applying, Save as creates a new name. Utility bar edits twelve click-only spell/Mage-menu slots; Generate skips them. Existing macro text round-trips unchanged (Utility now also accepts reviewed custom/mount macros; spell-replacement macro editing remains future work). Edit active set loads the last applied Rebound record, not subsequent manual bar changes. Practice and web-profile migration remain in the web.
 
 ## Development
 
@@ -47,6 +47,10 @@ flutter pub get
 dart run tools/build_planner_data.dart
 python tools/test_planner.py
 python tools/test_planner_ui.py
+python tools/test_planner_sets.py
+python tools/test_talent_generation.py
+python tools/test_generate_safety.py
+python tools/test_mount_utility.py
 python tools/package_addon.py
 flutter run -d chrome
 ```
@@ -97,3 +101,24 @@ their hand-authored IDs. `python tools/build_auras.py --check` detects drift.
 The checked-in evidence contains spell facts from the reviewed Legion WA template,
 not an executable copy of the third-party addon. New aura IDs need evidence and
 live acceptance, not just a matching name.
+
+## Mounts and Utility macros (0.26.0)
+
+`/rb → Utility → Mounts`: right click a collected mount, choose Ground/Flying/Aquatic,
+and it appears in the first free Utility slot immediately. Preview & Apply creates the macro and places it
+on Bar 6 without a key. Role choices are preferences; riding/zone restrictions
+still apply. Smart mount builds swimming/flyable/ground conditions from these
+choices. The picker is Rebound's own list, not a Blizzard Mount Journal hook.
+Macro draft accepts a reviewed name/body and belt/cloak/trinket templates. Existing
+macros with different bodies are never overwritten; use a new name. Identical
+mount choices reuse the same macro; retired macros remain under the existing
+recovery policy. Utility macros use named-set envelope V5 and require Bridge0.26.
+
+
+## Server mechanic observation (0.27.0)
+`/rb -> Practice` records a bounded Destruction/Backdraft experiment with manual
+casts, five saved results and anonymized JSON export. Details v7.3.5.5572 source
+was checked for optional read-only segment snapshots; no segment reset is used.
+Trigger/consumption observations are not numeric talent/legendary certification.
+See [scope and protocol](docs/MECHANIC_TEST_PLAN.tr.md). New Lua files require a
+full client restart on installation. Live acceptance remains pending.

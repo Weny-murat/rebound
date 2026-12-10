@@ -1,6 +1,6 @@
 # Rebound feature set
 
-Current source: **Bridge 0.24.5**, 2026-12-07. English web UI for Legion 7.3.5 PvE.
+Current source: **Bridge 0.27.0**, 2026-12-07. English web UI for Legion 7.3.5 PvE.
 Implemented behavior is distinct from acceptance on the actual game server.
 
 | Area | Implemented | Current boundary |
@@ -20,7 +20,7 @@ Implemented behavior is distinct from acceptance on the actual game server.
 | ElvUI preview | Fixed modifier rows, extra-key preview, 12 Bar 6 click-only positions | Not a live mirror; extra-key positions depend on available game slots; no arbitrary geometry |
 | Travel | Two Mage entries: Teleport and Portal, using native learned-destination flyouts | Click-only Bar 6 menus; no web key assignment to a grouped menu |
 | Optional utility | Hunter Play Dead/Wake Up/Fetch; existing class utility | Individual Mage destinations and the two Druid tracking additions are intentionally absent |
-| Native apply | Spell/item/macro placement, unlearned spell macro fallback, collision checks, reviewed targeting | Bar 6 accepts spells/travel menus, not arbitrary custom macros/items |
+| Native apply | Spell/item/macro placement, unlearned spell macro fallback, collision checks, reviewed targeting | Bar 6 accepts spells/travel menus and reviewed macro records; direct item picker pending |
 | Recovery | Last-import keys/slots/settings, first-native backup, spec/binding-set isolation | Generated macros remain; failed recovery retains a retryable backup |
 | F8 | Native bar visibility, deferred changes during combat | Utility Bar 6 stays visible |
 | Diagnostics | Client report, learned/known/usable flags, `catalogAction` flag | Diagnostic probes do not grant permission to import an unlearned action |
@@ -45,8 +45,7 @@ records may remain in the repository for evidence even when not shown as actions
 **Macros → Items & utility** builds reviewed manual-placement macros for separate
 ground/flying/aquatic mounts, an environment-based mount, named/ID consumables,
 and belt/cloak/trinket slots. No automatic ownership or bag detection is performed
-by the browser. These use the existing custom-macro keybinding import; Bar 6 does
-not yet accept items/custom macros. Healthstone use is already a separate catalog
+by the browser. The web templates use custom-macro keybinding import; the in-game 0.26 Utility editor additionally accepts reviewed custom macros on Bar 6. Direct item selection remains pending. Healthstone use is already a separate catalog
 action in every spec. Real-client utility template acceptance remains pending.
 
 
@@ -59,6 +58,25 @@ the game. Use the [game checklist](client-verification.md) for acceptance and th
 [User guide](USER_GUIDE.tr.md) · [coverage audit](catalog-coverage-audit.md) ·
 [remaining work](ROADMAP.md).
 
-## Experimental in-game planner (0.24.5)
+## In-game planner (0.25.0)
 
-`/rb` now opens Plan: active player spellbook, selected talent grants, keyboard assignment/capture, movement, locks, exclusions, reset, Raid/M+ recommendations and reviewed set Apply. Drafts are per character/spec. Generated data comes from the web model; 900 assignment/priority scenarios match. Web remains for custom macro authoring, click-only editing, practice and JSON profile workflows. Saved sets apply as before but cannot yet be loaded into the planner for editing. No live-client acceptance is claimed.
+Separate character/spec/Raid-M+ drafts with legacy migration; saved-set Edit,
+Save/Save as without game writes, last-applied Rebound set editing and previous
+draft restore. Planner metadata preserves locks/exclusions/inclusion/preferences.
+Utility editor supports 12 click-only spells and Mage flyouts, key/slot exclusivity,
+locked-key protection and Utility-only sets. Generate skips Utility actions.
+Imported custom/rez macros preserve exact bodies, initially locked; new macro
+authoring and item/mount/custom-macro Utility await the next phase. Existing
+native/mouseover/fixed-compact settings survive editing. Active-set editing is not
+a live scan of later manual changes. 900 web parity scenarios and mock round-trip,
+UI/migration/native tests pass; live acceptance of these workflows remains open.
+
+## Utility mount/macro extension (0.26.0)
+
+Rebound-owned collected mount picker, right-click role selection, conditional smart
+mount, custom macro draft and equipment-slot templates. Utility macros serialize
+as typed CUSTOM records in named-set V5; legacy V1–V4 sets still decode. Exact
+bodies are reviewed; missing macros created only on Apply, existing different
+bodies rejected. Bar6 placement/capacity/ownership/rollback retained. Same mount
+selection reuses its name. No Blizzard Journal hook, automatic flight certification,
+automatic old-macro cleanup, bag picker or spell-replacement macro editor yet.

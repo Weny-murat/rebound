@@ -1,15 +1,32 @@
 # Rebound durum raporu
 
-7 Aralık 2026 · **Bridge 0.24.5 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+10 Aralık 2026 · **Bridge 0.32.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
 Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](LOCAL_TRIAL.tr.md).
 Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
 kendiliğinden başlatılmaz; yayınlama yapılmadı.
+
+## Generate denetimi — 10 Aralık
+
+Seçili aktif talentler ve eski kayıt dışlamaları 36 spec için ortak kuraldan
+kontrol edildi. 1512 katalog senaryosu / 792 aktif talent eylemi kontrolü geçti.
+Otomatik atamaların Save/Load sonrasında elle atanmış sayılması da düzeltildi.
+Yeni bilinçli dışlamalar, kilitler ve Utility yerleşimleri korunur.
+[Denetim kapsamı ve sınırları](GENERATION_AUDIT.tr.md). Canlı kabul bekliyor.
+
+## Destruction canlı test sonucu — 8 Aralık
+
+Artifact/relic envanteri ve fullgear stat eşleştirmesi, Lord of Flames600s ICD,
+Dimension Ripper erkencharge ve CDF yarım splash kontrol edildi. Rain of Fire
+6/5tick (referans8), Roaring Blaze ikinci artış ve Rift guardian +%15 farkları
+açık; spec tam kabul almadı, Affliction'a geçilmedi. Proc oranları kısa örnekle
+kesinleştirilmedi. Orijinal talent/pet durumu geri yüklendi ve kayıttan doğrulandı.
+[Kanıtlar ve kalan koşullar](DESTRUCTION_COEFFICIENT_TRIAL_2026-12-08.tr.md).
 
 ## Uygulanan özellikler
 
 | Alan | Mevcut durum | Sınır |
 | --- | --- | --- |
-| Oyun içi Plan | `/rb`: spellbook/talent, klavye, capture, kilit/hariç, Generate, reviewed Apply; 36 spec için 900 web parity senaryosu | Deneysel; canlı UI kabulü, özel macro/click-only editörü, kayıtlı seti taslağa alma ve practice açık |
+| Oyun içi Plan | `/rb`: klavye/capture/input feedback, kilit/hariç, Generate, kayıtlı set editörü, ayrı Raid/M+ taslakları, ortak Apply | Deneysel; tam canlı kabul ve oyun içi practice açık. Clear artık Generate katılımını kapatmaz |
 | Web editörü | İngilizce arayüz; TR/EN Q, drag/drop, menü ve hover capture; hareket tuşu düzenleme, kilit, hariç tuş, reset | Browser/OS kısayolları girişleri yakalayabilir |
 | Öneriler | Tüm spec'lerde ortak Normal → Shift → Alt → Ctrl havuzu; talent/pet/macro/ortak rol kuralları | Ortak rol ve mouse tercihleri açık istisnadır; kişisel erişim ölçümü ve rotasyon simülasyonu yok |
 | Profil | Spec/mod taslakları, JSON indir/yükle, kilitlerin Generate ile korunması | Bir spec/mod için tek tarayıcı taslağı; bulut ve history yok |
@@ -19,8 +36,8 @@ kendiliğinden başlatılmaz; yayınlama yapılmadı.
 | Geri yükleme | Son import/ilk native yedekleri, spec/binding-set izolasyonu ve retry | Oluşturulan makrolar silinmez; tam restart/restore canlı matrisi açık |
 | Learning UI / ElvUI | Preview → Apply, Fixed/Compact, key label, F8, ayrı Bar6; party/raid solda, castbarlar unit frame'de | Güncel bütün geometrinin combat/canlı kabulü yok |
 | Kaynak çakışması | Rebound WA class resource varsa ElvUI classbar gizlenir, yoksa geri gelir | Kişisel WA ve keyfi load koşulları otomatik tanınmaz |
-| Utility | Mount/item/equipment macro şablonları, ayrı Healthstone use, Mage Portal/Teleport menüleri | Bar6 arbitrary item/custom macro almaz; gerçek kullanım testleri kısmi |
-| Practice | Hız/doğruluk egzersizi | Kalıcı gelişim kaydı ve rotasyon eğitimi yok |
+| Utility | Oyun içi mount seçimi, Smart mount, özel macro/equipment şablonları, 12slot Bar6 ve V5 import; ana Apply ile birlikte | Çantadan item seçici ve ortak Utility profili yok; gerçek mount/Bar6 kabulü açık |
+| Practice | Webde hız/doğruluk; addonda Destruction cast/stat/kaynak/pet/çokhedef kaydı, son5 sonuç ve anonim JSON export | Kukla reseti ayrıştırıldı; Havoc kopyası, mana iadesi, charge sınırları ve çokhedef kontrolleri yapıldı. Tam hasar/proc/trait doğrulaması açık. [Güncel kapsam](DESTRUCTION_COVERAGE.tr.md) |
 | WeakAuras | 36 spec /1020 tracker tanımı; dinamik kompakt yerleşim, mekanik/CD ayrımı, native import | Her tanım aynı anda görünmez; bütün mekanikler veya canlı kabul tamamlandı demek değil |
 | Dağıtım | Lokal web ve addon ZIP; git üzerinden ortak çalışma | Public hosting, hesap, cloud sync ve CI yok |
 
@@ -43,9 +60,8 @@ Auras menüsünden yeniden import edilir.
 
 - Son WA kontrolleri: 36spec/1020tracker,756talent, unit/caster, talent gates,
   dolu/seyrek/boş layout ve gerçek kurulu WA import/grow kodu mock ortamda geçti.
-- Son web/model denetimi:99 Flutter testi ve 4536 hareket/talent/mouse senaryosu geçti;
-  analyze temiz. Bunlar tüm talent kombinasyonları veya DPS optimumu kanıtı değil.
-- 0.23.0 lokal web build/ZIP başarılı; kurulu addon dosyaları hash ile eşleşti.
+- Önceki kapsamlı web denetiminde99 Flutter testi/analyze geçti. Son Generate değişikliğinde37 model/öneri testi,4536 hareket/talent/mouse senaryosu ve900 Lua–Dart eşleşmesi geçti. Bunlar tüm talent kombinasyonları veya DPS optimumu kanıtı değil.
+- 0.26.4 web build başarılı; 0.26.5 addon/ZIP hash kontrolü ve Clear/input feedback içeren mock test zinciri geçti. Bu rapor incelemesinde testler yeniden çalıştırılmadı.
 - Gerçek oyun: önceki Destruction import/restore ve Healthstone kullanımı gözlendi;
   4Aralık party/raid moverlarının öğrenme barlarından ayrıldığı doğrulandı.
   Yeni0.23.0 WA ve castbar/resource davranışları canlı kabul almış sayılmaz.
@@ -62,3 +78,46 @@ Auras menüsünden yeniden import edilir.
    Discipline2061, Arcane66; gerçek kitap/replacement kanıtı bekler.
 5. Sonraki ürün işleri: undo/history, kişisel ergonomi, kalıcı practice, PvP,
    opsiyonel hosting/cloud ve CI. Kullanıcının onayı olmadan yayınlama yok.
+
+## 0.25.0 set ve Utility teslimi
+
+Ayrı Raid/M+ taslakları, kayıtlı set Edit/Save/Save as, son applied Rebound kaydı
+ve previous draft dönüşü var.12slot Utility spell/Mage menüsü editörü key'leri
+ayırır, Generate atlaması ve Utility-only set desteklidir. Opaque macro metinleri
+korunur; macro yazımı ve binek Utility 0.26 ile eklendi. Mock round-trip/migration/
+UI kontrolleri PASS; bu akışların canlı kabulü açık.
+
+## 0.26.0 binek/macro
+
+Rebound Mounts sağ tık→rol→Utility slot; koşullu Smart mount; macro draft ve
+belt/cloak/trinket şablonları. Named-set V5 Utility macro taşıması; eski sürümler
+korunur. Kişisel macro çakışması durdurulur, tekrar seçim aynı macroya gider.
+Mock Apply/native Bar6/repeat/restore PASS; gerçek mount kullanım kabulü açık.
+
+7 Aralık güncel eksik listesi ve Destruction talent/legendary deney önerisi:
+[Mekanik test modeli](MECHANIC_TEST_PLAN.tr.md). 0.27.0 ilk Backdraft gözlem paketi
+ve Details segment bağlamı uygulandı. Replay/UI testleri mock ortamda geçti;
+WA tracker kapsamı veya gözlem sonucu tam mekanik doğrulama olarak sunulmayacak.
+
+
+## 0.28.0 — talent yuvaları ve görev bazlı ElvUI (10 Aralık)
+
+- Ortak ActionSlots katmanı 36 spec kataloğundaki aktif talent alternatiflerinden
+  koşullu makro üretir. Seçili talent değişince aynı tuş/bar düğmesi yeni beceriyi
+  kullanır; pasif seçim cast yapmaz ve rezerve tuş başka beceriye dağıtılmaz.
+- Bir talent birden fazla eylem veriyorsa yalnız tanımlı ana eylem paylaşılır;
+  ek pet/yardımcı eylemler ayrı kalır. Belirsiz replacement ilişkileri birleştirilmez.
+  Farklı tuşlara bilerek atanmış alternatifler korunur. Kişisel makrolar değiştirilmez.
+- Yeni Plan export'u LAYOUT:ROLE ve gerekirse V5 CUSTOM taşır. Eski FIXED/COMPACT
+  importları geçerlidir. Learning UI önizlemesi yeni görev düzenini uygular.
+- Ana beceriler alt ortada36px, cooldown/destek32px; hazırlık ve utility köşede28px.
+  Combat barları tam opak; hazırlık .85, utility .90 alpha. Hazırlık barı savaşta
+  gizlenir. Karışık Utility'de yalnız tanınan mount/hazırlık düğmeleri gizlenir;
+  sağlık taşı, combat rez, bilinmeyen ve kişisel makrolar görünür kalır.
+- İlk uygulama Preview/Apply gerektirir; sonrasında talent makrosu için Generate
+  gerekmez. Yeni Lua dosyası nedeniyle denemeden önce istemciyi yeniden başlat.
+- test_action_slots.py:36spec koşullu macro/255byte, kilit devri, pasif rezervasyon,
+  V5 export/load, gerçek native Setup koduyla tekrar Apply/slot sürekliliği,
+  karışık Utility görünürlüğü, kişisel macro ve restore mock testleri PASS.
+  Mount/utility, tema, mekanik test regresyonları da geçti. Bunlar canlı görsel
+  kabul değildir; yeni görünümün oyundaki ölçek/okunabilirlik kabulü bekliyor.

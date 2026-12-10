@@ -40,19 +40,3 @@ ReboundGuide:Setup()
 assert(profiles.Rebound.movers.ElvUF_PlayerMover~='custom-player')
 """)
 print('PASS: daily preview -> single Apply, remembered preference, invalid import, advanced visibility and custom frame preservation (mocks).')
-
-
-lua.execute("""
-fresh()
-local before=bindings.E
-ReboundPanel:OpenLearning()
-assert(bindings.E==before)
-assert(buttons['Apply Learning UI']:IsShown() and not buttons['Apply Learning UI'].disabled)
-assert(not buttons['Client report']:IsShown() and not buttons['1. Preview']:IsShown())
-assert(buttons['Refresh preview']:IsShown())
-buttons['Apply Learning UI'].OnClick()
-assert(ReboundGuide:IsActive() and buttons['Apply Learning UI'].disabled)
-buttons['Refresh preview'].OnClick()
-assert(not buttons['Apply Learning UI'].disabled)
-""")
-print('PASS: dedicated Learning UI review is read-only, unrelated controls hidden, explicit Apply and re-preview (mock).')

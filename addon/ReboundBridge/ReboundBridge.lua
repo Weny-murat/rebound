@@ -1,19 +1,71 @@
 -- Shared restrained styling for Rebound-owned panels; never skins other addons.
 ReboundUI={}
 function ReboundUI:Button(b)
+ -- UIPanelButtonTemplate has separate border segments, not just NormalTexture.
+ -- Strip template art once; repeated styling must not hide our own backdrop.
+ if b.reboundButtonSkinned~=true then
+  for _,region in ipairs({b:GetRegions()}) do if region:GetObjectType()=='Texture' then region:Hide() end end
+  for _,key in ipairs({'Left','Middle','Right','TopLeft','TopRight','BottomLeft','BottomRight'}) do
+   local region=b[key];if region and type(region)~='function' and region.Hide then region:Hide() end
+  end
+  b.reboundButtonSkinned=true
+ end
+ if not b:GetFontString() then
+  local label=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');label:SetPoint('CENTER');b:SetFontString(label)
+ end
+ b:SetDisabledTexture('')
  b:SetNormalTexture('');b:SetPushedTexture('');b:SetNormalFontObject('GameFontHighlightSmall');b:SetDisabledFontObject('GameFontDisableSmall')
  b:SetHighlightTexture('Interface/Buttons/WHITE8X8','ADD')
  local highlight=b:GetHighlightTexture();if highlight then highlight:SetVertexColor(.12,.25,.3,.25) end
  b:SetBackdrop({bgFile='Interface/AddOns/ReboundBridge/ThemeSurface',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
  b:SetBackdropColor(.08,.12,.15,.96);b:SetBackdropBorderColor(.25,.34,.38,1)
 end
+function ReboundUI:NewButton(parent)
+ local b=CreateFrame('Button',nil,parent);self:Button(b)
+ b:HookScript('OnShow',function()self:MenuIcon(b,b:GetText())end);return b
+end
+function ReboundUI:MenuIcon(b,label)
+ local icons={Preview='INV_Misc_Eye_01',Apply='INV_Misc_Gear_01',Save='INV_Misc_Book_09',Generate='Spell_Holy_MagicalSentry',Utility='INV_Misc_Bag_10',['Utility bar']='INV_Misc_Bag_10',Mounts='Ability_Mount_RidingHorse',['Macro draft']='INV_Misc_Note_01',['Edit keys']='INV_Misc_Key_03',['Saved sets']='INV_Misc_Book_09'}
+ if type(label)~='string' or #label<2 then return end
+ local width=b:GetWidth();if type(width)=='number' and width<80 then return end
+ local lower=label:lower()
+ local iconName=icons[label]
+ local groups={
+  {'save','INV_Misc_Book_09'},{'set','INV_Misc_Book_09'},{'load','INV_Misc_Book_09'},
+  {'prev','INV_Misc_Eye_01'},{'next','Ability_Rogue_Sprint'},
+  {'close','Spell_Shadow_Teleport'},{'cancel','Spell_Shadow_Teleport'},{'back','Spell_Shadow_Teleport'},{'done','Spell_Holy_SealOfWisdom'},
+  {'clear','INV_Misc_Trash_01'},{'delete','INV_Misc_Trash_01'},{'reset','Spell_Holy_Renew'},{'restore','Spell_Holy_Renew'},
+  {'mount','Ability_Mount_RidingHorse'},{'portal','Spell_Arcane_PortalStormWind'},{'teleport','Spell_Arcane_TeleportStormWind'},
+  {'macro','INV_Misc_Note_01'},{'draft','INV_Misc_Note_01'},{'import','INV_Misc_Note_01'},
+  {'talent','Ability_Marksmanship'},{'spell','INV_Misc_Book_09'},{'aura','Spell_Holy_MagicalSentry'},
+  {'move','Ability_Rogue_Sprint'},{'strafe','Ability_Rogue_Sprint'},{'turn','Ability_Rogue_Sprint'},
+  {'practice','Ability_Warrior_OffensiveStance'},{'help','INV_Misc_Book_09'},{'report','INV_Misc_Note_01'},
+  {'belt','INV_Belt_03'},{'cloak','INV_Misc_Cape_02'},{'trinket','INV_Jewelry_TrinketPVP_01'},
+ }
+ if not iconName then for _,group in ipairs(groups) do if lower:find(group[1],1,true) then iconName=group[2];break end end end
+ iconName=iconName or 'INV_Misc_Gear_01'
+ local icon=b.reboundMenuIcon
+ if not icon or type(icon)=='function' then icon=b:CreateTexture(nil,'ARTWORK');b.reboundMenuIcon=icon end
+ if not icon then return end;icon:SetSize(20,20);icon:SetPoint('LEFT',8,0);icon:SetTexture('Interface/Icons/'..iconName);icon:SetTexCoord(.07,.93,.07,.93)
+ local font=b:GetFontString();if font then font:ClearAllPoints();font:SetPoint('LEFT',34,0);font:SetPoint('RIGHT',-8,0);font:SetJustifyH('CENTER') end
+end
 function ReboundUI:Panel(panel)
  panel:SetBackdrop({bgFile='Interface/AddOns/ReboundBridge/ThemeSurface',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
  panel:SetBackdropColor(.035,.05,.065,.96);panel:SetBackdropBorderColor(.25,.32,.36,1)
 end
 function ReboundUI:Input(edit)
- for _,region in ipairs({edit:GetRegions()}) do
-  if region:GetObjectType()=='Texture' then region:Hide() end
+ if edit.reboundTypingFeedback~=true then
+  edit.reboundTypingFeedback=true
+  edit:HookScript('OnEditFocusGained',function()
+   if ReboundPlanner and ReboundPlanner.PauseInputCapture then ReboundPlanner:PauseInputCapture() end
+  end)
+  edit:HookScript('OnKeyDown',function(_,key)
+   if ReboundPlanner and ReboundPlanner.TextInputFeedback then ReboundPlanner:TextInputFeedback(key) end
+  end)
+ end
+ if edit.reboundInputSkinned~=true then
+  for _,region in ipairs({edit:GetRegions()}) do if region:GetObjectType()=='Texture' then region:Hide() end end
+  edit.reboundInputSkinned=true
  end
  edit:SetBackdrop({bgFile='Interface/Buttons/WHITE8X8',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
  edit:SetBackdropColor(.025,.04,.05,1);edit:SetBackdropBorderColor(.2,.3,.34,1)
@@ -25,24 +77,24 @@ function ReboundUI:Close(b,parent)
 end
 function ReboundUI:Tree(root)
  for _,child in ipairs({root:GetChildren()}) do
-  if child:GetObjectType()=='Button' and child:GetText() and child:GetText()~='' then self:Button(child) end
+  if child:GetObjectType()=='Button' and child:GetText() and child:GetText()~='' then self:Button(child);self:MenuIcon(child,child:GetText()) end
   if child:GetObjectType()=='EditBox' then self:Input(child) end
   self:Tree(child)
  end
 end
 local f = CreateFrame('Frame', 'ReboundBridgeFrame', UIParent)
 f:SetSize(740, 710); f:SetPoint('CENTER'); f:SetFrameStrata('DIALOG')
-f:SetBackdrop({bgFile='Interface/Tooltips/UI-Tooltip-Background', edgeFile='Interface/Tooltips/UI-Tooltip-Border', tile=true,tileSize=16,edgeSize=16,insets={left=4,right=4,top=4,bottom=4}})
+ReboundUI:Panel(f)
 f:SetBackdropColor(0.06,0.08,0.12,1); f:EnableMouse(true); f:Hide()
 local title = f:CreateFontString(nil,'OVERLAY','GameFontNormalLarge')
 title:SetPoint('TOP',0,-20); title:SetText('Rebound / Control panel')
 f:SetMovable(true); f:SetClampedToScreen(true); f:RegisterForDrag('LeftButton')
 f:SetScript('OnDragStart',function(self) self:StartMoving() end)
 f:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
-local close = CreateFrame('Button',nil,f,'UIPanelButtonTemplate'); close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,f)
-local learning=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+local close = ReboundUI:NewButton(f); close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,f)
+local learning=ReboundUI:NewButton(f)
 learning:SetSize(105,24); learning:SetPoint('TOPRIGHT',-40,-14); learning:SetText('Learning UI')
-local nativeRestore=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+local nativeRestore=ReboundUI:NewButton(f)
 nativeRestore:SetSize(160,24); nativeRestore:SetPoint('TOPLEFT',24,-14); nativeRestore:SetText('Restore native layout')
 nativeRestore:SetScript('OnClick',function() if ReboundGuide then local ok,err=pcall(ReboundGuide.Restore,ReboundGuide); if not ok then print('Rebound: '..tostring(err)) end end end)
 local scroll = CreateFrame('ScrollFrame',nil,f,'UIPanelScrollFrameTemplate')
@@ -122,22 +174,11 @@ mouseoverToggle:SetScript('OnClick',function(self)
   status:SetText('Native targeting preference changed. Preview the layout again.')
 end)
 local function nativePreview()
-  ReboundPanel:SetAdvanced(true)
-  if not ReboundGuide then return end
-  pending=nil; if apply then apply:Disable() end
-  local ok,err=pcall(function()
-    if nativeReview then
-      local reviewed=nativeReview; setNativeReview(nil)
-      ReboundGuide:Setup(nil,reviewed)
-      status:SetText('Native layout applied. Restore native layout returns to the original setup.')
-    else
-      local reviewed=ReboundGuide:Preview()
-      showOutput('Native preview: review macros and placement, then click Apply (top right).',reviewed.text)
-      setNativeReview(reviewed)
-      status:SetText('Nothing applied. Review target conditions and macro capacity above. Click Apply (top right) to confirm.')
-    end
-  end)
-  if not ok then setNativeReview(nil); status:SetText(tostring(err)) end
+ local ok,err=pcall(function()
+  if not ReboundPlanner or not ReboundPlanner.PreviewPlan then error('Planner is unavailable. Reload the updated addon.') end
+  ReboundPlanner:PreviewPlan(true);f:Hide()
+ end)
+ if not ok then status:SetText(tostring(err));print('Rebound: '..tostring(err)) end
 end
 learning:SetScript('OnClick',nativePreview)
 if ReboundGuide then ReboundGuide.OpenPreview=function() setNativeReview(nil); f:Show(); nativePreview() end end
@@ -151,7 +192,7 @@ local function showImport()
   input:SetFocus()
 end
 local function button(label,x,action)
-  local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+  local b=ReboundUI:NewButton(f)
   -- Legion multiline edit boxes can receive clicks beyond the scroll viewport.
   -- Keep footer controls above both editors, including long preview reports.
   b:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
@@ -456,6 +497,34 @@ SLASH_REBOUNDBRIDGE1='/rb'
 SLASH_REBOUNDBRIDGE2='/rebound'
 SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
+  if command=='test artifact' then
+    local ok,err=pcall(ReboundMechanicTests.CaptureArtifact,ReboundMechanicTests)
+    if not ok then print('Rebound: '..tostring(err)) end
+    return
+  end
+  local testRow,testCol=command:match('^test talent ([1-7]) ([1-3])$')
+  if testRow or command=='test restore talents' then
+    local ok,err=pcall(function()
+      if not ReboundMechanicTests then error('Mechanic tests are not loaded.') end
+      if testRow then ReboundMechanicTests:SelectTestTalent(tonumber(testRow),tonumber(testCol))
+      else ReboundMechanicTests:RestoreTestTalents() end
+    end)
+    if not ok then print('Rebound: '..tostring(err)) end
+    return
+  end
+  if command=='test' or command=='test start' or command=='test stop' or command=='test pets' or command=='test multi' or command=='test ground' or command=='test ground pets' then
+    local ok,err=pcall(function()
+      if not ReboundMechanicTests then error('Mechanic tests are not loaded.') end
+      if command=='test start' then ReboundMechanicTests:Start()
+      elseif command=='test pets' then ReboundMechanicTests:Start('pet')
+      elseif command=='test ground pets' then ReboundMechanicTests:Start('pet')
+      elseif command=='test multi' or command=='test ground' then ReboundMechanicTests:Start('multi')
+      elseif command=='test stop' then ReboundMechanicTests:Stop() end
+      if command=='test ground' or command=='test ground pets' then ReboundMechanicTests:Hide() else ReboundMechanicTests:Show() end
+    end)
+    if not ok then print('Rebound: '..tostring(err)) end
+    return
+  end
   if (command=='' or command=='plan') and ReboundPlanner and ReboundPlanner.Show then
     local ok,err=pcall(ReboundPlanner.Show,ReboundPlanner)
     if not ok then print('Rebound: '..tostring(err)) end
@@ -571,7 +640,7 @@ local function clientReport()
 end
 
 local function menuButton(label,x,action)
-  local b=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+  local b=ReboundUI:NewButton(f)
   b:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
   b:SetSize(112,28); b:SetPoint('TOPLEFT',x,-52); b:SetText(label); b:SetScript('OnClick',action)
   if label~='Import text' then ReboundPanel:RegisterAdvanced(b) end
@@ -627,7 +696,7 @@ end)
 for _,control in ipairs({learning,nativeRestore,reserveToggle,labelToggle,mouseoverToggle,restoreImport}) do
   ReboundPanel:RegisterAdvanced(control)
 end
-local settings=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+local settings=ReboundUI:NewButton(f)
 settings:SetSize(200,28); settings:SetPoint('TOPLEFT',140,-52)
 settings:SetFrameLevel(math.max(input:GetFrameLevel(),output:GetFrameLevel())+5)
 settings:SetText('Settings & recovery')
@@ -636,7 +705,7 @@ settings:SetScript('OnClick',function()
   showOutput('Settings & recovery', 'Preferences are remembered.\n\nLearning UI: preview or reapply the visual layout.\nAuras: review the current spec package; personal auras are never replaced automatically.\nClient report: copy diagnostics.\nRecovery: use the saved backup for the current character/spec.\n\nClick Import text to return. Your draft is preserved.')
 end)
 dailyControls[#dailyControls+1]=settings
-local planButton=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+local planButton=ReboundUI:NewButton(f)
 planButton:SetSize(120,28); planButton:SetPoint('TOPLEFT',350,-52); planButton:SetText('Plan')
 planButton:SetScript('OnClick',function()
   if not ReboundPlanner then status:SetText('Restart WoW completely to load Plan.');return end
@@ -645,31 +714,7 @@ end)
 dailyControls[#dailyControls+1]=planButton
 ReboundPanel:SetAdvanced(false)
 
--- A dedicated reviewed Learning UI route, separate from import/recovery clutter.
-local learningApply=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
-learningApply:SetSize(220,32);learningApply:SetPoint('BOTTOMLEFT',24,24);learningApply:SetText('Apply Learning UI');ReboundUI:Button(learningApply);learningApply:Hide()
-local learningBack=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
-learningBack:SetSize(180,32);learningBack:SetPoint('BOTTOMRIGHT',-24,24);learningBack:SetText('Back to planner');ReboundUI:Button(learningBack);learningBack:Hide()
-local learningRefresh=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
-learningRefresh:SetSize(160,24);learningRefresh:SetPoint('TOPRIGHT',-40,-14);learningRefresh:SetText('Refresh preview');ReboundUI:Button(learningRefresh);learningRefresh:Hide()
-local function learningOnly()
- for _,control in ipairs(advancedControls) do control:Hide() end
- for _,control in ipairs(dailyControls) do control:Hide() end
- nativeRestore:Show();labelToggle:Show();mouseoverToggle:Show()
- learningApply:Show();learningBack:Show();learningRefresh:Show()
- if nativeReview then learningApply:Enable() else learningApply:Disable() end
-end
-function ReboundPanel:OpenLearning()
- setNativeReview(nil);f:Show();nativePreview();learningOnly()
- section:SetText('Learning UI / ElvUI — 1. Review below   2. Apply Learning UI')
- if nativeReview then status:SetText('Preview only: nothing changed yet. Apply Learning UI creates/reapplies the Rebound ElvUI layout and key labels. Existing custom frame positions may be reset. F8 toggles the learning bars. Restore native layout returns to the original setup.') end
- ReboundUI:Panel(f);ReboundUI:Tree(f)
-end
-learningApply:SetScript('OnClick',function()if not nativeReview then ReboundPanel:OpenLearning();return end;nativePreview();learningOnly()end)
-learningRefresh:SetScript('OnClick',function()ReboundPanel:OpenLearning()end)
-mouseoverToggle:HookScript('OnClick',function()if learningApply:IsShown() then learningApply:Disable();status:SetText('Preference changed. Click Refresh preview, then Apply Learning UI.')end end)
-learningBack:SetScript('OnClick',function()f:Hide();if ReboundPlanner then ReboundPlanner:Show() end end)
-f:HookScript('OnHide',function()learningApply:Hide();learningBack:Hide();learningRefresh:Hide()end)
+-- Legacy Learning UI opens the same complete draft review as Preview.
+function ReboundPanel:OpenLearning() nativePreview() end
 f:HookScript('OnShow',function()ReboundUI:Panel(f);ReboundUI:Tree(f)end)
-
 if ReboundGuide then ReboundGuide.OpenPreview=function()ReboundPanel:OpenLearning()end end

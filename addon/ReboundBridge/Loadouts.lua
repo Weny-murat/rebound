@@ -35,18 +35,22 @@ function api:Decode(text)
   local result={talents={},utility={},payload=payload}; local first=true; local version
   for line in header:gmatch('[^\n]+') do
     if first then
-      if line~='REBOUND_SET:1:70305' and line~='REBOUND_SET:2:70305' and line~='REBOUND_SET:3:70305' and line~='REBOUND_SET:4:70305' then error('Unsupported set version.') end; version=line; first=false
-    elseif line:match('^LAYOUT:') and version=='REBOUND_SET:4:70305' and result.fixedPositions==nil then
-      local mode=line:sub(8); if mode~='FIXED' and mode~='COMPACT' then error('Invalid layout mode.') end
-      result.fixedPositions=mode=='FIXED'
+      if line~='REBOUND_SET:1:70305' and line~='REBOUND_SET:2:70305' and line~='REBOUND_SET:3:70305' and line~='REBOUND_SET:4:70305' and line~='REBOUND_SET:5:70305' then error('Unsupported set version.') end; version=line; first=false
+    elseif line:match('^LAYOUT:') and (version=='REBOUND_SET:4:70305' or version=='REBOUND_SET:5:70305') and result.fixedPositions==nil then
+      local mode=line:sub(8); if mode~='FIXED' and mode~='COMPACT' and mode~='ROLE' then error('Invalid layout mode.') end
+      result.fixedPositions=mode=='FIXED';result.roleLayout=mode=='ROLE'
     elseif line:match('^SPEC:%d+$') and not result.spec then result.spec=tonumber(line:sub(6))
     elseif line:match('^NAME:%x+$') and not result.name then result.name=ReboundCustomMacros:Decode(line:sub(6),80)
     elseif line:match('^SLOT:') then
       local button,id=line:match('^SLOT:6:(%d+):(%d+)$'); id=tonumber(id)
-      if not button and (version=='REBOUND_SET:3:70305' or version=='REBOUND_SET:4:70305') then button,id=line:match('^SLOT:6:(%d+):FLYOUT:(%u+)$') end
+      if not button and (version=='REBOUND_SET:3:70305' or version=='REBOUND_SET:4:70305' or version=='REBOUND_SET:5:70305') then button,id=line:match('^SLOT:6:(%d+):FLYOUT:(%u+)$') end
+      if not button and version=='REBOUND_SET:5:70305' then
+        local n,b;button,n,b=line:match('^SLOT:6:(%d+):CUSTOM:(%x+):(%x+)$')
+        if button then id={kind='macro',name=ReboundCustomMacros:Decode(n,16),body=ReboundCustomMacros:Decode(b,255)};ReboundCustomMacros:ValidateDefinition(id) end
+      end
       button=tonumber(button)
       if version=='REBOUND_SET:1:70305' or not button or button<1 or button>12 or not id or (type(id)=='number' and id<1) or (type(id)=='string' and id~='PORTAL' and id~='TELEPORT') or result.utility[button] then error('Invalid or duplicate click-only slot.') end
-      for _,value in pairs(result.utility) do if value==id then error('Duplicate click-only spell.') end end
+      for _,value in pairs(result.utility) do if ReboundCustomMacros:UtilityIdentity(value)==ReboundCustomMacros:UtilityIdentity(id) then error('Duplicate click-only action.') end end
       result.utility[button]=id
     else
       local row,id=line:match('^TALENT:([1-7]):(%d+)$'); row=tonumber(row); id=tonumber(id)
@@ -55,7 +59,7 @@ function api:Decode(text)
     end
   end
   if not result.spec or not result.name or result.name:find('%c') then error('Incomplete set metadata.') end
-  if version=='REBOUND_SET:4:70305' and result.fixedPositions==nil then error('Missing layout mode.') end
+  if (version=='REBOUND_SET:4:70305' or version=='REBOUND_SET:5:70305') and result.fixedPositions==nil then error('Missing layout mode.') end
   return result
 end
 local function validateUtility(set)
@@ -72,17 +76,26 @@ local function validateUtility(set)
     end
   end
   local ids={}; for _,id in ipairs((ReboundSpecActions or {})[set.spec] or {}) do ids[id]=true end
-  local count=0
+  local count=0;local identities={}
   for button,id in pairs(set.utility or {}) do
     count=count+1
     if type(button)~='number' or button%1~=0 or button<1 or button>12 then error('Invalid click-only button.') end
-    if type(id)=='string' then
+    local identity=ReboundCustomMacros:UtilityIdentity(id)
+    if identities[identity] then error('Duplicate Utility action.') end;identities[identity]=true
+    if type(id)=='table' then
+      ReboundCustomMacros:ValidateDefinition(id)
+      for line in set.payload:gmatch('[^\r\n]+') do
+        local n=line:match('^CUSTOM:(%x+):')
+        if n and ReboundCustomMacros:Decode(n,64)==id.name then error('Utility macro also has a key assignment.') end
+      end
+    elseif type(id)=='string' then
       if (set.spec~=62 and set.spec~=63 and set.spec~=64) or (id~='PORTAL' and id~='TELEPORT') then error('Travel menus require a Mage spec.') end
     elseif not GetSpellInfo(id) or (not ids[id] and not (set.spec==spec() and ReboundSpellbook and ReboundSpellbook:HasPlayerAction(id))) then error('Click-only spell must belong to this spec or the current active player spellbook.') end
     if type(id)=='number' and (set.payload:find('\n'..id..'=',1,true) or set.payload:find('\nMACRO:'..id..'=',1,true)) then error('Click-only spell also has a key assignment.') end
   end
   if count>0 and not set.native then error('Enable Native bars for click-only actions.') end
 end
+function api:ValidateStructure(set) validateUtility(set) end
 function api:Save(name,set)
   validateUtility(set)
   if job then error('Wait for the current set switch.') end
@@ -115,7 +128,14 @@ local function changes(set)
   end
   return result
 end
-local function macroPlan(payload)
+local function macroPlan(payload,utility)
+  for slot=1,12 do
+    local row=(utility or {})[slot]
+    if type(row)=='table' then
+      ReboundCustomMacros:ValidateDefinition(row)
+      payload=payload..'\nCUSTOM:'..ReboundCustomMacros:Hex(row.name)..':'..ReboundCustomMacros:Hex(row.body)..'=F1'
+    end
+  end
   local list,seen={},{}
   for line in payload:gmatch('[^\r\n]+') do
     local name,body
@@ -149,14 +169,23 @@ end
 function api:Review(set)
   validateUtility(set)
   if set.spec~=spec() then error('Select the matching spec first.') end
-  local macros=macroPlan(set.payload)
+  local macros=macroPlan(set.payload,set.utility)
   local lines={'SET: '..set.name,'Spec: '..set.spec,'Native bars: '..tostring(set.native==true),
-    'Layout: '..(set.fixedPositions and 'fixed coordinates / 12 columns' or 'compact rows'),
+    'Layout: '..(set.roleLayout and 'Normal / Shift / Alt / Ctrl; fixed key columns' or set.fixedPositions and 'fixed coordinates / 12 columns' or 'compact rows'),
     'Mouseover: '..tostring(set.mouseover==true),'Missing custom/rez macros: '..#macros,
     'Apply saves this set and switches talents, macros and bindings. Talent changes require game permission.',
     'If interrupted, talents may be partially changed; Restore previous set retries the previous talents.',
     'Generated macros are retained. Equipment and specialization are not changed.'}
+  if set.native then lines[#lines+1]='Empty slots in visible key rows reserve available keys for manual spell drops. Movement, excluded keys and other existing bindings are preserved.' end
   for row=1,7 do if set.talents[row] then lines[#lines+1]='Talent '..row..': '..tostring(GetSpellInfo(set.talents[row]) or set.talents[row]) end end
+  if set.planner and ReboundPlanner and ReboundPlanner.Unassigned then
+    for _,name in ipairs(set.planner.recoveredRecommendations or {}) do lines[#lines+1]='RECOVERED FROM OLD EXCLUSION: '..name end
+    for _,warning in ipairs(set.planner.generateSafetyWarnings or {}) do lines[#lines+1]='KEY SAFETY: '..warning end
+    local missing=ReboundPlanner:Unassigned(copy(set.planner))
+    lines[#lines+1]='UNASSIGNED: '..#missing..' active spells have no key or Utility slot (advisory).'
+    for _,a in ipairs(missing) do lines[#lines+1]=(a.talent and 'TALENT: ' or 'UNASSIGNED: ')..a.name..(a.excluded and ' [excluded from Generate]' or '') end
+    lines[#lines+1]='Custom macros may cover spells indirectly; review their bodies before assigning duplicates.'
+  end
   for _,m in ipairs(macros) do lines[#lines+1]='CREATE '..m.name..'\n'..m.body end
   if set.native then
     local previous=ReboundSettings.nativeMouseover; ReboundSettings.nativeMouseover=set.mouseover
@@ -168,7 +197,8 @@ function api:Review(set)
   end
   for button=1,12 do
     local id=(set.utility or {})[button]
-    if type(id)=='string' then lines[#lines+1]='CLICK ONLY: Bar 6 / '..button..' -> '..id..' (native learned-destination flyout)'
+    if type(id)=='table' then lines[#lines+1]='CLICK ONLY: Bar 6 / '..button..' -> macro '..id.name..' (no key)\n'..id.body
+    elseif type(id)=='string' then lines[#lines+1]='CLICK ONLY: Bar 6 / '..button..' -> '..id..' (native learned-destination flyout)'
     elseif id then
       lines[#lines+1]='CLICK ONLY: Bar 6 / '..button..' -> '..GetSpellInfo(id)..' (no key)'
       local previous=ReboundSettings.nativeMouseover; ReboundSettings.nativeMouseover=set.mouseover
@@ -191,7 +221,7 @@ function api:Apply(set,restoring)
   if set.payload and not set.native and ReboundGuide:IsActive() then error('Restore native layout first to switch to a direct-only set.') end
   validateUtility(set)
   local ids=changes(set)
-  local macros=set.payload and macroPlan(set.payload) or {}
+  local macros=set.payload and macroPlan(set.payload,set.utility) or {}
   local db=store(); local key=scope(); db.incomplete=db.incomplete or {}
   if not restoring and not db.incomplete[key] then
     local previous=copy(db.active and db.active[key] or {name='Previous talents',spec=spec()})
@@ -204,14 +234,18 @@ function api:Apply(set,restoring)
   end
   if set.payload then
     local previous=ReboundSettings.nativeMouseover; ReboundSettings.nativeMouseover=set.mouseover
+    ReboundGuide.requestedPlanner=set.planner
     ReboundGuide.requestedUtility=set.native and (set.utility or {}) or nil
     ReboundGuide.requestedFixedPositions=set.fixedPositions==true
+    ReboundGuide.requestedRoleLayout=set.roleLayout==true
     local ok,err=pcall(function()
       local rows=ReboundImportAPI.Validate(set.payload)
       if set.native then ReboundGuide:Preview(rows) end
     end)
+    ReboundGuide.requestedPlanner=nil
     ReboundGuide.requestedUtility=nil
     ReboundGuide.requestedFixedPositions=nil
+    ReboundGuide.requestedRoleLayout=nil
     ReboundSettings.nativeMouseover=previous
     if not ok then error(err) end
   end
@@ -237,14 +271,18 @@ function api:Tick(delta)
     if task.set.payload then
       local old=ReboundSettings.nativeMouseover
       ReboundSettings.nativeMouseover=task.set.mouseover
+      ReboundGuide.requestedPlanner=task.set.planner
       ReboundGuide.requestedUtility=task.set.native and (task.set.utility or {}) or nil
       ReboundGuide.requestedFixedPositions=task.set.fixedPositions==true
+      ReboundGuide.requestedRoleLayout=task.set.roleLayout==true
       local applied,message=pcall(function()
         ReboundImportAPI.Apply(task.set.payload)
         if task.set.native and not ReboundGuide:IsActive() then ReboundGuide:Setup() end
       end)
-      ReboundGuide.requestedUtility=nil
+      ReboundGuide.requestedPlanner=nil
+    ReboundGuide.requestedUtility=nil
       ReboundGuide.requestedFixedPositions=nil
+    ReboundGuide.requestedRoleLayout=nil
       if not applied then ReboundSettings.nativeMouseover=old; error(message) end
     end
   end)
@@ -263,10 +301,10 @@ watcher:SetScript('OnUpdate',function(_,delta) api:Tick(delta) end)
 -- Persistent named sets UI; the first save previews, the second saves/replaces.
 local panel=CreateFrame('Frame','ReboundSetsFrame',UIParent)
 panel:SetSize(690,660); panel:SetPoint('CENTER'); panel:SetFrameStrata('FULLSCREEN_DIALOG')
-panel:SetBackdrop({bgFile='Interface/Tooltips/UI-Tooltip-Background',edgeFile='Interface/Tooltips/UI-Tooltip-Border',tile=true,tileSize=16,edgeSize=16})
+ReboundUI:Panel(panel)
 panel:SetBackdropColor(.06,.08,.12,1); panel:EnableMouse(true); panel:Hide()
 local title=panel:CreateFontString(nil,'OVERLAY','GameFontNormalLarge'); title:SetPoint('TOP',0,-18); title:SetText('Rebound / Saved sets')
-local close=CreateFrame('Button',nil,panel,'UIPanelButtonTemplate'); close:SetPoint('TOPRIGHT',-5,-5);if ReboundUI then ReboundUI:Close(close,panel) end
+local close=ReboundUI:NewButton(panel); close:SetPoint('TOPRIGHT',-5,-5);if ReboundUI then ReboundUI:Close(close,panel) end
 local name=CreateFrame('EditBox','ReboundSetName',panel,'InputBoxTemplate'); name:SetSize(200,26); name:SetPoint('TOPLEFT',24,-52); name:SetAutoFocus(false); name:SetMaxLetters(80)
 local native=CreateFrame('CheckButton',nil,panel,'UICheckButtonTemplate'); native:SetPoint('TOPLEFT',235,-50)
 local nt=native:CreateFontString(nil,'OVERLAY','GameFontHighlight'); nt:SetPoint('LEFT',native,'RIGHT',0,0); nt:SetText('Learning UI')
@@ -276,17 +314,20 @@ local text=CreateFrame('EditBox',nil,scroll); text:SetMultiLine(true); text:SetF
 for _,control in ipairs({close,name,native}) do control:SetFrameLevel(text:GetFrameLevel()+5) end
 local rows,staged,reviewed={}
 local function button(label,x,y,width,fn)
-  local b=CreateFrame('Button',nil,panel,'UIPanelButtonTemplate'); b:SetSize(width,24); b:SetPoint('TOPLEFT',x,y); b:SetText(label)
+  local b=CreateFrame('Button',nil,panel); if ReboundUI then ReboundUI:Button(b) end; b:SetSize(width,24); b:SetPoint('TOPLEFT',x,y); b:SetText(label)
+  ReboundUI:MenuIcon(b,label)
   b:SetFrameLevel(text:GetFrameLevel()+5)
   if ReboundUI then ReboundUI:Button(b) end
   b:SetScript('OnClick',function() local ok,err=pcall(fn); if not ok then notify(tostring(err)) end end); return b
 end
 local function refresh()
   for _,b in ipairs(rows) do b:Hide() end; rows={}
+  if panel.reviewing then return end
   local sets=store().sets[spec()] or {}; local names={}; for n in pairs(sets) do names[#names+1]=n end; table.sort(names)
   for i,n in ipairs(names) do
     local saved=sets[n]
-    rows[#rows+1]=button('Apply '..n,24,-280-(i-1)*23,410,function() api:Apply(saved) end)
+    rows[#rows+1]=button('Preview '..n,24,-280-(i-1)*23,300,function() api:Open(saved.payload,saved) end)
+    rows[#rows+1]=button('Edit',334,-280-(i-1)*23,100,function()if not ReboundPlanner then error('Planner is unavailable.')end;ReboundPlanner:LoadSet(saved);panel:Hide();ReboundPlanner:ShowEditor()end)
     rows[#rows+1]=button('Delete',450,-280-(i-1)*23,100,function() if job then error('Wait for the switch.') end; sets[n]=nil; refresh() end)
   end
 end
@@ -295,7 +336,7 @@ local function previewStaged()
   reviewed=nil
   if not staged then if confirm then confirm:Disable() end; return end
   staged.name=name:GetText(); staged.native=native:GetChecked() and true or false
-  staged.mouseover=ReboundSettings.nativeMouseover~=false
+  staged.mouseover=staged.requestedMouseover~=nil and staged.requestedMouseover or staged.requestedMouseover==nil and ReboundSettings.nativeMouseover~=false
   local ok,review=pcall(api.Review,api,staged)
   if not ok then text:SetText(tostring(review)); if confirm then confirm:Disable() end; return end
   reviewed=review; text:SetText(review)
@@ -306,7 +347,7 @@ end
 confirm=button('Apply',400,-52,130,function()
   if not staged or not reviewed then error('Import a valid set first.') end
   staged.name=name:GetText(); staged.native=native:GetChecked() and true or false
-  staged.mouseover=ReboundSettings.nativeMouseover~=false
+  staged.mouseover=staged.requestedMouseover~=nil and staged.requestedMouseover or staged.requestedMouseover==nil and ReboundSettings.nativeMouseover~=false
   if api:Review(staged)~=reviewed then previewStaged(); error('The review changed. Check it and click Apply again.') end
   api:Save(staged.name,staged)
   ReboundSettings.importNativeBars=staged.native
@@ -319,24 +360,29 @@ local restorePrevious=button('Restore previous set',24,-525,190,function() api:R
 local captureTalents=button('Capture current talents',235,-525,190,function()
   staged=api:Decode(ReboundImportAPI.Read()); staged.talents=currentTalents(); previewStaged()
 end)
-function api:Open(payload)
+function api:Open(payload,sourceSet)
   if ReboundUI then ReboundUI:Panel(panel);ReboundUI:Input(name) end
+  panel.reviewing=payload~=nil and payload~=''
+  title:SetText(panel.reviewing and 'Rebound / Plan preview' or 'Rebound / Saved sets')
+  scroll:SetHeight(panel.reviewing and 410 or 170)
   panel:Show(); refresh(); staged=nil; reviewed=nil; confirm:Disable()
   status:SetText('Review the imported set before saving. Nothing has been applied.')
   local source=payload or ReboundImportAPI.Read()
   if source and source~='' then
-    local ok,result=pcall(self.Decode,self,source)
+    local ok,result=pcall(function()return sourceSet and copy(sourceSet) or self:Decode(source)end)
     if ok then
       name:SetText(result.name)
       local preference=ReboundSettings.importNativeBars
+      if sourceSet then preference=sourceSet.native end
       if preference==nil then preference=ReboundGuide:IsActive() end
       native:SetChecked(next(result.utility or {})~=nil or preference)
+      if sourceSet then result.planner=copy(sourceSet.planner);result.requestedMouseover=sourceSet.mouseover end
       staged=result; previewStaged()
     else staged=nil; notify(tostring(result)) end
   else staged=nil; name:SetText(''); text:SetText('Paste or load an export in /rb first. Existing sets can be applied below.') end
   ReboundBridgeFrame:Hide()
 end
-local open=CreateFrame('Button',nil,ReboundBridgeFrame,'UIPanelButtonTemplate'); open:SetSize(70,24); open:SetPoint('TOPRIGHT',-150,-14); open:SetText('Sets')
+local open=ReboundUI:NewButton(ReboundBridgeFrame); open:SetSize(70,24); open:SetPoint('TOPRIGHT',-150,-14); open:SetText('Sets')
 open:SetFrameLevel(math.max(ReboundImportText:GetFrameLevel(),ReboundOutputText:GetFrameLevel())+5)
 open:SetScript('OnClick',function() api:Open() end)
 
@@ -344,4 +390,5 @@ local options=button('Recovery',540,-52,120,function()
   local show=not restorePrevious:IsShown()
   if show then restorePrevious:Show(); captureTalents:Show() else restorePrevious:Hide(); captureTalents:Hide() end
 end)
+button('Back to plan',450,-570,190,function()panel:Hide();if ReboundPlanner then ReboundPlanner:Show() end end)
 restorePrevious:Hide(); captureTalents:Hide()
