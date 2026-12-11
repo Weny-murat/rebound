@@ -8,6 +8,8 @@ local compactKeys,compactLayers,compactUtility={},{},{}
 local compactUtilityLabel
 local feedbackKeys,feedbackTimers={},{}
 local inputObservers={}
+local bindButtons,bindOwner,bindTarget={},nil,nil
+local refresh
 local selectionTitle
 local layerButtons={}
 local movementNames={MOVEFORWARD='Move Forward',MOVEBACKWARD='Move Backward',TURNLEFT='Turn Left',TURNRIGHT='Turn Right',STRAFELEFT='Strafe Left',STRAFERIGHT='Strafe Right'}
@@ -34,7 +36,7 @@ local function button(parent,label,x,y,w,h,fn)
  local text=b:GetFontString();if text then text:SetWidth(w-16);text:SetWordWrap(false) end
  b:SetFrameLevel(parent:GetFrameLevel()+10)
  ReboundUI:MenuIcon(b,label)
- b:SetScript('OnClick',function(self,mouse)run(function()fn(self,mouse)end)end);return b
+ b:SetScript('OnClick',function(self,mouse)bindTarget=nil;run(function()fn(self,mouse)end)end);return b
 end
 local function find(id)for _,a in ipairs(actions or {}) do if a.id==id then return a end end end
 local function idAt(key)for id,k in pairs(draft.bindings) do if k==key then return id end end end
@@ -56,27 +58,81 @@ local function flashKey(key)
  note('Pressed: '..combo..(a and ' / '..a.name or ''))
 end
 function api:TextInputFeedback(key) if message then flashKey(key) end end
+function api:SetBindMode(enabled,owner)
+ capture=enabled==true;bindOwner=capture and owner or nil;bindTarget=nil
+ selected=nil;selectedKey=nil
+ for _,b in ipairs(bindButtons) do b:SetText(capture and 'Done binding' or 'Bind keys') end
+ if capture then
+  if nameInput then nameInput:ClearFocus() end
+  if searchInput then searchInput:ClearFocus() end
+ end
+ for _,panel in ipairs(inputObservers) do panel:SetPropagateKeyboardInput(not capture);panel:EnableKeyboard(true) end
+ if message then note(capture and 'BIND MODE: hover a spell or movement action, then press a key. Delete clears; Esc finishes. Preview before Apply.' or 'Binding finished. Review changes with Preview, then Apply.') end
+end
 function api:PauseInputCapture()
- for _,panel in ipairs(inputObservers) do panel:EnableKeyboard(false) end
- for _,b in ipairs(keyButtons) do b:SetPropagateKeyboardInput(true);b:EnableKeyboard(false) end
+ if capture then self:SetBindMode(false) end
+ for _,panel in ipairs(inputObservers) do panel:SetPropagateKeyboardInput(true);panel:EnableKeyboard(false) end
+end
+function api:HandleBindInput(panel,key)
+ if not panel:IsShown() then if bindOwner==panel then self:SetBindMode(false) end;return false end
+ if GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus() then
+  self:PauseInputCapture();return false
+ end
+ if not capture or bindOwner~=panel then panel:SetPropagateKeyboardInput(true);return false end
+ panel:SetPropagateKeyboardInput(false)
+ if key=='ESCAPE' then self:SetBindMode(false);panel:SetPropagateKeyboardInput(false);return true end
+ if ({SHIFT=true,CTRL=true,ALT=true,LSHIFT=true,RSHIFT=true,LCTRL=true,RCTRL=true,LALT=true,RALT=true})[key] then return true end
+ if not bindTarget then note('Hover a spell icon, a spell in the list, or a movement action first.');return true end
+ run(function()
+  if InCombatLockdown() then self:SetBindMode(false);error('Finish binding outside combat.') end
+  if self:Draft().spec~=draft.spec then self:SetBindMode(false);error('Specialization changed. Reopen Plan.') end
+  local target=bindTarget
+  if key=='DELETE' then
+   if target.command then draft.movement[target.command]=nil else self:Clear(draft,target.id) end
+  else
+   local combo=(IsControlKeyDown() and 'CTRL-' or '')..(IsAltKeyDown() and 'ALT-' or '')..(IsShiftKeyDown() and 'SHIFT-' or '')..key
+   if target.command then self:AssignMovement(draft,target.command,combo)
+   else self:Rebind(draft,target.id,combo) end
+  end
+  if panel==compact then self:ShowCompact() else refresh() end
+  note((key=='DELETE' and 'Cleared: ' or 'Draft binding updated: ')..target.name..'. Esc finishes; Preview then Apply.')
+ end)
+ return true
+end
+local function hoverTarget(b,resolve)
+ b:HookScript('OnEnter',function()if capture then bindTarget=resolve();if bindTarget then note('Bind '..bindTarget.name..': press a combination. Delete clears; Esc finishes.') end end end)
+ b:HookScript('OnLeave',function()bindTarget=nil end)
+ b:EnableMouseWheel(true)
+ b:HookScript('OnMouseWheel',function(_,delta)if capture and bindOwner then api:HandleBindInput(bindOwner,delta>0 and 'MOUSEWHEELUP' or 'MOUSEWHEELDOWN') end end)
+ b:HookScript('OnMouseUp',function(_,mouse)
+  local key=({MiddleButton='BUTTON3',Button4='BUTTON4',Button5='BUTTON5'})[mouse]
+  if key and capture and bindOwner then api:HandleBindInput(bindOwner,key) end
+ end)
+end
+local function keyTarget(k)
+ local id=idAt(layers[layer]..k);local a=id and find(id)
+ if a then return {id=id,name=a.name} end
+ if layer==1 then for command,key in pairs(draft.movement) do if key==k then return {command=command,name=movementNames[command]} end end end
 end
 local function observeInput(panel)
  inputObservers[#inputObservers+1]=panel
  panel:EnableKeyboard(true);panel:SetPropagateKeyboardInput(true)
  panel:SetScript('OnKeyDown',function(_,key)
-  flashKey(key)
+  if api:HandleBindInput(panel,key) then return end
+  if not (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then flashKey(key) end
  end)
  panel:EnableMouseWheel(true)
- panel:SetScript('OnMouseWheel',function(_,delta)flashKey(delta>0 and 'MOUSEWHEELUP' or 'MOUSEWHEELDOWN')end)
+ panel:SetScript('OnMouseWheel',function(_,delta)if not capture then flashKey(delta>0 and 'MOUSEWHEELUP' or 'MOUSEWHEELDOWN') end end)
+ panel:HookScript('OnHide',function()if bindOwner==panel then api:SetBindMode(false) end end)
  local mouseWasDown={}
  panel:SetScript('OnUpdate',function(_,elapsed)
   local typing=GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
-  panel:EnableKeyboard(not typing)
-  if typing then api:PauseInputCapture() end
+  if typing then api:PauseInputCapture() else panel:EnableKeyboard(true) end
+  if capture and InCombatLockdown() then api:SetBindMode(false) end
   for glow,left in pairs(feedbackTimers) do
    left=left-elapsed;if left<=0 then glow:Hide();feedbackTimers[glow]=nil else feedbackTimers[glow]=left end
   end
-  if IsMouseButtonDown then
+  if IsMouseButtonDown and not capture then
    for i=3,5 do
     local down=IsMouseButtonDown(i==3 and 'MiddleButton' or 'Button'..i)
     if down and not mouseWasDown[i] then flashKey('BUTTON'..i) end
@@ -88,7 +144,7 @@ end
 local function current()
  local d=api:Draft();if draft and d.spec~=draft.spec then error('Specialization changed. Reopen Plan.') end;draft=d
 end
-local function refresh()
+refresh=function()
  current();actions=api:Actions(draft)
  heading:SetText('Rebound / Plan — '..ReboundPlannerData[draft.spec].name)
  for _,b in ipairs(keyButtons) do
@@ -142,6 +198,7 @@ local function assign(id,key)
  api:Assign(draft,id,key);selected=nil;selectedKey=key;refresh();note('Draft saved: '..find(id).name..' → '..key..'. Preview & Apply when ready.')
 end
 local function keyClick(b,mouse)
+ if capture then return end
  current();local key=layers[layer]..b.key;selectedKey=key
  local id=idAt(key)
  if mouse=='RightButton' then
@@ -250,6 +307,7 @@ function api:ShowEditor()
     else note(k=='F8' and 'F8 is reserved for Learning UI visibility.' or entry.label..' is shown for keyboard context; editing this system key is not supported yet.') end
    end)
    b.layout=entry;b.key=k;b.displayLabel=entry.label;b:RegisterForClicks('LeftButtonUp','RightButtonUp')
+   b:EnableKeyboard(false)
    keyStyle(b,entry.w)
    feedbackSurface(b,k)
    if not supported then
@@ -259,25 +317,12 @@ function api:ShowEditor()
    b:SetScript('OnEnter',function(self)
     GameTooltip:SetOwner(self,'ANCHOR_RIGHT');local id=idAt(layers[layer]..self.key)
     GameTooltip:SetText(id and (find(id) and find(id).name or 'Unavailable talent assignment') or k=='F8' and 'F8: Learning UI visibility' or not supported and 'System key / modifier' or 'Click this key, then choose a spell or movement action')
-    GameTooltip:AddLine('Right click: lock / unlock. Capture mode: hover and press a combination.',1,1,1,true);GameTooltip:Show()
-    self:SetPropagateKeyboardInput(true)
-    self:EnableKeyboard(supported and capture==true and not (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()))
+    GameTooltip:AddLine('Bind keys: hover this action and press a key. Right click outside bind mode: lock / unlock.',1,1,1,true);GameTooltip:Show()
    end)
-   b:SetScript('OnLeave',function(self)GameTooltip:Hide();self:EnableKeyboard(false)end)
-   b:SetScript('OnKeyDown',function(self,key)
-    flashKey(key)
-    if not capture or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then self:SetPropagateKeyboardInput(true);return end
-    self:SetPropagateKeyboardInput(false)
-    if key=='ESCAPE' then capture=false;self:EnableKeyboard(false);return end
-    if key=='SHIFT' or key=='L SHIFT' or key=='LSHIFT' or key=='RSHIFT' or key=='LCTRL' or key=='RCTRL' or key=='LALT' or key=='RALT' then return end
-    run(function()
-     local id=idAt(layers[layer]..self.key) or selected;if not id then error('Choose a spell first.') end
-     local combo=(IsControlKeyDown() and 'CTRL-' or '')..(IsAltKeyDown() and 'ALT-' or '')..(IsShiftKeyDown() and 'SHIFT-' or '')..key
-     assign(id,combo)
-    end)
-   end)
+   b:SetScript('OnLeave',function()GameTooltip:Hide()end)
+   hoverTarget(b,function()return keyTarget(k)end)
    b:SetScript('OnReceiveDrag',function(self)
-    run(function()if not supported then error('This key is read-only.') end;local kind,_,_,id=GetCursorInfo();if kind~='spell' or not id then error('Drag a learned player spell or choose it from the list.') end;assign(id,layers[layer]..self.key);ClearCursor()end)
+    run(function()if capture then return end;if not supported then error('This key is read-only.') end;local kind,_,_,id=GetCursorInfo();if kind~='spell' or not id then error('Drag a learned player spell or choose it from the list.') end;assign(id,layers[layer]..self.key);ClearCursor()end)
    end)
    if supported then keyButtons[#keyButtons+1]=b end
   end
@@ -285,28 +330,31 @@ function api:ShowEditor()
   searchInput:SetScript('OnTextChanged',function(self)search=self:GetText();page=1;if draft then refresh()end end)
   for i=1,14 do
    local b=button(frame,'',1110,-94-(i-1)*30,265,28,function(self,mouse)
-    local a=self.action;if not a then return end
+    local a=self.action;if not a or capture then return end
     if mouse=='RightButton' then
      if draft.locks[a.id] then error('Unlock this spell first.') end
      draft.included[a.id]=not api:ShouldRecommend(draft,a)
      draft.explicitExcluded=draft.explicitExcluded or {};draft.explicitExcluded[a.id]=not draft.included[a.id] or nil
      if not draft.included[a.id] then draft.bindings[a.id]=nil end
-    else selected=a.id;if selectedKey then assign(a.id,selectedKey);selectedKey=nil end end
+    else if not selectedKey then note('Click a keyboard key first, or use Bind keys and hover this spell.');return end;assign(a.id,selectedKey);selectedKey=nil end
     refresh();note('Choose a key. Right click a spell to include/exclude it from Generate.')
    end)
+   hoverTarget(b,function()local a=b.action;return a and {id=a.id,name=a.name}end)
    b:RegisterForClicks('LeftButtonUp','RightButtonUp');b:RegisterForDrag('LeftButton')
-   b:SetScript('OnDragStart',function(self)if self.action and self.action.id>0 then selected=self.action.id;PickupSpell(self.action.id)end end)
+   b:SetScript('OnDragStart',function(self)if not capture and self.action and self.action.id>0 then PickupSpell(self.action.id)end end)
    b.icon=b:CreateTexture(nil,'OVERLAY');b.icon:SetSize(24,24);b.icon:SetPoint('RIGHT',b,'LEFT',-3,0);spellButtons[i]=b
   end
   button(frame,'Previous',1085,-550,135,26,function()page=math.max(1,page-1);refresh()end)
   button(frame,'Next',1230,-550,135,26,function()page=page+1;refresh()end)
   selectionTitle=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight');selectionTitle:SetPoint('TOPLEFT',24,-480);selectionTitle:SetSize(590,24);selectionTitle:SetJustifyH('LEFT')
   for i,command in ipairs({'STRAFELEFT','STRAFERIGHT','MOVEFORWARD','TURNLEFT','TURNRIGHT','MOVEBACKWARD'}) do
-   button(frame,movementNames[command],24+((i-1)%3)*196,-510-math.floor((i-1)/3)*32,188,28,function()
+   local movementButton=button(frame,movementNames[command],24+((i-1)%3)*196,-510-math.floor((i-1)/3)*32,188,28,function()
+    if capture then return end
     current();if not selectedKey then error('Click a keyboard key first, then choose its movement action.') end
     if layer~=1 then error('Movement uses the Normal layer. Select Normal and click a key.') end
     api:AssignMovement(draft,command,selectedKey);selected=nil;refresh();note(selectedKey..' → '..movementNames[command]..'. Saved in draft; Preview & Apply when ready.')
    end)
+   hoverTarget(movementButton,function()return {command=command,name=movementNames[command]}end)
   end
   button(frame,'Clear key',650,-510,120,28,function()if not selectedKey then error('Select a key first.')end;local id=idAt(selectedKey);if id then api:Clear(draft,id)end;for command,key in pairs(draft.movement) do if key==selectedKey then draft.movement[command]=nil end end;selected=nil;refresh()end)
   button(frame,'Block / unblock',780,-510,150,28,function()
@@ -316,7 +364,7 @@ function api:ShowEditor()
    for _,k in pairs(draft.movement) do if k==key then error('Remove the movement assignment first.')end end
    draft.excluded[key]=not draft.excluded[key];refresh()
   end)
-  button(frame,'Capture: toggle',650,-548,150,28,function()capture=not capture;note(capture and 'Hover a key and press its new combination. Esc cancels capture.' or 'Capture off.')end)
+  bindButtons[#bindButtons+1]=button(frame,'Bind keys',650,-548,150,28,function()api:SetBindMode(not capture,frame)end)
   button(frame,'Save',650,-595,120,28,function()api:ShowSaveMenu()end)
   button(frame,'Utility bar',910,-595,150,28,function()api:ShowUtility()end)
   button(frame,'Practice',1100,-600,180,28,function()frame:Hide();ReboundMechanicTests:Show()end)
@@ -344,10 +392,10 @@ function api:ShowEditor()
    button(w,'Reset',20,-85,170,28,function()current();api:Reset(draft);w:Hide();api:Show()end)
    button(w,'Cancel',230,-85,170,28,function()w:Hide()end)
   end)
-  frame:SetScript('OnHide',function()capture=false;for _,b in ipairs(keyButtons)do b:EnableKeyboard(false)end;nameInput:ClearFocus();searchInput:ClearFocus()end)
+  frame:SetScript('OnHide',function()nameInput:ClearFocus();searchInput:ClearFocus()end)
   observeInput(frame)
  end
- draft=nil;selected=nil;selectedKey=nil;layer=1;page=1;search='';capture=false
+ api:SetBindMode(false);draft=nil;selected=nil;selectedKey=nil;layer=1;page=1;search=''
  if GetScreenHeight and GetScreenWidth then frame:SetScale(math.min(1,(GetScreenHeight()-40)/760,(GetScreenWidth()-40)/1400)) end
  if ReboundUI then ReboundUI:Panel(frame);ReboundUI:Input(nameInput);ReboundUI:Input(searchInput) end
  current();nameInput:SetText(draft.name);searchInput:SetText('');refresh();frame:Show()
@@ -371,6 +419,7 @@ function api:ShowCompact()
   compact:SetScript('OnDragStart',function(s)s:StartMoving()end);compact:SetScript('OnDragStop',function(s)s:StopMovingOrSizing()end)
   local title=compact:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');title:SetPoint('TOPLEFT',16,-16);title:SetText('REBOUND / DRAFT')
   local close=CreateFrame('Button',nil,compact);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,compact)
+  bindButtons[#bindButtons+1]=button(compact,'Bind keys',270,-6,150,28,function()api:SetBindMode(not capture,compact)end)
   button(compact,'Edit keys',16,-44,118,32,function()compact:Hide();api:ShowEditor()end)
   button(compact,'Preview',142,-44,118,32,function()api:PreviewPlan()end)
   button(compact,'Generate',268,-44,118,32,function()current();api:Generate(draft,api:Actions(draft));api:ShowCompact()end)
@@ -379,7 +428,7 @@ function api:ShowCompact()
   end
   button(compact,'Save',394,-44,118,32,function()api:ShowSaveMenu()end)
   compactHint=compact:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');compactHint:SetPoint('BOTTOMLEFT',10,8)
-  compactHint:SetSize(496,36);compactHint:SetJustifyH('LEFT');compactHint:SetText('Click an icon to edit. Empty keys: Edit keys.')
+  compactHint:SetSize(496,36);compactHint:SetJustifyH('LEFT');compactHint:SetText('Bind keys: hover an action and press a key. Empty keys stay visible. Utility stays separate.')
   local practice=button(compact,'Practice',0,0,118,32,function()compact:Hide();ReboundMechanicTests:Show()end);practice:ClearAllPoints();practice:SetPoint('BOTTOMRIGHT',-142,16)
   local utility=button(compact,'Utility',0,0,118,32,function()compact:Hide();api:ShowEditor();api:ShowUtility()end);utility:ClearAllPoints();utility:SetPoint('BOTTOMRIGHT',-16,16)
   for _,source in ipairs(keyButtons) do
@@ -391,12 +440,14 @@ function api:ShowCompact()
    b.label=b:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');b.label:SetPoint('TOPRIGHT',-2,-2);b.label:SetShadowColor(0,0,0,1);b.label:SetShadowOffset(1,-1)
    b.glyph=b:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');b.glyph:SetPoint('CENTER');b.glyph:SetTextColor(.4,.65,.6)
    b:SetScript('OnClick',function()
+    if capture then return end
     local chosenLayer=layer;compact:Hide();api:ShowEditor();layer=chosenLayer;selectedKey=layers[layer]..k;selected=nil;refresh()
    end)
    b:SetScript('OnEnter',function(self)
     GameTooltip:SetOwner(self,'ANCHOR_RIGHT');GameTooltip:SetText(self.description or k);GameTooltip:AddLine('Click to edit this assignment.',.7,.8,.8);GameTooltip:Show()
    end)
    b:SetScript('OnLeave',function()GameTooltip:Hide()end)
+   hoverTarget(b,function()return keyTarget(k)end)
    feedbackSurface(b,k)
    compactKeys[k]=b
   end
@@ -405,7 +456,7 @@ function api:ShowCompact()
  -- Use occupied keys across all layers to keep geometry stable when switching.
  local occupied,rows,minX,maxX={}, {},nil,nil
  for _,source in ipairs(keyButtons) do
-  local k=source.key;local used=false
+  local k=source.key;local used=({['1']=true,['2']=true,['3']=true,['4']=true,['5']=true,Q=true,W=true,E=true,R=true,T=true,A=true,S=true,D=true,F=true,G=true,Z=true,X=true,C=true,V=true})[k]==true
   for _,key in pairs(draft.bindings) do if key:match('([^-]+)$')==k then used=true end end
   for _,key in pairs(draft.movement) do if key==k then used=true end end
   if used then
@@ -427,7 +478,7 @@ function api:ShowCompact()
  for _,source in ipairs(keyButtons) do
   local k=source.key;local b=compactKeys[k];local id=idAt(layers[layer]..k);local a=id and find(id);local move
   if layer==1 then for action,key in pairs(draft.movement) do if key==k then move=action end end end
-  if occupied[k] and (a or move) then
+  if occupied[k] then
    local x,y
    if k:find('BUTTON') or k:find('MOUSEWHEEL') then x=mainWidth+28;y=132+mousePositions[k]*40
    else x=12+(source.layout.x-minX)*.78;y=132+(rowIndex[source.layout.y]-1)*40 end
@@ -436,7 +487,7 @@ function api:ShowCompact()
    b.label:SetText(k:gsub('BUTTON','M'):gsub('MOUSEWHEELUP','W+'):gsub('MOUSEWHEELDOWN','W-'))
    local symbols={MOVEFORWARD='^',MOVEBACKWARD='v',TURNLEFT='<',TURNRIGHT='>',STRAFELEFT='<<',STRAFERIGHT='>>'}
    b.glyph:SetText(move and symbols[move] or '')
-   b.description=(layers[layer]..k)..' / '..(a and a.name or movementNames[move]);b:Show()
+   b.description=(layers[layer]..k)..' / '..(a and a.name or move and movementNames[move] or 'Unassigned');b:Show()
   else b:Hide() end
  end
  local width=math.max(528,mainWidth+(mouseRow>0 and 80 or 24))
@@ -485,7 +536,7 @@ function api:ShowSaveAs()
  button(w,'Save new set',20,-120,192,32,function()current();api:SaveDraft(draft,input:GetText(),true);w:Hide();nameInput:SetText(draft.name);note('New set saved; the original set is unchanged.')end)
  button(w,'Cancel',220,-120,192,32,function()w:Hide()end)
 end
-function api:ShowUtility()
+function api:ShowUtility(onDone)
  current()
  local w=dialog(nil,760,656)
  frame:Hide();if compact then compact:Hide() end
@@ -547,12 +598,12 @@ function api:ShowUtility()
  button(w,'Macro draft',208,-456,182,32,function()
   api:ShowMacroDraft(add,w,type(chosen)=='table' and chosen or nil)
  end)
- button(w,'Done',584,-600,156,32,function()w:Hide();selected=nil;selectedKey=nil;api:ShowCompact()end)
+ button(w,'Done',584,-600,156,32,function()w:Hide();selected=nil;selectedKey=nil;if onDone then onDone() else api:ShowCompact() end end)
  paint()
 end
 
 function api:ShowMacroDraft(onSelected,parent,initial)
- local w=dialog(parent,660,448)
+ local w=dialog(parent,660,492)
  local title=w:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',24,-20);title:SetText('Macro draft — reviewed before creation')
  local info=w:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');info:SetPoint('TOPLEFT',24,-52);info:SetSize(612,44);info:SetJustifyH('LEFT');info:SetText('Name: max 16 bytes. Body: max 255 bytes. Existing personal macros are never overwritten; use a new name for a changed body.')
  local name=CreateFrame('EditBox',nil,w,'InputBoxTemplate');name:SetPoint('TOPLEFT',24,-104);name:SetSize(612,28);name:SetAutoFocus(false);name:SetText(initial and initial.name or 'RB_Utility');ReboundUI:Input(name)
@@ -561,12 +612,13 @@ function api:ShowMacroDraft(onSelected,parent,initial)
  w:HookScript('OnHide',function()name:ClearFocus();body:ClearFocus()end)
  local function template(label,x,slot)button(w,label,x,-344,147,32,function()name:SetText('RB_Use'..slot);body:SetText('#showtooltip '..slot..'\n/use '..slot)end)end
  template('Belt',24,6);template('Cloak',179,15);template('Trinket 1',334,13);template('Trinket 2',489,14)
- button(w,'Use draft',24,-392,302,32,function()
+ button(w,'Trinket burst',24,-384,190,32,function()name:SetText('RB_Trinkets');body:SetText('#showtooltip 13\n/use 13\n/use 14');info:SetText('Uses equipped slots 13 then 14. Shared cooldowns may prevent the second use. Add your chosen /cast burst spell below if desired; no automatic rotation.')end)
+ button(w,'Use draft',24,-436,302,32,function()
   local ok,row=pcall(api.CustomUtilityMacro,api,name:GetText(),body:GetText())
   if not ok then info:SetText(tostring(row));return end
   local added,err=pcall(onSelected,row);if not added then info:SetText(tostring(err));return end;w:Hide()
  end)
- button(w,'Cancel',334,-392,302,32,function()w:Hide()end)
+ button(w,'Cancel',334,-436,302,32,function()w:Hide()end)
 end
 function api:ShowMountPicker(onSelected,parent)
  current();local mounts=self:CollectedMounts();local mountPage,query=1,''
@@ -616,6 +668,7 @@ function api:ShowMountPicker(onSelected,parent)
 end
 -- Every planner entry point previews the latest complete draft.
 function api:PreviewPlan(withLayout)
+ if ReboundNativeWorkspace then return ReboundNativeWorkspace:Show() end
  local d=self:Draft()
  local set=self:BuildSet(d)
  if withLayout or d.native==nil then set.native=true end

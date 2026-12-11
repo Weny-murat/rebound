@@ -1,4 +1,66 @@
-## Eksik beceriler ve elle düzenleme — 0.30.0
+## 0.35.0 — yalnız eksikleri ekle
+
+`/rb → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
+tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
+oyuncuya ayrılmıştır. Yeni eylem uygun bölümdeki tuşsuz boş slota girer; yer
+kalmazsa yazmadan durur. Gizli/yanlış yerdeki mevcut eylem otomatik taşınmaz.
+
+Talent spelleri gerekirse aynı slotta koşullu RB_T makrosuna dönüşür. Aktif
+seçeneği bulunan tier'lar pasif seçimde bile ayrılır; seçim değişince slot/key
+aynı kalır. Kişisel makrolar değiştirilmez. Tüm 36 spec aynı yolu kullanır.
+Trinket1/2: /use 13 ve /use 14 combat bölümünde. Item değişimi makroyu bozmaz;
+pasif trinket için kullanım etkisi yoktur. Belt6/Cloak15 şablonları Utility
+menüsünde. Trinket burst şablonu iki slotu sırayla dener; shared cooldown ikinci
+kullanımı engelleyebilir. İsteğe bağlı /cast burst spell satırını oyuncu ekler.
+
+Bu sürümün koruma davranışı mock testlerle doğrulandı; canlı Apply henüz yapılmadı.
+Önceki sürümün yeniden sıralama açıklamaları güncel davranış değildir.
+
+## Coverage ve kontrol merkezi — 0.34.3
+
+`/rb` ana ekranında mevcut karakterin canlı eylem denetimi bulunur:
+- **Missing from bars:** aktif eylem hiçbir native slotta yok.
+- **Not visible:** slotta var ama bar/buton gizli, saydam veya farklı sayfa açık.
+- **Wrong section:** savaş eylemi Utility tarafında veya tersi.
+- **Visibility unverified:** görünürlük API'sinden kesin sonuç alınamadı.
+- **No key:** eylemin tuşu yok; görünürse tıklanarak kullanılabilir.
+
+Eski Utility'ye düşmüş savaş spellerini düzeltmek için `/reload → /rb → Place actions
+→ Apply placement`. Mevcut tuşlar aynı eylemi izler. Görünürlük denetimi açıkken
+saniyede bir yenilenir; pet/stance kendi barındadır, rapor player/prepared eylemler içindir.
+
+## Güncel ana akış — 0.34.3, 11 Aralık 2026
+
+1. Yeni Lua dosyası için oyundan tamamen çıkıp yeniden açın; `/rb` yazın.
+2. **Place actions** yerleşimi önizler; **Apply placement** ElvUI barlarına uygular.
+   Tüm aktif player spelleri, seçili aktif talentler, hazırladığınız Utility/mount
+   makroları ve mevcut bar eylemleri alınır. Henüz öğrenilmeyen planlı talentler
+   öğrenilmez; mevcut talent seçimi esas alınır. Hiçbir yeni tuş önerilmez.
+3. **Bind on bars** gerçek ElvUI `/kb` modunu açar. Bar butonunun üstüne gelip
+   tuşa basın; ElvUI'nin kendi Save düğmesiyle bitirin. Rebound arayüzü kapanır.
+4. `/rb` artık numaralı klavye yerine kapsam raporu ve araçları gösterir.
+   **WeakAuras** paket ekranını, **Raid tools / ExRT**, **Details**, **DBM** kurulu araçları açar.
+   ExRT devre dışıysa açıklaması görünür; addon kendiliğinden etkinleştirilmez.
+5. **Save layout**, tuşlu/tuşsuz eylemleri ve görünümü bu spec/binding set için
+   saklar. **Restore saved** ikinci onayla geri getirir; talent/gear değiştirmez.
+
+Utility, binekler ve meslek eylemleri yan barlarda, savaş becerileri ortadadır.
+48 savaş + 12 Utility veya taşma halinde 36 savaş + 24 Utility kapasitesi vardır.
+Fazlası sessizce atlanmaz; önizleme kapasite hatası verir. Bütün binek koleksiyonu
+kopyalanmaz; seçtiğiniz mount makroları ve mevcut bar binekleri alınır. Nitro/belt
+kullanımı için **Mounts / Utility → Macro draft → Belt** şablonu vardır.
+Pet/stance kendi barında kalır; araç/override barı Utility'ye ayrılmaz.
+
+Önceki taslak Generate/Bind keys anlatımları eski/ileri düzenleyiciye aittir;
+güncel ana kullanımda atamayı yalnız ElvUI yapar.
+
+Talent satırının uyumlu aktif alternatifleri tek koşullu makroda birleşir; eski
+alternatiflere bağlı tuşlar bu slota taşınır. Kişisel makrolar yeniden yazılmaz.
+Spellbook toplu menüleri (ör. Summon Demon, Portal/Teleport) tek native butondur.
+
+## Eski taslak düzenleyici: geçmiş akışlar (ana /rb menüsü değildir)
+
+### Eksik beceriler ve elle düzenleme — 0.30.0
 
 Planner'daki **Unassigned** sayısı, tuş veya Utility ataması olmayan aktif
 becerileri gösterir. Preview listesinde **TALENT** satırları seçili talentten gelen
@@ -14,7 +76,7 @@ talent ve Utility içeriğini yeni adla kaydeder. Taslak aynı kalır. Ana barda
 bir eylem varsa kaydetmeden önce tuş atayın veya Utility'ye taşıyın. Kayıt arayüz
 pencerelerinin piksel konumunu veya gear'ı içermez.
 
-## Güncel akış — 0.29.0
+### Eski taslak akışı — 0.29.0
 
 `/rb` içinde planı düzenle → **Preview** → ortak önizlemede **Apply**.
 Tuşlar, talentler, Utility binekleri ve özel makrolar birlikte uygulanır.
@@ -30,7 +92,7 @@ Utility köşede kalır; binek/hazırlık düğmeleri combat dışında görün�
 
 # Rebound: addon ve web kullanım kılavuzu
 
-10 Aralık 2026 · Bridge 0.32.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
+11 Aralık 2026 · Bridge 0.34.0. Arayüz İngilizcedir. Masaüstü programı gerekmez; oyun içine yalnız Rebound Bridge addonu kurulur. Henüz herkese açık yayın adresi yoktur.
 
 ## Oyun içinden düzenleme (0.24.5)
 
@@ -44,7 +106,7 @@ Yeni dosyaların yüklenmesi için WoW’u tamamen kapatıp açın. `/rb` doğru
 
 1. Set adını ve Raid/M+ öneri modunu seçin. Warlock için Pet ve Service tercihini belirtin.
 2. Hareket atamak için doğrudan tuşa tıklayın: **A → Strafe Left**. Alttaki altı hareket düğmesi seçili tuşa atar; önceki hareket aksiyonu aynı tuştaysa değiştirilir. Spell ataması varsa önce Clear key kullanın. Movement penceresi toplu düzenleme için de durur; boş bırakılan tuş spell için açılır. Talents mevcut seçimi okur; Keep planned talents yalnız taslağı değiştirir.
-3. Spell ve klavye tuşuna tıklayarak atayın; öğrenilmiş spell sürüklenebilir. Capture açıkken tuş üzerinde kombinasyona basın; Esc yakalamayı durdurur.
+3. **Bind keys** ile atama modunu açın; spell ikonunun, sağdaki spell listesinin veya hareket eyleminin üzerine gelip kombinasyona basın. **Delete** atamayı temizler; **Esc / Done binding** modu bitirir. Arama kutusuna tıklamak da modu kapatır. Normal modda önce klavye tuşunu, sonra listeden spelli seçin. Kilitli olmayan eski spell aynı tuştan kaldırılır; kilitli/movement çakışması engellenir. Boş ortak tuşlar görünür kalır; Utility ayrı bölümdür. Değişiklikler Preview → Apply ile oyuna yazılır.
 4. Atanmış tuşa sağ tıklamak kilitler. Tuşu seçip Clear key, ardından Block / unblock ile fiziksel tuşu bütün modifier katmanlarında hariç tutabilirsiniz. Spell listesinde sağ tık otomatik öneriye dahil/hariç yapar.
 5. Generate taslağı düzenler; kilitleri ve geçici olarak bulunmayan talent atamalarını korur. Role keys açıkken ortak rol kısayolları ayrılır; kapalıyken Normal → Shift → Alt → Ctrl sırası izlenir.
 6. Preview & Apply tam set incelemesini açar; Learning UI tercihini kontrol edip Apply ile kaydedin ve uygulayın. Öncesinde gerçek tuşlar değişmez.

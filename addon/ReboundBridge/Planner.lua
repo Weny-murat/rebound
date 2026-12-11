@@ -271,6 +271,16 @@ function api:Clear(d,id)
  -- Clearing a key is not opting out of future recommendations.
  d.bindings[id]=nil;if d.manual then d.manual[id]=nil end
 end
+-- Explicit bind-mode replacement is atomic and never displaces a locked action.
+function api:Rebind(d,id,key)
+ local staged=copy(d)
+ for other,value in pairs(staged.bindings) do
+  if other~=id and value==key then self:Clear(staged,other) end
+ end
+ self:Assign(staged,id,key)
+ d.bindings=staged.bindings;d.manual=staged.manual;d.included=staged.included
+ d.explicitExcluded=staged.explicitExcluded;d.utility=staged.utility
+end
 function api:Reset(d)
  if d.spec~=spec() then error('Spec changed; reopen Plan.') end
  ReboundPlannerDB.lastReset=copy(d)

@@ -1,9 +1,17 @@
 # Rebound durum raporu
 
-10 Aralık 2026 · **Bridge 0.32.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+11 Aralık 2026 · **Bridge 0.35.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
 Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](LOCAL_TRIAL.tr.md).
 Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
 kendiliğinden başlatılmaz; yayınlama yapılmadı.
+
+## Ana akış değişti — 11 Aralık
+
+`/rb`: Add missing → Apply additions → Bind on bars (gerçek ElvUI /kb).
+Klavye artık canlı atamaların salt okunur görünümü; özel yakalama ana akışta yok.
+Tuşsuz speller de barlarda ve snapshot'ta bulunur. Utility/meslek/mount yanlarda;
+main bar araç/override için ayrılır. Kapasite hataları uygulama öncesinde bildirilir.
+Canlı etkileşim ve görsel kabul henüz yapılmadı. Ayrıntı: [kılavuz](USER_GUIDE.tr.md).
 
 ## Generate denetimi — 10 Aralık
 
@@ -26,7 +34,7 @@ kesinleştirilmedi. Orijinal talent/pet durumu geri yüklendi ve kayıttan doğr
 
 | Alan | Mevcut durum | Sınır |
 | --- | --- | --- |
-| Oyun içi Plan | `/rb`: klavye/capture/input feedback, kilit/hariç, Generate, kayıtlı set editörü, ayrı Raid/M+ taslakları, ortak Apply | Deneysel; tam canlı kabul ve oyun içi practice açık. Clear artık Generate katılımını kapatmaz |
+| Oyun içi kontrol merkezi | `/rb`: Add missing → Apply additions, gerçek ElvUI /kb, Save layout, Coverage, WA/ExRT/Details/DBM erişimi; ortak talent slotları | Numara klavyesi ana menüden kaldırıldı. Canlı Destro kontrolü ve sınırları LOCAL_TRIAL içinde; diğer spec canlı geçişleri açık |
 | Web editörü | İngilizce arayüz; TR/EN Q, drag/drop, menü ve hover capture; hareket tuşu düzenleme, kilit, hariç tuş, reset | Browser/OS kısayolları girişleri yakalayabilir |
 | Öneriler | Tüm spec'lerde ortak Normal → Shift → Alt → Ctrl havuzu; talent/pet/macro/ortak rol kuralları | Ortak rol ve mouse tercihleri açık istisnadır; kişisel erişim ölçümü ve rotasyon simülasyonu yok |
 | Profil | Spec/mod taslakları, JSON indir/yükle, kilitlerin Generate ile korunması | Bir spec/mod için tek tarayıcı taslağı; bulut ve history yok |

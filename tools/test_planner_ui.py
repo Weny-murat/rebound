@@ -75,7 +75,7 @@ for _,obj in ipairs(plannerObjects)do
  if rawget(obj,'plannerParent')==ReboundCompactPlanner and rawget(obj,'description') and obj.description:match('^S /') then compactS=obj end
 end
 assert(compactS and compactS:IsShown())
-buttons['Shift'].OnClick();assert(ReboundCompactPlanner:IsShown() and not compactS:IsShown())
+buttons['Shift'].OnClick();assert(ReboundCompactPlanner:IsShown() and compactS:IsShown())
 buttons['Normal'].OnClick();assert(ReboundCompactPlanner:IsShown() and compactS:IsShown())
 buttons['Edit keys'].OnClick()
 assert(ReboundPlannerFrame:IsShown() and not ReboundBridgeFrame:IsShown())
@@ -136,9 +136,9 @@ for _,obj in ipairs(plannerObjects)do if obj.kind=='EditBox' and rawget(obj,'OnE
 assert(input);input.OnEditFocusGained(input)
 input.OnKeyDown(input,'A');assert(aKey.pressGlow:IsShown())
 input:SetText('abc');input.OnKeyDown(input,'BACKSPACE');assert(input:GetText()=='abc')
-buttons['Capture: toggle'].OnClick()
-aKey.OnKeyDown(aKey,'BACKSPACE');assert(aKey.propagate and draft.bindings[29722]==prior)
-buttons['Capture: toggle'].OnClick()
+p:SetBindMode(true,ReboundPlannerFrame)
+ReboundPlannerFrame.OnKeyDown(ReboundPlannerFrame,'BACKSPACE');assert(ReboundPlannerFrame.propagate and draft.bindings[29722]==prior)
+p:SetBindMode(false)
 function GetCurrentKeyBoardFocus()return nil end
 ReboundPlannerFrame.OnUpdate(ReboundPlannerFrame,.5);assert(ReboundPlannerFrame.keyboardEnabled)
 function IsMouseButtonDown(button)return button=='Button4'end

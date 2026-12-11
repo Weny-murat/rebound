@@ -1,5 +1,26 @@
 -- Read-only, character-specific active actions. Never expands flyouts or off-spec tabs.
 ReboundSpellbook={}
+-- Keep flyouts as one native action; never expand dozens of portal / pet choices.
+-- Separate from the transport spell list so its existing schema stays unchanged.
+function ReboundSpellbook:CollectFlyouts()
+  local rows,seen={},{}
+  if not GetFlyoutInfo then return rows end
+  for tab=1,GetNumSpellTabs()do
+    local _,_,offset,count,_,offSpec,hidden=GetSpellTabInfo(tab)
+    if offset and count and (not offSpec or offSpec==0) and not hidden then
+      for slot=offset+1,offset+count do
+        local kind,id=GetSpellBookItemInfo(slot,'spell')
+        if kind=='FLYOUT' and not seen[id] then
+          local name,_,size,known=GetFlyoutInfo(id)
+          if known and size and size>0 then
+            seen[id]=true;rows[#rows+1]={kind='flyout',id=id,name=name or GetSpellBookItemName(slot,'spell')}
+          end
+        end
+      end
+    end
+  end
+  return rows
+end
 function ReboundSpellbook:Collect()
   local rows,seen={},{}
   local function scan(book,offset,count,source)
@@ -10,9 +31,9 @@ function ReboundSpellbook:Collect()
           type(id)=='number' and id>0 and name and not IsPassiveSpell(slot,book) then
         local key=(book=='pet' and 'pet' or 'spell')..':'..id
         if not seen[key] then
-          seen[key]=true
-          rows[#rows+1]={id=id,name=name,kind=book=='pet' and 'pet' or 'spell',source=source}
-        end
+          local row={id=id,name=name,kind=book=='pet' and 'pet' or 'spell',source=source,profession=book=='professions'}
+          seen[key]=row;rows[#rows+1]=row
+        elseif book=='professions' then seen[key].profession=true end
       end
     end
   end

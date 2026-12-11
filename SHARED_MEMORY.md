@@ -1,12 +1,12 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **10 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.32.0 / oyun içi Plan + korunan Flutter web**.
-Bu teslimin tabanı `c56bc10`; 10 Aralık fetch kontrolünde main ve origin/main aynıydı.
-Kullanıcı tüm spec Generate denetimini ve biriken son değişikliklerin Git gönderimini istedi.
-Bu teslim oyun içi planner, ortak Apply/Utility, tema, talent/slot ve Generate düzeltmelerini kapsar;
-kişisel `.vscode/` dosyalarını commit etme. Kurulu WA burada 2.16.3/schema26;
-evdeki schema86 kaydını bu makinenin canlı sonucu sanma.
+Son güncelleme: **11 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.35.0 / oyun içi Plan + korunan Flutter web**.
+Bu teslimin tabanı `7ce95e9`; 11 Aralık fetch kontrolünde main ve origin/main
+aynıydı. Kullanıcı 0.35.0 ve biriken native bar/control center değişikliklerini
+Git'e göndermeyi açıkça istedi. Bu commit kaynak, testler, addon ZIP'i ve
+belgeleri birlikte taşır. Kişisel `.vscode/` ve `tools/vmware-*` yardımcıları
+commit dışıdır. Kurulu WA 2.16.3/schema26; schema86 ev kaydı burada canlı kabul değildir.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
 
@@ -54,6 +54,155 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
   uygulama/hata/menü değişimi/kapatma sonrası Learning UI adına döner.
 
 ## Güncel uygulanmış durum
+
+## 0.35.0 — yalnız eksikleri ekle
+
+`/rb → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
+tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
+oyuncuya ayrılmıştır. Yeni eylem uygun bölümdeki tuşsuz boş slota girer; yer
+kalmazsa yazmadan durur. Gizli/yanlış yerdeki mevcut eylem otomatik taşınmaz.
+
+Talent spelleri gerekirse aynı slotta koşullu RB_T makrosuna dönüşür. Aktif
+seçeneği bulunan tier'lar pasif seçimde bile ayrılır; seçim değişince slot/key
+aynı kalır. Kişisel makrolar değiştirilmez. Tüm 36 spec aynı yolu kullanır.
+Trinket1/2: /use 13 ve /use 14 combat bölümünde. Item değişimi makroyu bozmaz;
+pasif trinket için kullanım etkisi yoktur. Belt6/Cloak15 şablonları Utility
+menüsünde. Trinket burst şablonu iki slotu sırayla dener; shared cooldown ikinci
+kullanımı engelleyebilir. İsteğe bağlı /cast burst spell satırını oyuncu ekler.
+
+Bu sürümün koruma davranışı mock testlerle doğrulandı; canlı Apply henüz yapılmadı.
+Önceki sürümün yeniden sıralama açıklamaları güncel davranış değildir.
+
+- NativeWorkspace aday/eksik ayrımı ve minimal presentation; LearningGuide additive
+  transaction full profile rewrite/clear/binding/F8 yolunu kullanmaz. Rollback var.
+- 32 Python test dosyası geçti (schema86 dış fixture testi hariç). Yeni regression:
+  36 spec/195 tier, key/slot/profile eşitliği, reserved boşluk, duplicate/personal
+  macro, stale preview, rollback, no-op repeat ve save/restore. Canlı test değildir.
+- NativeWorkspace, LearningGuide, PlannerUI burst şablonu, ReboundBridge ikonları,
+  TOC, test ve dokümanlar değişti. Önceki 33 eylemlik canlı sonuç 0.34.3'e aittir.
+- Kaynak/ZIP/host 0.35.0; kurulu addon yedeklendi ve dosya hashleri eşleşti.
+  Yeni sürüm canlı Apply bekliyor. Kullanıcı bu teslimin Git gönderimini istedi.
+
+
+### 0.34.3 — kontrol merkezi, ortak talent slotları ve canlı kapsam (11 Aralık)
+
+- Güncel kullanıcı kararı: `/rb` ana ekranındaki numaralı klavye kaldırıldı.
+  Place actions → Apply placement → gerçek ElvUI /kb → Save layout korunuyor;
+  ana alan Coverage, WeakAuras ve kurulu ExRT/Details/DBM erişimine ayrıldı.
+- Kullanıcı bu tur oyunu öne getirip denetlemeye açık izin verdi. Host karakterde
+  (Destruction) yerleşim uygulandı; ilk raporda Auto Attack, Honorable Medallion,
+  RBM_23161 binek makrosu eksikti. Create Healthstone yanlış bölümdeydi;
+  Create Soulwell (29893) hazırlık rolüne eklendi (önce yanlış sınıflanıyordu).
+- Spellbook flyout'ları eskiden kapsam dışında kalıyordu. CollectFlyouts ayrı,
+  öğrenilmiş/current-spec taraması: tek native menü yerleştirir, portal/demon
+  seçeneklerini dağıtmaz, eski spell export şemasını değiştirmez. Canlı karakterde
+  bu tarama Summon Demon eksikliğini buldu; ikinci Apply ile yerleştirildi.
+- Son canlı rapor: **33 eylem; missing=0, hidden=0, misplaced=0, unknown=0**.
+  18 eylem tuşsuz ama görünür/tıklanabilir; yeni tuş uydurulmadı. Bu sonuç mevcut
+  karakter ve combat dışı ekran içindir; 36 spec canlı kabulü anlamına gelmez.
+- WorkspaceRows aynı talent tier'ındaki exact generated macro/spell kopyalarını
+  bir slotta toplar, mevcut bütün tuşları korur. Legacy draft bindings ortak
+  koşullu makroyu engellemez. Özel makro metinleri birleştirilmez/değiştirilmez.
+- Testler: 32 Python dosyası geçti (schema86 dış fixture isteyen modern test hariç).
+  Son flyout/UI düzeltmelerinden sonra ilgili Spellbook/NativeWorkspace testleri
+  tekrar geçti; 195 talent tier / 36 spec, 758 combat rolü mock denetimi var.
+- Canlı UI'da önizleme üstüne çıkan araç düğmeleri frame-level ile düzeltildi.
+  Legion SlashCmdList proxy'si pairs ile taranamıyor: araçların bilinen handler
+  adlarına doğrudan erişim eklendi, proxy regresyon testi geçti. Son reload sonrası
+  **Details Options ve DBM arayüzleri yeni düğmelerden canlı açıldı/kapatıldı**.
+- ExRT 3910 diskte kurulu fakat bu karakterde disabled. Menü bunu belirtir;
+  otomatik etkinleştirme veya raid'e rapor gönderimi yapılmaz. Ayrı geliştirme
+  önerisi: isteğe bağlı pull hazırlığı + wipe sonrası kişisel olay özeti.
+- Kaynak/ZIP/host 0.34.3. Eski host addon build/addon-backups altında yedekli.
+  Push yapılmadı; mevcut talep canlı kontrol ve iyileştirme. Önceki kişisel dosyalar
+  (.vscode ve VMware helper'ları) commit dışı kalmalı.
+
+
+### 0.34.2 — bar rolü ve görünürlük kapsamı (11 Aralık)
+
+- Incinerate/benzeri savaş eylemi eski Bar6/draft Utility kaydında bulunduğunda
+  `add` içindeki utility=true doğru sınıflandırmayı eziyordu. Konumdan role çıkarımı
+  kaldırıldı; spell/generated macro kimliği ve katalog rolü öncelikli. GetMacroSpell
+  ile katalogda tanınan kişisel makronun rolü de okunur; makro metni değiştirilmez.
+- Katalog dışı her spell artık Utility sayılmaz. Meslek taraması `profession`
+  işaretini verir (önce General'de görülen aynı spell de işaretlenir). Tanınmayan
+  diğer player eylemleri combat support; bilinen hazırlık/mountlar yanlarda kalır.
+  Merkezde rol, ardından kullanım önceliği ve isim sırası kullanılır.
+- NativeWorkspaceCoverage: aktif/seçili talent eylemleri ve hazırlanmış Utility
+  için tüm native slotlar, gerçek bindings ve ElvUI visible count/IsShown/alpha/
+  action page okunur. Missing, hidden, misplaced, visibility unknown ve unbound
+  ayrı raporlanır. API görünürlüğü yoksa görünür olduğu varsayılmaz.
+- /rb Coverage otomatik yenilenir; Apply sonrası ve açıkken 1sn kontrol, olaylar
+  .15sn birleştirilir. Tuşsuz ama görünür eylem missing sayılmaz. Bar5 yan taşma
+  metadata'sı backup/restore ile korunur.
+- Testte 36 spec / 758 katalog combat eylemi, Incinerate eski Bar6+draft kaydı,
+  generated macro, bilinmeyen racial, profession duplicate ve kayıp/gizli/alpha0/
+  yanlış page/unverified/unbound ayrımı doğrulandı. 32 Python betiği geçti; harici
+  schema86 fixture testi hariç. 0.34.2 ZIP ve host addon yedek/hash doğrulamasıyla
+  güncellendi. /reload sonrası Place actions → Apply placement gerekir. Canlı oyun
+  kontrolü yapılmadı; mevcut karakterde eksik yok iddiası yok. Push yapılmadı.
+
+### 0.34.1 — Place actions yarım ekran / önizleme düzeltmesi (11 Aralık)
+
+- Kullanıcı Place actions sonrası ekranın takılı kaldığını bildirdi. Testte gerçek
+  bir hata yeniden üretildi: boş native slota bağlı tuşun resolve sonucu kind=nil;
+  Refresh caption bunu string'e birleştirirken hata veriyordu. Boş slot artık açık
+  Empty action slot olarak gösterilir; eksik ID'de texture çağrılmaz.
+- Önizleme ve canlı binding listesi EditBox yerine input almayan Frame/FontString;
+  metin üstten sabitlenir, yükseklik ölçülür. Apply/Close/menu kontrolleri metnin
+  üst frame seviyesindedir. Uzun önizleme klavye odağı/click capture oluşturmaz.
+- Hatalar tam metin paneli + chat'te görünür; stale review temizlenir, Cancel/retry
+  mümkün. Olaylar .15sn birleştirilir, bar işlemi sırasında yenileme ertelenir.
+- Regresyon: boş tuş (önce kırmızı/sonra yeşil), readonly panel, uzun hata gösterimi,
+  50-event tek refresh, busy sırasında defer, Apply frame seviyesi ve tekrar preview.
+- 32 Python test betiği geçti; harici schema86 fixture testi hariç. ZIP ve host
+  addon 0.34.1 yedek + hash doğrulamasıyla güncellendi. /reload yeterli; push yok.
+- Canlı hata doğrulanmadı. Sky ile yalnız arka plan screenshot istendi; oyun yerine
+  örtüşen tarayıcı görüntüsü döndü. Hiç aktivasyon veya input yapılmadı. BugGrabber
+  disk kaydı eski olduğundan bu denemeye ait delil sayılmadı.
+
+### 0.34.0 — gerçek ElvUI /kb, önce bar yerleşimi (11 Aralık)
+
+- Kullanıcı 0.33 yakalama yaklaşımını istemedi. `/rb` artık NativeWorkspace.lua
+  üzerinden yerleştir/önizle/uygula → ElvUI ActionBars:ActivateBindMode akışını açar.
+  Ana klavye salt okunur; gerçek GetBinding / GetBindingAction ve action slotlarını
+  okur, UPDATE_BINDINGS/ACTIONBAR_SLOT_CHANGED sonrası yenilenir. Eski özel capture
+  ana girişte kullanılmaz; önceki editor yalnız Utility hazırlığı/uyumlulukta kalır.
+- Tüm aktif player spellbook + mevcut seçili talentler, hazırlanmış macro/mount
+  Utility ve mevcut kişisel bar eylemleri birlikte yerleşir. Normal eylemler merkez,
+  Utility/meslek yan barlar. Koleksiyondaki tüm mountlar otomatik kopyalanmaz;
+  tercih edilen mount makroları ve zaten yerleşik mountlar alınır. Belt şablonu var.
+- 48 combat + 12 Utility veya 36 combat + 24 Utility taşması; kapasite aşımı açık
+  hata, sessiz eksiltme yok. Main Bar1 sadece araç/override; pet/stance ayrı.
+- Gerçek eski tuşlar aynı eylemi izler; hiçbir yeni tuş üretilmez. Yerleştirme
+  önizleme imzasıyla korunur, 72 slot/key/profile yedeği ve hata rollback'i kullanır.
+  Generated item macro identity tekrar yerleştirmede kopyalanmaz.
+- Save layout / Restore saved: spec + binding-set snapshot, tuşsuz eylemler dahil;
+  talent/gear değiştirmez. Restore onaylı ve rollback'li; başarısız rollback recovery'de.
+- NativeWorkspace/Guide/TOC/UI, yeni test_native_workspace.py ve dokümanlar değişti.
+  Yeni Lua dosyası nedeniyle tam client restart gerekir. Oyun kontrolü yapılmadı;
+  mock testleri canlı kabul sayma. 32 Python betiği geçti; schema86 harici fixture
+  testi hariç. 0.34.0 ZIP ve host addon yedek/hash doğrulamasıyla güncellendi;
+  VM güncellenmedi. Bu tur push istenmedi.
+
+### 0.33.0 — tek Bind keys modu (11 Aralık)
+
+- Kullanıcı karmaşık atama akışı yerine /kb benzeri kullanım istedi. ElvUI /kb
+  komutu çağrılmıyor; aynı hover+key davranışı draft üzerinde tek klavye sahibiyle
+  uygulanıyor. Gerçek oyun atamaları halen ortak Preview → Apply'de yapılır.
+- Compact ve tam editörde Bind keys / Done binding; ikon, spell listesi ve hareket
+  eylemi hover hedefi. Delete temizler, Esc bitirir; mouse3/4/5 ve wheel destekli.
+  Arama/metin odağı modu bitirir. Tuş başına OnKeyDown kaldırıldı; eski seçimin
+  sonraki spell tıklamasını yanlış tuşa göndermesi engellendi.
+- Rebind kilitsiz eski eylemi atomik değiştirir; kilit, hareket ve kapalı tuşlar
+  korunur. Utility ayrı kalır; boş ortak tuşlar compact'ta da etiketlidir.
+- 31 Python regresyon betiği geçti (mock); schema86 harici fixture testi hariç.
+  Oyun ön plana alınmadı; canlı etkileşim/görsel kabul henüz yapılmadı.
+- Değişen dosyalar: Planner.lua, PlannerUI.lua, ReboundBridge.lua (ikon), TOC,
+  test_bind_mode.py, test_planner_ui.py, kullanıcı kılavuzu, README ve paket.
+  0.33.0 ZIP üretildi; host addon dört değişen dosyası yedeklenip hash ile
+  doğrulandı. /reload gerekir; VM güncellenmedi. Bu tur Git push istenmedi;
+  değişiklikler yerel bırakılır.
 
 ### 0.32.0 — tüm spec Generate denetimi (10 Aralık)
 

@@ -1,0 +1,435 @@
+-- Bar-first workspace. ElvUI owns key capture; Rebound only reads live bindings.
+ReboundNativeWorkspace={}
+local ui=ReboundNativeWorkspace
+local guide=ReboundGuide
+local pages={1,5,6,4,3,2}
+local commands={'ACTIONBUTTON','MULTIACTIONBAR2BUTTON','MULTIACTIONBAR1BUTTON','MULTIACTIONBAR4BUTTON','MULTIACTIONBAR3BUTTON','ELVUIBAR6BUTTON'}
+local function copy(t)if type(t)~='table' then return t end;local r={};for k,v in pairs(t)do r[k]=copy(v)end;return r end
+function guide:LiveBindingMap()
+ local map={}
+ if GetNumBindings and GetBinding then
+  for i=1,GetNumBindings() do
+   local binding={GetBinding(i)}
+   for j=3,#binding do local key=binding[j];if key then map[key]=GetBindingAction(key) or '' end end
+  end
+ else
+  for _,row in ipairs(self:Collect())do map[row.key]=GetBindingAction(row.key) or '' end
+ end
+ return map
+end
+local function isBarCommand(command)
+ for _,prefix in ipairs(commands)do if command:match('^'..prefix..'%d+$')then return true end end
+ return false
+end
+local function liveDraft()
+ local d=copy(ReboundPlanner:Draft())
+ -- Only current talents: this operation never learns a planned talent.
+ d.plannedTalents=nil;d.talents={};d.talentSpells={};d.imported={}
+ for row=1,7 do for col=1,3 do local _,_,_,chosen,_,id=GetTalentInfo(row,col,GetActiveSpecGroup and GetActiveSpecGroup() or 1);if chosen then d.talents[row]=id end end end
+ return d
+end
+function guide:WorkspaceSpell(sid,row)
+ local id=tonumber(self:WorkspaceIdentity(row):match('^spell:(%d+)$'))
+ if not id and row.kind=='macro' and GetMacroSpell then
+  local index=row.id or row.name and GetMacroIndexByName(row.name)
+  if index and index>0 then
+   local _,_,displayed=GetMacroSpell(index)
+   if ReboundPlannerData[sid] and ReboundPlannerData[sid].actions[displayed] then id=displayed end
+  end
+ end
+ return id
+end
+function guide:WorkspaceRole(sid,row)
+ local id=self:WorkspaceSpell(sid,row)
+ local canonical=id and {kind='spell',id=id} or row
+ return ReboundActionSlots and ReboundActionSlots:Role(sid,canonical) or 'support'
+end
+function guide:WorkspaceUtility(sid,row,professions,hint)
+ if row.kind=='macro' and row.body and (row.name=='RB_Use13' or row.name=='RB_Use14' or row.name=='RB_Trinkets') then return false end
+ local identity=self:WorkspaceIdentity(row)
+ local id=self:WorkspaceSpell(sid,row)
+ -- Known spell semantics always win over old slot/draft metadata, including generated macros.
+ if id then return (professions or {})[id]==true or self:WorkspaceRole(sid,row)=='preparation' end
+ if identity=='item:5512' then return false end
+ if row.kind=='summonmount' or row.kind=='flyout' or row.kind=='item' then return true end
+ if self:WorkspaceRole(sid,row)=='preparation' then return true end
+ return hint==true
+end
+function guide:WorkspaceCandidates()
+ local d=liveDraft();local professions={}
+ for _,a in ipairs(ReboundSpellbook:Collect())do if a.profession then professions[a.id]=true end end
+ local rows,seen={},{}
+ local keys={}
+ for key,command in pairs(self:LiveBindingMap())do
+  local a=self:ResolveWorkspaceBinding(command)
+  if a and a.kind then local id=self:WorkspaceIdentity(a);keys[id]=keys[id] or {};keys[id][#keys[id]+1]=key end
+ end
+ local function add(row,utility)
+  if not row or not row.kind then return end
+  local identity=self:WorkspaceIdentity(row)
+  if seen[identity] then return end
+  row=copy(row);row.liveKeys=keys[identity] or {};table.sort(row.liveKeys)
+  row.workspaceUtility=self:WorkspaceUtility(d.spec,row,professions,utility);row.clickOnly=true;seen[identity]=row;rows[#rows+1]=row
+ end
+ for slot=1,12 do
+  local value=d.utility[slot]
+  if type(value)=='table' then add(value,true)
+  elseif type(value)=='string' then add(self:ResolveTravelMenu(value),true)
+  elseif type(value)=='number' then add({kind='spell',id=value,name=GetSpellInfo(value)},true) end
+ end
+ -- Only confirmed profession/preparation actions go to the side; unknown combat actions stay central.
+ local catalog=ReboundPlannerData[d.spec].actions
+ for _,a in ipairs(ReboundPlanner:Actions(d))do
+  if a.id>0 then
+   local role=ReboundActionSlots and ReboundActionSlots:Role(d.spec,{kind='spell',id=a.id})
+   add({kind='spell',id=a.id,name=a.name},not catalog[a.id] or role=='preparation')
+  elseif a.id==-5512 then add({kind='item',id=5512,name='Healthstone'},false)
+  elseif d.macroActions[a.id] then add(d.macroActions[a.id],true) end
+ end
+ -- Keep personal bar actions, including mounts/items/flyouts, even if absent from the catalog.
+ -- Reserve every active-capable tier even when the currently selected choice is passive.
+ for _,group in ipairs(ReboundActionSlots:Groups(d.spec))do
+  local id=ReboundActionSlots:Representative(group) or group.choices[1].id
+  add({kind='spell',id=id,name=GetSpellInfo(id)},false)
+ end
+ for _,row in ipairs(ReboundSpellbook.CollectFlyouts and ReboundSpellbook:CollectFlyouts() or {})do add(row,true) end
+ for bar=1,6 do for button=1,12 do
+  local a=self:ReadWorkspaceAction((pages[bar]-1)*12+button)
+  add(a,bar==6 or a.kind=='summonmount' or a.kind=='item' and a.id~=5512)
+ end end
+ -- Only exact generated macros / spells participate. Personal macros keep their bodies.
+ local compact,groups={},{}
+ for _,row in ipairs(rows)do
+  local id=tonumber(self:WorkspaceIdentity(row):match('^spell:(%d+)$'))
+  local g=id and ReboundActionSlots:Group(d.spec,id)
+  local macro=g and ReboundActionSlots:Macro(d.spec,id,function(spell)return self:SpellMacroBody(spell)end)
+  if macro then
+   local prior=groups[g.row]
+   if prior then
+    local have={};for _,key in ipairs(prior.liveKeys)do have[key]=true end
+    for _,key in ipairs(row.liveKeys)do if not have[key] then prior.liveKeys[#prior.liveKeys+1]=key;have[key]=true end end
+    table.sort(prior.liveKeys)
+   else
+    local representative=ReboundActionSlots:Representative(g) or id
+    row.kind='spell';row.id=representative;row.name=GetSpellInfo(representative);row.body=nil
+    row.workspaceUtility=self:WorkspaceUtility(d.spec,row,professions,false)
+    groups[g.row]=row;compact[#compact+1]=row
+   end
+  else compact[#compact+1]=row end
+ end
+ rows=compact
+ table.sort(rows,function(a,b)
+  if a.workspaceUtility~=b.workspaceUtility then return not a.workspaceUtility end
+  local ar=self:WorkspaceRole(d.spec,a)
+  local br=self:WorkspaceRole(d.spec,b)
+  local rank={core=1,support=2,cooldown=3,preparation=4}
+  if (rank[ar] or 2)~=(rank[br] or 2) then return (rank[ar] or 2)<(rank[br] or 2) end
+  local aid,bid=self:WorkspaceSpell(d.spec,a),self:WorkspaceSpell(d.spec,b)
+  local ad,bd=catalog[aid],catalog[bid]
+  local ap=ad and (ad[d.mode] or ad.raid) or 100
+  local bp=bd and (bd[d.mode] or bd.raid) or 100
+  if ap~=bp then return ap<bp end
+  local an,bn=a.name or '',b.name or ''
+  if an~=bn then return an<bn end
+  return self:WorkspaceIdentity(a)<self:WorkspaceIdentity(b)
+ end)
+ return rows
+end
+function guide:WorkspaceActionKey(row)
+ local id=tonumber(self:WorkspaceIdentity(row):match('^spell:(%d+)$'))
+ local group=id and ReboundActionSlots:Group(ReboundActionSlots:Spec(),id)
+ if group and ReboundActionSlots:Macro(group.spec,id,function(spell)return self:SpellMacroBody(spell)end) then return 'talent:'..group.row end
+ return self:WorkspaceIdentity(row)
+end
+function guide:WorkspaceEquipment()
+ return {{kind='macro',name='RB_Use13',body='#showtooltip 13\n/use 13',workspaceUtility=false},
+ {kind='macro',name='RB_Use14',body='#showtooltip 14\n/use 14',workspaceUtility=false}}
+end
+function guide:WorkspaceRows()
+ local occupied,present,reserved,upgrades={},{},{},{}
+ for bar=1,6 do for button=1,12 do
+  local slot=(pages[bar]-1)*12+button;local row=self:ReadWorkspaceAction(slot)
+  if row.kind then
+   occupied[slot]=true;present[self:WorkspaceActionKey(row)]=true
+   local id=tonumber(self:WorkspaceIdentity(row):match('^spell:(%d+)$'))
+   local group=id and ReboundActionSlots:Group(ReboundActionSlots:Spec(),id)
+   if group and not (row.kind=='macro' and row.name and row.name:match('^RB_T')) then
+    local macro=ReboundActionSlots:Macro(group.spec,id,function(spell)return self:SpellMacroBody(spell)end)
+    if macro then
+     upgrades[#upgrades+1]={kind='macro',name=macro.name,body=macro.body,workspaceBar=bar,workspaceButton=button,key='BAR:'..bar..':'..button,clickOnly=true,liveKeys={},workspaceUpgrade=true}
+    end
+   end
+  end
+ end end
+ -- A bound empty button is the player's reservation, not free space.
+ for _,command in pairs(self:LiveBindingMap())do
+  for bar,prefix in ipairs(commands)do
+   local button=tonumber(command:match('^'..prefix..'(%d+)$'))
+   if button then reserved[(pages[bar]-1)*12+button]=true end
+  end
+ end
+ local candidates=self:WorkspaceCandidates()
+ for _,row in ipairs(self:WorkspaceEquipment())do candidates[#candidates+1]=row end
+ local rows=upgrades;local overflow=self:GetState().workspaceUtilityOverflow
+ for _,row in ipairs(candidates)do
+  local identity=self:WorkspaceActionKey(row)
+  if not present[identity] then
+   local bars=row.workspaceUtility and (overflow and {6,5} or {6}) or (overflow and {2,3,4} or {2,3,4,5})
+   local destination,index
+   for _,bar in ipairs(bars)do
+    for button=1,12 do local slot=(pages[bar]-1)*12+button
+     if not occupied[slot] and not reserved[slot] then destination,index=bar,button;break end
+    end
+    if destination then break end
+   end
+   if not destination then error((row.workspaceUtility and 'Utility' or 'Combat')..' capacity exceeded: no unbound empty slot for '..tostring(row.name or row.id)..'. Existing actions and keys are preserved; nothing applied.') end
+   row.workspaceBar=destination;row.workspaceButton=index;row.key='BAR:'..destination..':'..index
+   row.clickOnly=true;row.liveKeys={} -- Never transfer or invent a key in additive mode.
+   occupied[(pages[destination]-1)*12+index]=true;present[identity]=true;rows[#rows+1]=row
+  end
+ end
+ return rows
+end
+-- Only reveal new destinations. Existing movers, paging, alpha and dimensions stay intact.
+function guide:WorkspacePresentation(plan)
+ local E=ElvUI[1];local db=E.data.profile
+ for bar,count in pairs(plan.bars)do
+  local config=db.actionbar['bar'..bar]
+  if not config then error('ElvUI bar '..bar..' is unavailable.') end
+  if not config.enabled then
+   config.enabled=true;config.visibility='[petbattle] hide; show';config.alpha=1;config.mouseover=false;config.inheritGlobalFade=false
+   config.paging={};config.buttonsPerRow=bar==6 and 4 or 12;config.buttonsize=bar==6 and 28 or 32;config.buttonspacing=3
+   db.movers=db.movers or {}
+   db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or 'BOTTOM,ElvUIParent,BOTTOM,0,'..(28+(bar-2)*38))
+  end
+  config.buttons=math.max(config.buttons or 0,count)
+ end
+ if next(plan.bars)then E:UpdateAll(true)end
+end
+function guide:WorkspaceCoverage()
+ local d=liveDraft();local expected,seen,professions={},{},{}
+ local function identityOf(row)
+  local identity=self:WorkspaceIdentity(row)
+  local id=tonumber(identity:match('^spell:(%d+)$'))
+  local group=id and ReboundActionSlots:Group(d.spec,id)
+  if group and ReboundActionSlots:Macro(d.spec,id,function(spell)return self:SpellMacroBody(spell)end) then return 'talent:'..group.row end
+  return identity
+ end
+ local function expect(row,utilityHint)
+  local identity=identityOf(row)
+  if not seen[identity] then seen[identity]=true;expected[#expected+1]={identity=identity,name=row.name or tostring(row.id),row=row,utilityHint=utilityHint} end
+ end
+ for _,a in ipairs(ReboundSpellbook:Collect())do if a.profession then professions[a.id]=true end end
+ for _,a in ipairs(ReboundPlanner:Actions(d))do
+  if a.id>0 then expect({kind='spell',id=a.id,name=a.name})
+  elseif a.id==-5512 then expect({kind='item',id=5512,name='Healthstone'})
+  elseif d.macroActions[a.id] then expect(d.macroActions[a.id],true) end
+ end
+ for _,row in ipairs(self:WorkspaceEquipment())do expect(row,false) end
+ for _,value in pairs(d.utility)do
+  if type(value)=='table' then expect(value,true)
+  elseif type(value)=='number' then expect({kind='spell',id=value,name=GetSpellInfo(value)})
+  elseif type(value)=='string' then local ok,row=pcall(self.ResolveTravelMenu,self,value);if ok then expect(row) end end
+ end
+ for _,row in ipairs(ReboundSpellbook.CollectFlyouts and ReboundSpellbook:CollectFlyouts() or {})do expect(row,true) end
+ local locations,bound={},{}
+ local E=ElvUI and ElvUI[1];local config=E and E.data and E.data.profile and E.data.profile.actionbar
+ for bar=1,6 do for index=1,12 do
+  local row=self:ReadWorkspaceAction((pages[bar]-1)*12+index)
+  if row.kind then
+   local identity=identityOf(row);local c=config and config['bar'..bar]
+   local button=_G['ElvUI_Bar'..bar..'Button'..index];local panel=_G['ElvUI_Bar'..bar]
+   local visible,reason=nil,'Visibility not available'
+   if c and (c.enabled==false or type(c.buttons)=='number' and index>c.buttons) then visible=false;reason='Disabled / outside visible button count'
+   elseif button and type(button.IsShown)=='function' then
+    visible=button:IsShown()==true;reason=visible and 'Visible' or 'Hidden button'
+    for _,surface in ipairs({button,panel})do
+     if surface and type(surface.IsShown)=='function' and not surface:IsShown() then visible=false;reason='Hidden bar' end
+     if surface and type(surface.GetEffectiveAlpha)=='function' then local alpha=surface:GetEffectiveAlpha();if type(alpha)=='number' and alpha<=.01 then visible=false;reason='Transparent bar' end end
+    end
+    if type(button.GetAction)=='function' then local kind,slot=button:GetAction();if kind=='action' and slot~=(pages[bar]-1)*12+index then visible=false;reason='Different action page' end end
+   end
+   locations[identity]=locations[identity] or {};locations[identity][#locations[identity]+1]={bar=bar,button=index,visible=visible,reason=reason}
+  end
+ end end
+ for key,command in pairs(self:LiveBindingMap())do local ok,row=pcall(self.ResolveWorkspaceBinding,self,command);if ok and row and row.kind then bound[identityOf(row)]=true end end
+ local report={total=#expected,missing={},hidden={},unknown={},unbound={},misplaced={}}
+ for _,a in ipairs(expected)do
+  local places=locations[a.identity] or {};local visible,unknown=false,false
+  local utility=self:WorkspaceUtility(d.spec,a.row,professions,a.utilityHint)
+  for _,place in ipairs(places)do
+   visible=visible or place.visible==true;unknown=unknown or place.visible==nil
+   local side=(place.bar==6 or place.bar==5 and self:GetState().workspaceUtilityOverflow)==true
+   if self:GetState().workspace and side~=utility then report.misplaced[#report.misplaced+1]=a.name..' (bar '..place.bar..')' end
+  end
+  if #places==0 then report.missing[#report.missing+1]=a.name
+  elseif not visible and unknown then report.unknown[#report.unknown+1]=a.name
+  elseif not visible then report.hidden[#report.hidden+1]=a.name..' ('..places[1].reason..')' end
+  if not bound[a.identity] then report.unbound[#report.unbound+1]=a.name end
+ end
+ local lines={'COVERAGE / '..report.total..' active or prepared actions'}
+ for _,entry in ipairs({{'missing','MISSING FROM BARS'},{'hidden','NOT VISIBLE'},{'misplaced','WRONG SECTION'},{'unknown','VISIBILITY UNVERIFIED'},{'unbound','NO KEY (clickable if visible)'}})do
+  local values=report[entry[1]];table.sort(values);lines[#lines+1]=entry[2]..': '..#values
+  if #values>0 then lines[#lines+1]=table.concat(values,', ') end
+ end
+ report.text=table.concat(lines,'\n');return report
+end
+function guide:WorkspaceBindings(plan)
+ -- Full read-only snapshot also makes intervening manual edits invalidate Preview.
+ plan.clear={};plan.clearKeys={};plan.emptyKeys={}
+ plan.backup.slots={};plan.backup.keys=self:LiveBindingMap()
+ for slot=1,72 do plan.backup.slots[slot]=self:ReadWorkspaceAction(slot) end
+ plan.utilityOverflow=self:GetState().workspaceUtilityOverflow==true
+end
+function ui:WithWorkspace(fn)
+ if self.busy then error('A bar operation is already running.') end
+ self.busy=true;guide.requestedWorkspace=true
+ local ok,result=pcall(fn)
+ guide.requestedWorkspace=nil;self.busy=false;self.refreshPending=true
+ if not ok then error(result) end
+ return result
+end
+function ui:Preview()return self:WithWorkspace(function()return guide:Preview()end)end
+function ui:Apply(review)
+ if not review then error('Preview the bar placement first.') end
+ self:WithWorkspace(function()guide:Setup(nil,review)end)
+end
+function ui:Bind()
+ if InCombatLockdown() then error('Leave combat before binding.') end
+ local E=ElvUI and ElvUI[1];local AB=E and E:GetModule('ActionBars',true)
+ if not AB or not AB.ActivateBindMode then error('ElvUI keybind mode is unavailable. Enable ElvUI action bars.') end
+ if ElvUI_KeyBinder and ElvUI_KeyBinder.active then error('Finish the current ElvUI keybind session first.') end
+ if self.frame then self.frame:Hide() end
+ if ReboundPlannerFrame then ReboundPlannerFrame:Hide() end
+ if ReboundCompactPlanner then ReboundCompactPlanner:Hide() end
+ AB:ActivateBindMode()
+end
+local function scope()return tostring(GetSpecialization())..':'..GetCurrentBindingSet()end
+function ui:Save()
+ local snapshot=guide:CaptureWorkspace()
+ ReboundPlannerDB.nativeSnapshots=ReboundPlannerDB.nativeSnapshots or {}
+ ReboundPlannerDB.nativeSnapshots[scope()]=snapshot
+end
+function ui:RestoreSaved()
+ local saved=ReboundPlannerDB and ReboundPlannerDB.nativeSnapshots and ReboundPlannerDB.nativeSnapshots[scope()]
+ if not saved then error('No saved native layout for this spec / binding set.') end
+ local before=guide:CaptureWorkspace();local restore=copy(saved)
+ for key in pairs(before.keys)do if restore.keys[key]==nil then restore.keys[key]='' end end
+ for key in pairs(restore.keys)do if before.keys[key]==nil then before.keys[key]='' end end
+ local ok,err=pcall(guide.RestoreSnapshot,guide,restore)
+ if not ok then local reverted,why=pcall(guide.RestoreSnapshot,guide,before);if not reverted then guide:GetState().recovery=before end;error(tostring(err)..(reverted and ' Previous layout restored.' or ' Recovery failed: '..tostring(why))) end
+end
+local frame,status,preview,scroll,apply,coverage
+local review;local restoring=false
+function ui:OpenTool(command)
+ -- Legion moves registered handlers into SlashCmdList's __index proxy after
+ -- the first chat command. pairs() alone cannot see already registered tools.
+ local names={['/details']='DETAILS',['/exrt']='exrtSlash',['/dbm']='DEADLYBOSSMODS'}
+ local handler=SlashCmdList and names[command] and SlashCmdList[names[command]]
+ if type(handler)=='function' then
+  if self.frame then self.frame:Hide() end
+  handler(command=='/details' and 'options' or '');return
+ end
+ for name,handler in pairs(SlashCmdList or {})do
+  for i=1,20 do
+   local alias=_G['SLASH_'..name..i]
+   if not alias then break end
+   if alias==command and type(handler)=='function' then
+    if self.frame then self.frame:Hide() end
+    handler('');return
+   end
+  end
+ end
+ error('Tool is not loaded: '..command..'. Enable the compatible addon on this character.')
+end
+local function readOnlyText(parent,width)
+ local child=CreateFrame('Frame',nil,parent);child:SetSize(width,1);child:EnableMouse(false)
+ local text=child:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+ text:SetPoint('TOPLEFT',0,0);text:SetWidth(width);text:SetJustifyH('LEFT');text:SetJustifyV('TOP')
+ child.SetText=function(self,value)
+  text:SetText(value)
+  local height=text:GetStringHeight();self:SetHeight(type(height)=='number' and math.max(1,height+16) or 1)
+ end
+ parent:SetScrollChild(child);return child
+end
+function ui:ShowError(err)
+ self.lastError=tostring(err)
+ review=nil;restoring=false
+ if apply then apply:SetText('Add missing') end
+ if preview then preview:SetText('ACTION STOPPED\n\n'..self.lastError..'\n\nCancel preview returns to the dashboard. A failed preview does not apply bars.');scroll:SetVerticalScroll(0);scroll:Show() end
+ if status then status:SetText('Action stopped. Full details are shown below; you can cancel or retry.') end
+ print('Rebound: '..self.lastError)
+end
+function ui:Refresh()
+ if not frame then return end
+ if self.busy then self.refreshPending=true;return end
+ self.coverage=guide:WorkspaceCoverage();if coverage then coverage:SetText(self.coverage.text) end
+end
+function ui:Show()
+ if ElvUI_KeyBinder and ElvUI_KeyBinder.active then error('Save or cancel in ElvUI keybind mode before reopening Rebound.') end
+ if InCombatLockdown() then error('Open Rebound outside combat.') end
+ if ReboundBridgeFrame then ReboundBridgeFrame:Hide() end
+ if ReboundPlannerFrame then ReboundPlannerFrame:Hide() end
+ if ReboundCompactPlanner then ReboundCompactPlanner:Hide() end
+ ReboundPlanner:Draft()
+ if not frame then
+  frame=CreateFrame('Frame','ReboundNativeWorkspaceFrame',UIParent);self.frame=frame
+  frame:SetSize(940,660);frame:SetPoint('CENTER');frame:SetFrameStrata('DIALOG');frame:EnableMouse(true);frame:SetClampedToScreen(true);ReboundUI:Panel(frame)
+  local title=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',20,-18);title:SetText('REBOUND / CONTROL CENTER')
+  status=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight');status:SetPoint('TOPLEFT',20,-58);status:SetSize(900,48);status:SetJustifyH('LEFT')
+  local function button(text,x,y,w,fn)
+   local b=ReboundUI:NewButton(frame);b:SetFrameLevel(frame:GetFrameLevel()+(y<=-250 and 10 or 50));b:SetPoint('TOPLEFT',x,y);b:SetSize(w,32);b:SetText(text);ReboundUI:MenuIcon(b,text)
+   b:SetScript('OnClick',function()local ok,err=pcall(fn);if not ok then self:ShowError(err) end end);return b
+  end
+  local close=ReboundUI:NewButton(frame);close:SetFrameLevel(frame:GetFrameLevel()+50);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,frame)
+  apply=button('Add missing',20,-114,170,function()
+   if restoring then self:RestoreSaved();restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Saved layout restored.');return end
+   if review then self:Apply(review);review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Bars ready. Bind on bars opens ElvUI /kb. Save in ElvUI when finished.');return end
+   review=nil;local prepared=self:Preview();preview:SetText(prepared.text);scroll:SetVerticalScroll(0);scroll:Show();review=prepared;apply:SetText('Apply additions');status:SetText('Review placement below. Only missing actions are added to empty unbound slots. Existing actions, keys and layout stay unchanged.')
+  end)
+  button('Bind on bars',202,-114,170,function()self:Bind()end)
+  button('Mounts / Utility',384,-114,170,function()
+   frame:Hide();ReboundPlanner:ShowEditor();ReboundPlannerFrame:Hide()
+   ReboundPlanner:ShowUtility(function()self:Show()end)
+  end)
+  button('Save layout',566,-114,170,function()self:Save();status:SetText('Current bars, unbound actions, keys and layout saved for this spec / binding set.')end)
+  button('Settings',748,-114,170,function()frame:Hide();ReboundBridgeFrame:Show()end)
+  button('WeakAuras',20,-162,170,function()frame:Hide();ReboundAuras:ShowUI()end)
+  button('Restore saved',566,-162,170,function()restoring=true;review=nil;scroll:Hide();apply:SetText('Restore saved');status:SetText('Restore this spec / binding set snapshot? Click Restore saved at the top left to confirm.')end)
+  button('Cancel preview',748,-162,170,function()restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');status:SetText('Preview cancelled. No changes made.')end)
+  local function description(text,x,y,width,height)
+   local label=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight')
+   label:SetPoint('TOPLEFT',x,y);label:SetSize(width,height);label:SetJustifyH('LEFT');label:SetJustifyV('TOP');label:SetText(text)
+  end
+  description('CURRENT CHARACTER / ACTION COVERAGE',20,-216,570,24)
+  local audit=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');audit:SetPoint('TOPLEFT',20,-250);audit:SetSize(560,330)
+  coverage=readOnlyText(audit,540)
+  description('RAID & COMBAT TOOLS',630,-216,270,24)
+  button('Raid tools / ExRT',630,-250,268,function()self:OpenTool('/exrt')end)
+  description(IsAddOnLoaded and not IsAddOnLoaded('ExRT') and 'Not loaded. Enable ExRT in AddOns to use raid checks, cooldowns and notes.' or 'Raid checks, cooldowns and encounter notes.',630,-288,268,40)
+  button('Details',630,-338,268,function()self:OpenTool('/details')end)
+  description('Damage, healing and combat breakdowns.',630,-376,268,40)
+  button('DBM',630,-426,268,function()self:OpenTool('/dbm')end)
+  description('Boss warnings and encounter timers.',630,-464,268,40)
+  description('These open installed tools. Nothing is sent to the raid automatically.',630,-530,268,52)
+  scroll=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');scroll:SetPoint('TOPLEFT',20,-212);scroll:SetSize(878,380);scroll:SetFrameLevel(frame:GetFrameLevel()+30);ReboundUI:Panel(scroll);scroll:SetBackdropColor(.035,.05,.065,1)
+  preview=readOnlyText(scroll,860);scroll:Hide()
+  local hint=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('BOTTOMLEFT',20,20);hint:SetSize(900,35);hint:SetJustifyH('LEFT');hint:SetText('Add missing > review > Apply. Bind directly on ElvUI bars, then Save layout. Mounts / professions stay on side bars. No key capture in this menu.')
+  frame:RegisterEvent('UPDATE_BINDINGS');frame:RegisterEvent('ACTIONBAR_SLOT_CHANGED');frame:RegisterEvent('SPELLS_CHANGED');frame:RegisterEvent('PLAYER_SPECIALIZATION_CHANGED')
+  frame:SetScript('OnEvent',function()self.refreshPending=true end)
+  local elapsedSinceRefresh=0
+  frame:SetScript('OnUpdate',function(_,elapsed)
+   elapsedSinceRefresh=elapsedSinceRefresh+elapsed
+   if not self.busy and (self.refreshPending and elapsedSinceRefresh>=.15 or elapsedSinceRefresh>=1) then
+    elapsedSinceRefresh=0;self.refreshPending=false
+    local ok,err=pcall(self.Refresh,self);if not ok then self:ShowError(err) end
+   end
+  end)
+ end
+ review=nil;restoring=false;scroll:Hide();apply:SetText('Add missing')
+ if GetScreenWidth then frame:SetScale(math.min(1,(GetScreenWidth()-40)/940,(GetScreenHeight()-40)/660)) end
+ status:SetText('Add missing actions without moving existing buttons or keys. Talent alternatives share their slot; bind directly on ElvUI bars.')
+ self:Refresh();frame:Show()
+end
+-- The public entry point is the native workflow; the old draft editor remains internal.
+function ReboundPlanner:Show()ui:Show()end

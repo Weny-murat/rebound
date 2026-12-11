@@ -25,11 +25,13 @@ function ReboundUI:NewButton(parent)
  b:HookScript('OnShow',function()self:MenuIcon(b,b:GetText())end);return b
 end
 function ReboundUI:MenuIcon(b,label)
- local icons={Preview='INV_Misc_Eye_01',Apply='INV_Misc_Gear_01',Save='INV_Misc_Book_09',Generate='Spell_Holy_MagicalSentry',Utility='INV_Misc_Bag_10',['Utility bar']='INV_Misc_Bag_10',Mounts='Ability_Mount_RidingHorse',['Macro draft']='INV_Misc_Note_01',['Edit keys']='INV_Misc_Key_03',['Saved sets']='INV_Misc_Book_09'}
+ local icons={['Bind keys']='INV_Misc_Key_03',['Done binding']='INV_Misc_Key_03',Preview='INV_Misc_Eye_01',Apply='INV_Misc_Gear_01',Save='INV_Misc_Book_09',Generate='Spell_Holy_MagicalSentry',Utility='INV_Misc_Bag_10',['Utility bar']='INV_Misc_Bag_10',Mounts='Ability_Mount_RidingHorse',['Macro draft']='INV_Misc_Note_01',['Edit keys']='INV_Misc_Key_03',['Saved sets']='INV_Misc_Book_09'}
  if type(label)~='string' or #label<2 then return end
  local width=b:GetWidth();if type(width)=='number' and width<80 then return end
  local lower=label:lower()
  local iconName=icons[label]
+ local workspaceIcons={['Add missing']='INV_Misc_Book_09',['Apply additions']='Spell_Holy_SealOfWisdom',['Place actions']='INV_Misc_Book_09',['Apply placement']='Spell_Holy_SealOfWisdom',['Bind on bars']='INV_Misc_Key_03',['Raid tools / ExRT']='Ability_Warrior_RallyingCry',Details='INV_Misc_Note_01',DBM='INV_Misc_PocketWatch_01',Settings='INV_Misc_Gear_01'}
+ iconName=workspaceIcons[label] or iconName
  local groups={
   {'save','INV_Misc_Book_09'},{'set','INV_Misc_Book_09'},{'load','INV_Misc_Book_09'},
   {'prev','INV_Misc_Eye_01'},{'next','Ability_Rogue_Sprint'},

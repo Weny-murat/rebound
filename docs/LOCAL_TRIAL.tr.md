@@ -1237,3 +1237,90 @@ toparlanıyor; açık dışlama ayrı tutuluyor. Save/Load otomatik atama köken
 30 Python betiği ve 99 Flutter testi geçti. Schema86 dış kaynak fixture yok;
 modern WA testi bu makinede çalıştırılmadı. Canlı oyun kontrolü yapılmadı.
 Ayrıntılar: [Generate denetimi](GENERATION_AUDIT.tr.md).
+
+
+## 11 Aralık 2026 — tek atama modu / 0.33.0
+
+Tek panel klavye sahibi; hover target, modifier, mouse/wheel, Delete/Escape,
+yazı odağı, kilitli/movement çakışmasında atomiklik, compact ve Utility ayrımı
+`test_bind_mode.py` ile kontrol edildi. Toplam 31 Python test betiği geçti.
+Schema86 harici WA fixture yok; canlı oyun veya görsel kabul testi yapılmadı.
+
+
+## 11 Aralık 2026 — 0.34.0 bar-first / gerçek ElvUI ataması
+
+NativeWorkspace ana giriş oldu. Aktif ve tuşsuz eylem yerleşimi, ayrı Utility,
+mevcut tuşların eylemi takip etmesi (SHIFT-6 / CTRL-SHIFT-6 dahil), gerçek ElvUI
+ActivateBindMode delegasyonu, stale preview reddi, tam snapshot restore,
+kapasite hatasında mutasyonsuzluk, tekrar yerleştirmede dedup ve hata rollback'i
+mock Lua testinde geçti. Araç main barı Utility için kullanılmıyor; taşma Bar5.
+32 Python betiği başarılı; schema86 harici WA fixture yok, çalıştırılmadı.
+Canlı oyun ve görsel kabul yapılmadı. NativeWorkspace.lua yeni dosya; client restart.
+
+
+## 11 Aralık — 0.34.1 önizleme hata düzeltmesi
+
+Boş ElvUI action slotuna bağlı Q ile `Refresh` içinde nil kind concatenate hatası
+önce testte üretildi, sonra düzeltildi. EditBox yerine readonly metin, kontrollerin
+üst frame seviyesi, tam hata paneli ve olay birleştirme regresyonları geçti.
+Canlı ekran alınamadı: arka plan window capture örtüşen tarayıcıyı gösterdi;
+oyuna giriş/input/ön plana alma yapılmadı. Kesin canlı kök neden iddiası yok.
+
+
+## 11 Aralık — 0.34.2 rol ve görünürlük kapsamı
+
+Eski Bar6/draft kaydının combat rolünü ezmesi giderildi. 36 spec / 758 combat
+katalog eylemi eski Utility ipucuna rağmen merkezde sınıflanıyor. Profession
+marker ve duplicate tarama testi geçti. Coverage eksik slot, gizli buton/bar,
+alpha0, yanlış action page, API yokluğu ve tuşsuz/görünür durumlarını ayrı test eder.
+Sıralama role/kullanım önceliğine göre. Oyuna girdi gönderilmedi; canlı kabul yok.
+
+
+## 11 Aralık 2026 — 0.34.3 host Destro bar ve menü kontrolü
+
+Kullanıcı açıkça foreground kontrolüne izin verdi. Computer Use ile mevcut
+karakterde /rb açıldı, hiçbir spell cast edilmeden başlangıç kapsamı okundu.
+İlk rapor 32 eylemde Auto Attack, Honorable Medallion ve RBM_23161 eksik;
+Create Healthstone bar3'te yanlış yerdeydi. Create Soulwell bar6'da doğru
+hazırlık konumundaydı ama rol tablosunda eksik olduğu için yanlış raporlanıyordu.
+Incinerate görünür fakat unbound idi; ona key tahmin edilmedi.
+
+0.34.3 kurulum/reload ardından Place actions önizlemesi incelendi ve uygulandı.
+Önce 32/32, ek flyout denetiminden sonra Summon Demon eksik bulundu ve tekrar
+uygulandı: son Coverage 33 eylem, missing/hidden/misplaced/unknown hepsi 0,
+unbound 18. Ana barlar ortada, 6 Utility eylemi sağda görünüyordu. Preview'da
+R7 Channel Demonfire, R5 Burning Rush/Dark Pact, R3 Demonic Circle/Mortal Coil/
+Shadowfury koşullu talent makroları görüldü. Bu tur talent değiştirilmedi.
+
+Kontrol merkezi numaralı klavye olmadan canlı açıldı. Preview üstüne çıkan tool
+butonları düzeltilip yeniden oyunda doğrulandı. ExRT disabled mesajı gösterildi
+(yerel AddOns kaydı ve sürüm3910 ile teyit). Details erişim testinde Legion'un
+SlashCmdList proxy davranışı saptandı; doğrudan handler lookup ve mock testi
+ile düzeltildi. Diğer spec/client/combat durumları canlı kabul sayılmadı.
+
+Son reload sonrası /rb → Details, Details Options panelini; /rb → DBM,
+Deadly Boss Mods 7.3.30 panelini açtı. İkisi canlı görüldü ve ayarları
+değiştirilmeden kapatıldı. Kaynak/host dosya hashleri eşleşti.
+
+
+## 11 Aralık 2026 — additive yerleşim testleri
+
+## 0.35.0 — yalnız eksikleri ekle
+
+`/rb → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
+tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
+oyuncuya ayrılmıştır. Yeni eylem uygun bölümdeki tuşsuz boş slota girer; yer
+kalmazsa yazmadan durur. Gizli/yanlış yerdeki mevcut eylem otomatik taşınmaz.
+
+Talent spelleri gerekirse aynı slotta koşullu RB_T makrosuna dönüşür. Aktif
+seçeneği bulunan tier'lar pasif seçimde bile ayrılır; seçim değişince slot/key
+aynı kalır. Kişisel makrolar değiştirilmez. Tüm 36 spec aynı yolu kullanır.
+Trinket1/2: /use 13 ve /use 14 combat bölümünde. Item değişimi makroyu bozmaz;
+pasif trinket için kullanım etkisi yoktur. Belt6/Cloak15 şablonları Utility
+menüsünde. Trinket burst şablonu iki slotu sırayla dener; shared cooldown ikinci
+kullanımı engelleyebilir. İsteğe bağlı /cast burst spell satırını oyuncu ekler.
+
+Bu sürümün koruma davranışı mock testlerle doğrulandı; canlı Apply henüz yapılmadı.
+Önceki sürümün yeniden sıralama açıklamaları güncel davranış değildir.
+
+32 Python test dosyası geçti; 195 talent tier/36 spec mock denetimi dahil.

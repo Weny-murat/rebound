@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.32.0** also provides an experimental in-game planner: `/rb` → Plan → Generate → Preview & Apply. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.35.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
 
 ## Use
 
@@ -21,8 +21,8 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups. Bridge 0.32.0 offers **all 36 Legion specs**
-through `/rb → Import / settings → Settings & recovery → Auras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
+templates and spec-specific groups. Bridge 0.35.0 offers **all 36 Legion specs**
+through `/rb → WeakAuras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
 Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
 use native aura/resource triggers. Custom Lua filters short cooldowns and provides compact
 dynamic placement (32px mechanics, separate 24px recharge icons, 4px gaps). See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)
@@ -32,11 +32,30 @@ not imply exhaustive mechanic or live-client certification. Installation finishe
 Start with the [documentation index](docs/README.md) and [current status](docs/STATUS.md).
 Dated observations are in the [trial log](docs/LOCAL_TRIAL.tr.md).
 
-## In-game planner
+## In-game action bars
 
-Restart WoW completely after installing 0.24.5 (new Lua files). `/rb` opens a per-character, per-spec and Raid/M+ draft. Select a spell and key, drag a learned spell, or enable hover capture. Right-click assigned keys to lock; clear a key before blocking its physical key and modifiers. Movement is editable; talents can be planned without learning them. Generate preserves locks and reserves absent talent assignments. Only the reviewed Apply changes the game. Named Raid/M+ sets use the existing Saved sets workflow.
+`/rb` opens a control center. **Add missing → Apply additions** preserves
+existing actions, duplicate buttons, keybindings, bar positions and personal macros.
+Only missing actions enter empty **unbound** slots. Existing talent spells can be
+upgraded to conditional macros in the same slot; their keys do not change.
+All 36 specs reserve active-capable talent tiers, including currently passive
+choices. Repeating Apply does not rearrange or duplicate actions.
 
-The planner reads the active player spellbook and selected talent grants. Unknown character spells remain optional. Warlocks choose Pet/Service preferences explicitly. Role keys reserve shared shortcuts; disable for strict modifier progression. Saved sets → Edit opens a set; Save stores without applying, Save as creates a new name. Utility bar edits twelve click-only spell/Mage-menu slots; Generate skips them. Existing macro text round-trips unchanged (Utility now also accepts reviewed custom/mount macros; spell-replacement macro editing remains future work). Edit active set loads the last applied Rebound record, not subsequent manual bar changes. Practice and web-profile migration remain in the web.
+New combat actions use bars 2–5 (2–4 when existing Utility overflow owns bar 5);
+Utility uses bar 6 and any existing Utility overflow. Bar 1 is not repurposed.
+If the appropriate area is full, Preview stops without changing the layout.
+Hidden or misplaced existing actions are reported rather than silently moved.
+
+**Bind on bars** opens ElvUI's `/kb`. Trinket slots 13/14 have persistent use
+macros; changing equipment requires no macro edit. **Mounts / Utility → Macro
+draft** offers Belt (6), Cloak (15) and an optional **Trinket burst** template.
+The latter attempts slots 13 then 14; item shared cooldowns still apply. A chosen
+burst spell may be added manually; Rebound does not choose a rotation for you.
+
+**Save layout** stores bound and unbound actions, keys and presentation per spec /
+binding set. **Restore saved** requires confirmation and rolls back on failure.
+This local snapshot does not change talents or gear. Existing named import sets
+and the web remain available through settings. Restart WoW for the new Lua file.
 
 ## Development
 
@@ -122,3 +141,7 @@ was checked for optional read-only segment snapshots; no segment reset is used.
 Trigger/consumption observations are not numeric talent/legendary certification.
 See [scope and protocol](docs/MECHANIC_TEST_PLAN.tr.md). New Lua files require a
 full client restart on installation. Live acceptance remains pending.
+
+The control center also opens installed ExRT, Details and DBM tools. ExRT 3910
+is the Legion-era release; a folder on disk does not mean it is enabled on the
+current character. No automatic raid messages are sent.

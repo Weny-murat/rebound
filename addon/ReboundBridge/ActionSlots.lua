@@ -92,7 +92,7 @@ function api:Identify(name,body,plain)
 end
 -- Only known preparation actions are hidden in combat. Unknown/custom actions
 -- remain visible; Healthstone, resurrection and combat potions are never inferred.
-local preparation={ [698]=true,[6201]=true,[43987]=true,[190336]=true,[11419]=true }
+local preparation={ [698]=true,[6201]=true,[29893]=true,[43987]=true,[190336]=true,[11419]=true }
 function api:Role(sid,row)
  if row.kind=='summonmount' or row.kind=='flyout' then return 'preparation' end
  if row.kind=='macro' then
