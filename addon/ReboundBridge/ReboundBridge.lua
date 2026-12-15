@@ -30,9 +30,11 @@ function ReboundUI:MenuIcon(b,label)
  local width=b:GetWidth();if type(width)=='number' and width<80 then return end
  local lower=label:lower()
  local iconName=icons[label]
- local workspaceIcons={['Add missing']='INV_Misc_Book_09',['Apply additions']='Spell_Holy_SealOfWisdom',['Place actions']='INV_Misc_Book_09',['Apply placement']='Spell_Holy_SealOfWisdom',['Bind on bars']='INV_Misc_Key_03',['Raid tools / ExRT']='Ability_Warrior_RallyingCry',Details='INV_Misc_Note_01',DBM='INV_Misc_PocketWatch_01',Settings='INV_Misc_Gear_01'}
+ local workspaceIcons={['Start fresh']='Spell_Holy_Renew',['Undo reset']='Spell_Holy_Resurrection',['Add missing']='INV_Misc_Book_09',['Apply additions']='Spell_Holy_SealOfWisdom',['Place actions']='INV_Misc_Book_09',['Apply placement']='Spell_Holy_SealOfWisdom',['Bind on bars']='INV_Misc_Key_03',['Raid tools / ExRT']='Ability_Warrior_RallyingCry',Details='INV_Misc_Note_01',DBM='INV_Misc_PocketWatch_01',Settings='INV_Misc_Gear_01'}
  iconName=workspaceIcons[label] or iconName
  local groups={
+  {'boss mods','INV_Misc_PocketWatch_01'},{'test bars','INV_Misc_PocketWatch_01'},
+  {'group tools','Ability_Warrior_RallyingCry'},{'group frames','Ability_Warrior_RallyingCry'},
   {'save','INV_Misc_Book_09'},{'set','INV_Misc_Book_09'},{'load','INV_Misc_Book_09'},
   {'prev','INV_Misc_Eye_01'},{'next','Ability_Rogue_Sprint'},
   {'close','Spell_Shadow_Teleport'},{'cancel','Spell_Shadow_Teleport'},{'back','Spell_Shadow_Teleport'},{'done','Spell_Holy_SealOfWisdom'},
@@ -499,6 +501,19 @@ SLASH_REBOUNDBRIDGE1='/rb'
 SLASH_REBOUNDBRIDGE2='/rebound'
 SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
+  if command=='move' then
+    if not ReboundLayout or not ReboundTimerTools then
+      print('Rebound: layout tools failed to load. Check Logs/FrameXML.log for ReboundBridge errors.')
+      return
+    end
+    ReboundLayout:Toggle()
+    return
+  end
+  local groupSize=({['test pt']=5,['test party']=5,['test raid']=20,['test raid40']=40})[command]
+  if command=='test' or groupSize then
+    ReboundTimerTools:Test(true,groupSize)
+    return
+  end
   if command=='test artifact' then
     local ok,err=pcall(ReboundMechanicTests.CaptureArtifact,ReboundMechanicTests)
     if not ok then print('Rebound: '..tostring(err)) end
@@ -514,7 +529,7 @@ SlashCmdList.REBOUNDBRIDGE=function(message)
     if not ok then print('Rebound: '..tostring(err)) end
     return
   end
-  if command=='test' or command=='test start' or command=='test stop' or command=='test pets' or command=='test multi' or command=='test ground' or command=='test ground pets' then
+  if command=='test results' or command=='test start' or command=='test stop' or command=='test pets' or command=='test multi' or command=='test ground' or command=='test ground pets' then
     local ok,err=pcall(function()
       if not ReboundMechanicTests then error('Mechanic tests are not loaded.') end
       if command=='test start' then ReboundMechanicTests:Start()

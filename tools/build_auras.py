@@ -60,6 +60,10 @@ def render():
             continue
         assert sid in MECHANICS and sid in GAPS and sid in RESOURCES,label
         source={(r['spellId'],r['kind']):r for r in evidence['records'] if r['className']==token and r['specIndex']==index}
+        # WA templates list only the cast. SimC 735-02, spell_query=spell.id=217200
+        # effect 2 targets Active Pet, lasts 8 seconds and stacks 3 times.
+        if sid==253:
+            source[217200,'buff']=dict(name='Dire Frenzy',kind='buff',unit='pet',line=None)
         by_name={norm(t['name']):(i+1,t['id']) for i,t in enumerate(talents)}
         talent_actions={a['id']:(i+1,t['id']) for i,t in enumerate(talents) for a in t.get('grants',[])}
         trackers=[]; pending=[]
@@ -89,6 +93,8 @@ def render():
             t=add(f'aura_{spell}',r['name'],kind,spell,auraId=spell,stacks=spell in STACKS,
                   evidenceLine=r['line'],unit=r.get('unit'))
             if gate:t.update(talent=gate[0],talentId=gate[1])
+            if sid==253 and spell==217200:
+                t.update(evidenceSource='SimC 735-02 build 25901, spell 217200 effect 2',maxStacks=3)
             if spell in MAINTENANCE_AURAS:
                 t.update(missing=True,combat=True)
         actions=record.get('abilities')
@@ -115,6 +121,16 @@ def render():
         p=dict(templateVersion=9,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
                group=dict(id=group,uid=f'RB{sid:03d}Group1',key=f'{token}.{sid}'),trackers=trackers,
                summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
+        # Keep the Hunter combat reference small. These spells are not long-CD alerts.
+        anchors={253:{34026,120679,217200},254:{204147,214579},255:{190928,202800,200163,212436}}
+        if sid in anchors:
+            p['templateVersion']=11
+            for t in trackers:
+                if t['kind']!='cooldown':continue
+                t.update(cooldownOnly=False,combatAnchor=t['castId'] in anchors[sid],
+                         showCharges=t['castId'] in {120679,217200,214579,190928,200163,212436})
+            extra=' Dire Frenzy pet stacks are separate from spell charges.' if sid==253 else ''
+            p['summary']=f'{cls.upper()} / {name.upper()} - COMBAT TRACKERS\n\nFocus, core attacks, cooldowns and active effects. Tracked combat icons stay visible when ready. Grey means cooling down with no charge available. Remaining charges and next recharge are shown separately.{extra}\n\nPending: {GAPS[sid]}'
         for t in trackers:t['id']=group+' / '+t['label']+(' ('+t['kind']+')' if t['kind'] in ('buff','debuff','group_aura') else '')
         assert len({t['id'] for t in trackers})==len(trackers),label
         packages.append(p)
@@ -164,11 +180,11 @@ def render():
           've [WW/Frost](WEAKAURAS_SPEC_AUDIT.tr.md) denetimlerindedir.','',
           'Healer grup auraları yalnız oyuncunun uyguladıklarını sayar: etkilenen kişi sayısı ve',
           'ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.',
-          'CD ikonları GCD hariç gerçek cooldown sırasında görünür; hazır spellerle ekran doldurulmaz.',
+          'Hunter v11 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.',
           'Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.',
           'Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.','',
           'Kaynaklar altta; 32px mekanik ikonları ayrı, 24px cooldown ikonları ayrı satırlardadır.',
-          'Cooldownlar yalnız savaşta yeniden dolarken görünür; charge takibi korunur.',
+          'Hunter paketlerinde kullanım hakları ve sonraki hak süresi ayrı gösterilir.',
           'Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.','',
           '## Paketler','', '| Spec | Tanım | Açık mekanikler |','| --- | --- | --- |']
     for a in audits:

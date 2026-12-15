@@ -30,6 +30,34 @@ local function same(a,b)
  for k in pairs(b)do if a[k]==nil then return false end end
  return true
 end
+-- Reproduce the legacy Hunter profile: slot 3 fires on an invisible main bar.
+local legacy=reset()
+local E=ElvUI[1]
+local oldUpdate,oldProfile=E.UpdateAll,E.data.GetCurrentProfile
+local updates=0
+E.UpdateAll=function()updates=updates+1 end
+local anchor='BOTTOM,ElvUIParent,BOTTOM,0,'
+legacy.movers.ElvAB_1=anchor..28
+legacy.movers.ElvAB_2=anchor..28
+legacy.movers.ElvAB_3=anchor..66
+legacy.actionbar.bar1.visibility='[vehicleui][possessbar][overridebar] show; hide'
+bindings['3']='ACTIONBUTTON3';slots[3]={kind='spell',id=19574}
+E.data.GetCurrentProfile=function()return 'Personal' end
+g:RepairWorkspaceBar();assert(updates==0)
+E.data.GetCurrentProfile=function()return 'Rebound' end
+g:RepairWorkspaceBar();g:RepairWorkspaceBar()
+assert(updates==1 and legacy.actionbar.bar1.visibility=='[petbattle] hide; show')
+assert(legacy.movers.ElvAB_1==anchor..28 and legacy.movers.ElvAB_2==anchor..66 and legacy.movers.ElvAB_3==anchor..104)
+assert(legacy.movers.ElvAB_4=='CUSTOM 4' and legacy.actionbar.bar1.paging.custom=='KEEP')
+assert(g:ResolveWorkspaceBinding(bindings['3']).id==19574)
+for i=1,4 do
+ local row=legacy.actionbar['bar'..i]
+ row.buttonsize=32;row.buttonspacing=3;row.buttonsPerRow=12
+end
+g:RepairWorkspaceBar();g:RepairWorkspaceBar()
+assert(updates==2 and legacy.movers.ElvAB_3==anchor..92 and legacy.actionbar.bar3.buttonsize==29)
+assert(legacy.movers.ElvAB_4=='CUSTOM 4' and legacy.actionbar.bar4.buttonsize==32)
+E.UpdateAll=oldUpdate;E.data.GetCurrentProfile=oldProfile
 reset()
 slots[49]={kind='spell',id=29722};slots[50]={kind='spell',id=29722} -- preserve duplicate and position
 macros[1]={name='Personal',body='/use 13\n/cast Incinerate'};slots[13]={kind='macro',id=1}
@@ -48,6 +76,40 @@ review=ui:Preview();slots[1]={kind='spell',id=99};assert(not pcall(ui.Apply,ui,r
 review=ui:Preview();bindings.Z='JUMP';assert(not pcall(ui.Apply,ui,review));bindings.Z=nil
 -- Save / restore keeps unbound actions too.
 ui:Save();local saved=g:CaptureWorkspace();slots[49]=nil;ui:RestoreSaved();assert(same(saved.slots,g:CaptureWorkspace().slots))
+-- Fresh mode clears only bar shortcuts and direct actions represented on bars.
+reset()
+slots[49]={kind='spell',id=29722}
+bindings={W='MOVEFORWARD',A='STRAFELEFT',F8='TOGGLEBAG1',Q='MULTIACTIONBAR2BUTTON2',E='MULTIACTIONBAR2BUTTON1',
+ ['SHIFT-E']='MULTIACTIONBAR2BUTTON1',BUTTON4='ELVUIBAR6BUTTON12',['1']='ACTIONBUTTON1',R='SPELL Incinerate',T='PETATTACK'}
+bindings['SHIFT-1']='ACTIONBUTTON1'
+bindings['2']='MULTIACTIONBAR2BUTTON3'
+bindings['3']='STRAFERIGHT'
+local initial=g:CaptureWorkspace()
+ui:Save();bindings.Z='JUMP'
+local prior=g:CaptureWorkspace()
+local freshReview=ui:Preview(true)
+assert(freshReview.resetCount==6 and freshReview.text:find('SHIFT%-E') and same(prior.keys,g:LiveBindingMap()))
+bindings.H='JUMP';assert(not pcall(ui.Apply,ui,freshReview));bindings.H=nil
+assert(not g.freshKeys and not g.requestedWorkspace)
+ui:Apply(ui:Preview(true))
+assert(slots[49].id==29722 and slots[50])
+local expected={W='MOVEFORWARD',A='STRAFELEFT',F8='TOGGLEBAG1',Z='JUMP',T='PETATTACK',
+ ['1']='ACTIONBUTTON1',['2']='MULTIACTIONBAR2BUTTON3',['3']='STRAFERIGHT',['0']='ACTIONBUTTON10',['-']='ACTIONBUTTON11',['=']='ACTIONBUTTON12'}
+for i=4,9 do expected[tostring(i)]='ACTIONBUTTON'..i end
+assert(same(g:LiveBindingMap(),expected) and not slots[51])
+bindings['1']=nil
+assert(ui:Preview(true).text:find('RESTORE 1 -> ACTIONBUTTON1',1,true))
+ui:Apply(ui:Preview(true));assert(same(g:LiveBindingMap(),expected))
+assert(ui:Preview(true).resetCount==0)
+bindings.X='ACTIONBUTTON1'
+ui:RestoreSaved(true);assert(same(prior.keys,g:LiveBindingMap()) and same(prior.slots,g:CaptureWorkspace().slots))
+ui:RestoreSaved();assert(same(initial.keys,g:LiveBindingMap()))
+local save=SaveBindings
+local attempts=0
+SaveBindings=function()attempts=attempts+1;return attempts>1 end
+assert(not pcall(ui.Apply,ui,ui:Preview(true)))
+assert(attempts==2 and same(initial.keys,g:LiveBindingMap()) and same(initial.slots,g:CaptureWorkspace().slots))
+SaveBindings=save
 -- Full relevant bars fail without moving a single existing action.
 reset();for slot=25,72 do slots[slot]={kind='spell',id=900000+slot}end
 assert(not pcall(ui.Preview,ui));assert(slots[49].id==900049)
@@ -71,6 +133,8 @@ for spec in pairs(ReboundPlannerData)do
  assert(#g:WorkspaceRows()==0)
  function GetTalentInfo(row,col)return nil,nil,nil,col==2 end
  assert(#g:WorkspaceRows()==0);ui:Apply(ui:Preview());assert(same(placed.slots,g:CaptureWorkspace().slots))
+ bindings.Q='ACTIONBUTTON1';ui:Apply(ui:Preview(true))
+ assert(not bindings.Q and not bindings.E and same(placed.slots,g:CaptureWorkspace().slots))
  function GetTalentInfo()return nil,nil,nil,false end
 end
 assert(tiers==195);workspaceTalentCases=tiers

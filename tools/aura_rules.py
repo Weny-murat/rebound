@@ -11,7 +11,7 @@ MECHANICS = {
     65: [54149,216413,31842,105809,214202,53563,156910,200025,223306,200652,498],
     66: [132403,188370,152262,31850,86659,31884,209388,209540,204018],
     70: [223819,224668,209785,217020,197277,184662,31884,205191,213757],
-    253: [19574,118455,185791,193530,186265,194386,131894],
+    253: [19574,217200,118455,185791,193530,186265,194386,131894],
     254: [223138,187131,185365,194594,193534,199803,193526,204090,194599,186265],
     255: [190931,201081,185855,118253,194279,194858,186289,186265],
     259: [703,1943,32645,79140,192759,192925,193641,193538,245389,2818,31224,5277],
@@ -64,7 +64,7 @@ TALENT_ALIASES = {
     224509:'Spirit Bomb',
 }
 
-STACKS = {188923,200875,202539,202602,224668,217020,204090,199803,190931,201081,
+STACKS = {217200,194594,188923,200875,202539,202602,224668,217020,204090,199803,190931,201081,
           193538,194249,197937,195181,194310,216695,199646,53390,16246,205495,210714,
           79683,205025,116267,194329,44544,205473,195418,205766,195630,202090,
           164545,164547,145152,192081,192090,203975,207640,203981}
@@ -95,7 +95,7 @@ GAPS = {
     65:'Beacon assignment/absence validation, mastery distance and exact absorbs.',
     66:'Shield of the Righteous coverage gaps and Consecration position; exact absorbs.',
     70:'Judgment target switching and Holy Power overflow advice.',
-    253:'Dire Beast/Dire Frenzy guardian duration and pet-specific Frenzy stacks.',
+    253:'Dire Beast guardian duration. Live confirmation of pet Frenzy stack timing.',
     254:'Vulnerable remaining-cast budget and multi-target Marked Shot eligibility.',
     255:'Mongoose charge/Fury decision window and pet-specific interactions.',
     259:'Bleed snapshot comparison, pandemic refresh decision and multi-target planning.',

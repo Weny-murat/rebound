@@ -59,9 +59,19 @@ for _,defs in pairs(ReboundAuraPackages) do
   local coreTop,cdBottom=0,10000
   for i,r in ipairs(active) do
     if r.data.reboundAura.lane=='cooldown' then cdBottom=math.min(cdBottom,pos[i][2])
-    else coreTop=math.max(coreTop,pos[i][2]+r.data.height) end
+    elseif defs.class~='HUNTER' or r.data.reboundAura.lane=='core' then coreTop=math.max(coreTop,pos[i][2]+r.data.height) end
   end
   assert(cdBottom>=coreTop,defs.group.id..' cooldown displaced a mechanic')
+  if defs.class=='HUNTER' then
+    local subset,expected={},{}
+    for i,r in ipairs(active) do
+      if r.data.reboundAura.lane~='mechanic' or r.data.regionType=='aurabar' then
+        subset[#subset+1]=r; expected[#expected+1]=pos[i]
+      end
+    end
+    local simple={};grow(simple,subset)
+    for i,pair in ipairs(expected) do assert(simple[i][1]==pair[1] and simple[i][2]==pair[2]) end
+  end
   count=count+1
 end
 assert(count==36)

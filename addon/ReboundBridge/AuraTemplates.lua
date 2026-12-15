@@ -42,7 +42,8 @@ function ReboundAuraTemplates:Build(defs)
   local group=base(defs.group,'dynamicgroup',defs)
   group.controlledChildren={}; group.scale=1
   group.anchorPoint='BOTTOM'; group.selfPoint='BOTTOM'; group.yOffset=280
-  group.grow='CUSTOM'; group.customGrow=ReboundAuraTemplates.compactGrow
+  local hunter=defs.class=='HUNTER'
+  group.grow='CUSTOM'; group.customGrow=hunter and ReboundAuraTemplates.hunterGrow or ReboundAuraTemplates.compactGrow
   group.sort='none'; group.animate=false; group.useLimit=false
   group.space=4; group.rowSpace=4; group.columnSpace=4
   group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Built-in triggers only; live acceptance pending.'
@@ -114,7 +115,8 @@ function ReboundAuraTemplates:Build(defs)
           unitExists=false,showClones=false,combineMode='showLowest',
           useGroup_count=def.kind=='group_aura' or nil,group_countOperator='>',group_count='0'})
         if def.stacks then
-          data.subRegions[1]=text('%s','INNER_TOPRIGHT',11)
+          data.subRegions[1]=text(def.maxStacks and ('%stacks/'..def.maxStacks) or hunter and '%stacks' or '%s','INNER_TOPRIGHT',11)
+          if hunter then data.subRegions[1].text_color={1,.82,.22,1} end
           data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOMLEFT',10)
         end
         if def.kind=='multi_aura' then data.subRegions[#data.subRegions+1]=text('%unitName','OUTER_TOP',10) end
@@ -135,9 +137,21 @@ function ReboundAuraTemplates:Build(defs)
         end
       elseif def.kind=='cooldown' or def.kind=='charges' then
         trigger(data,{type='status',event='Cooldown Progress (Spell)',unevent='auto',spellName=def.castId,
-          use_exact_spellName=true,use_genericShowOn=true,genericShowOn=def.kind=='charges' and 'showAlways' or 'showOnCooldown',
-          track=def.kind=='charges' and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false,
+          use_exact_spellName=true,use_genericShowOn=true,genericShowOn=(hunter or def.kind=='charges') and 'showAlways' or 'showOnCooldown',
+          track=(def.showCharges or def.kind=='charges') and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false,
           use_matchedRune=defs.class=='DEATHKNIGHT'})
+        if hunter then
+          data.progressPrecision=0
+          if def.showCharges then
+            data.subRegions={text('%charges/%maxCharges','INNER_TOPRIGHT',11),text('%p','INNER_BOTTOMLEFT',10)}
+            data.subRegions[1].text_color={.25,.9,1,1}
+          end
+          -- A partial recharge still leaves the spell usable. Never grey it
+          -- solely because the recharge clock is running.
+          local unavailable=def.showCharges and {trigger=1,variable='charges',op='==',value=0}
+            or {trigger=1,variable='onCooldown',value=1}
+          data.conditions={{check=unavailable,changes={{property='desaturate',value=true}}}}
+        end
         if def.kind=='charges' then data.subRegions[1].text_text='%charges/%maxCharges' end
       elseif def.kind=='service_cd' then
         data.triggers.disjunctive='any'; data.triggers.activeTriggerMode=-10
@@ -167,7 +181,9 @@ function ReboundAuraTemplates:Build(defs)
           use_genericShowOn=true,genericShowOn='showOnCooldown'})
       else error('Unsupported Rebound aura template: '..tostring(def.kind)) end
       -- Do not warn a dead/ghost player to maintain buffs, mana or preparation.
-      if def.kind~='service_cd' and def.kind~='combo' then
+      -- Focus has no maintenance warning. Let the native Power trigger drive
+      -- the bar independently of the mount / vehicle Conditions trigger.
+      if def.kind~='service_cd' and def.kind~='combo' and not (def.kind=='resource' and def.powerType==2) then
         trigger(data,{type='status',event='Conditions',unevent='auto',use_alive=true,use_vehicle=false,use_mounted=false,use_HasPet=def.petRequired and true or nil})
       end
     else
@@ -206,8 +222,15 @@ function ReboundAuraTemplates:Build(defs)
       data.subRegions=kept
     end
     -- A common hierarchy: mechanic state first, recharge information second.
-    local secondary=def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' or def.kind=='item_cd'
-    if def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' then
+    local secondary=not def.combatAnchor and (def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' or def.kind=='item_cd')
+    if hunter and def.kind=='cooldown' then
+      data.load.use_combat=true
+      -- Dire Frenzy replaces Dire Beast. Avoid two icons on clients which
+      -- still report the base spell as known after a talent change.
+      if defs.specId==253 and def.castId==120679 then
+        data.load.use_talent=false;data.load.talent={multi={[4]=true,[6]=true}}
+      end
+    elseif def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' then
       -- Keep native cooldown timing. A separate duration gate suppresses short
       -- rotational CDs without hiding the last seconds of a major cooldown.
       local ids=def.spellIds or {def.castId}
@@ -228,6 +251,7 @@ function ReboundAuraTemplates:Build(defs)
       end
     end
     data.reboundAura.lane=secondary and 'cooldown' or 'mechanic'
+    if def.combatAnchor then data.reboundAura.lane='core' end
     if secondary then
       data.width=24; data.height=24
       data.load.use_combat=true
@@ -281,6 +305,31 @@ ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
   states['']={show=true,changed=true,progressType='static',value=1,total=1,
     icon=GetSpellTexture(spellID),name=repeated and 'Repeated\nchange attack' or 'Last attack\navoid repeat',spellId=spellID}
   return true
+end]]
+
+-- A proc coming or going must never move the Hunter's cooldown rows.
+ReboundAuraTemplates.hunterGrow = [[function(positions, active)
+  local lanes={bar={},core={},cooldown={},mechanic={}}
+  for i,region in ipairs(active) do
+    local meta=region.data.reboundAura or {}
+    local row=meta.layout=='bar' and lanes.bar or lanes[meta.lane] or lanes.mechanic
+    row[#row+1]=i
+  end
+  local y=0
+  local function pack(row,columns,step)
+    for start=1,#row,columns do
+      local count=math.min(columns,#row-start+1)
+      for n=1,count do
+        local index=row[start+n-1]
+        positions[index]={(n-(count+1)/2)*step,y,true}
+      end
+      y=y+step
+    end
+  end
+  pack(lanes.bar,1,22)
+  pack(lanes.core,8,36)
+  pack(lanes.cooldown,10,28)
+  pack(lanes.mechanic,8,36)
 end]]
 
 -- Presentation only: pack visible trackers without holes or spell-specific rules.

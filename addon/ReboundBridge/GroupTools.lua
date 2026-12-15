@@ -1,0 +1,1252 @@
+do
+-- Standalone, per-character/spec layout. Only the editor accepts mouse input.
+ReboundLayout={targets={},handles={},rows={}}
+local L=ReboundLayout
+local order={'timers','advice','partyCD','raidCD','partyDebuff','raidDebuff'}
+local modules={
+ timers={label='Boss timers',base=100,min=65,max=150,step=5,w=210,h=86,x=284,y=164},
+ advice={label='Dungeon advice',base=100,min=65,max=150,step=5,w=264,h=76,x=-86,y=178},
+ partyCD={label='Party cooldowns',base=22,min=16,max=32},
+ raidCD={label='Raid cooldowns',base=22,min=16,max=30},
+ partyDebuff={label='Party debuffs',base=18,min=12,max=32},
+ raidDebuff={label='Raid debuffs',base=18,min=12,max=22},
+}
+local function clamp(n,lo,hi) return math.max(lo,math.min(hi,n)) end
+local function spec()
+ local i=GetSpecialization and GetSpecialization()
+ return i and GetSpecializationInfo(i) or 0
+end
+local empty={}
+local function settings(key)
+ local db=ReboundLayoutDB and ReboundLayoutDB[spec()]
+ return db and db[key] or empty
+end
+function L:Enabled(key) return not settings(key).hidden end
+function L:Size(key,default)
+ local m=modules[key]
+ return clamp(tonumber(settings(key).size) or default or m.base,m.min,m.max)
+end
+-- Positions are the top centre of the entire stack, in UIParent coordinates.
+local function geometry(key)
+ local m,s=modules[key],settings(key)
+ local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+ local scale=L:Size(key)/100
+ local width,height=m.w*scale,m.h*scale
+ local x,y=w/2+m.x,h/2+m.y
+ if key=='advice' then x=math.max(x,476+width/2) end
+ if s.x and s.y then x,y=s.x*w,s.y*h end
+ return clamp(x,width/2,w-width/2),clamp(y,height,h),width,height,scale
+end
+local function position(f,key,handle)
+ local x,y,w,h,scale=geometry(key)
+ if handle then f:SetSize(w,h);scale=1 else f:SetScale(scale) end
+ f:ClearAllPoints()
+ f:SetPoint('TOP',UIParent,'BOTTOMLEFT',x/scale,y/scale)
+end
+local function shownSize(key)
+ if key=='raidDebuff' then
+  local preview=ReboundGroupTools.preview
+  local i=GetSpecialization and GetSpecialization()
+  local healer=i and select(5,GetSpecializationInfo(i))=='HEALER'
+  return L:Size(key,preview and preview.count==40 and 16 or healer and 20 or 18)
+ end
+ return L:Size(key)
+end
+function L:Attach(f,key)
+ self.targets[f]=key
+ position(f,key)
+end
+function L:Refresh()
+ for f,key in pairs(self.targets) do position(f,key) end
+ if not self.open then return end
+ for key,row in pairs(self.rows) do
+  local m=modules[key]
+  local on=self:Enabled(key)
+  row.toggle:SetText(on and '|cff73dfbdOn|r' or '|cff999999Off|r')
+  row.value:SetText(shownSize(key)..(m.w and '%' or ' px'))
+  if m.w then
+   local f=self.handles[key]
+   position(f,key,true)
+   local x,y,w,h=geometry(key)
+   f.title:SetText(('%s\n%d x %d   /   X %d  Y %d'):format(m.label,w,h,x,y))
+   if on then f:Show() else f:Hide() end
+  end
+ end
+end
+local function save(key,field,a,b)
+ if InCombatLockdown() then return end
+ local id=spec()
+ ReboundLayoutDB=ReboundLayoutDB or {}
+ local db=ReboundLayoutDB[id] or {}
+ ReboundLayoutDB[id]=db
+ local s=db[key] or {}
+ if field=='reset' then db[key]=nil
+ else
+  db[key]=s
+  if field=='position' then s.x,s.y=a,b else s[field]=a end
+ end
+ L:Refresh()
+ if not modules[key].w then ReboundGroupTools:LayoutChanged() end
+end
+local function movable(f,key)
+ f:SetMovable(true);f:EnableMouse(true);f:SetClampedToScreen(true)
+ f:RegisterForDrag('LeftButton')
+ f:SetScript('OnDragStart',function()
+  if L.open and not InCombatLockdown() then f:StartMoving();L.drag=f end
+ end)
+ f:SetScript('OnDragStop',function()
+  if L.drag~=f then return end
+  f:StopMovingOrSizing();L.drag=nil
+  if key then
+   local x=f:GetCenter()
+   save(key,'position',x/UIParent:GetWidth(),f:GetTop()/UIParent:GetHeight())
+  end
+ end)
+end
+local function label(f,x,y,w,str)
+ local t=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+ t:SetPoint('TOPLEFT',x,-y);t:SetSize(w,24);t:SetText(str)
+ return t
+end
+local function button(f,x,y,w,str,fn)
+ local b=ReboundUI:NewButton(f)
+ b:SetSize(w,24);b:SetPoint('TOPLEFT',x,-y);b:SetText(str);b:SetScript('OnClick',fn)
+ return b
+end
+local function addRow(panel,key,y)
+ local m=modules[key]
+ if m.w then
+  local h=CreateFrame('Frame',nil,UIParent)
+  h:SetFrameStrata('DIALOG');ReboundUI:Panel(h);movable(h,key)
+  h:SetBackdropBorderColor(.19,.78,.78,1)
+  h.title=h:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+  h.title:SetAllPoints();L.handles[key]=h
+ end
+ local row={}
+ L.rows[key]=row
+ label(panel,12,y,118,m.label):SetJustifyH('LEFT')
+ row.toggle=button(panel,134,y,44,'',function()save(key,'hidden',L:Enabled(key))end)
+ local function adjust(n)
+  save(key,'size',clamp(shownSize(key)+n*(m.step or 1),m.min,m.max))
+ end
+ if m.w then
+  local handle=L.handles[key]
+  handle:EnableMouseWheel(true)
+  handle:SetScript('OnMouseWheel',function(_,delta)
+   if not L.drag then adjust(delta>0 and 1 or -1) end
+  end)
+ end
+ row.less=button(panel,186,y,26,'-',function()adjust(-1)end)
+ row.value=label(panel,212,y,54,'')
+ row.more=button(panel,266,y,26,'+',function()adjust(1)end)
+ row.reset=button(panel,300,y,58,'Reset',function()save(key,'reset')end)
+end
+local function frameControls(p)
+ local box=CreateFrame('Frame',nil,p)
+ box:SetSize(346,90);box:SetPoint('TOPLEFT',12,-228)
+ L.controls={box=box,title=label(box,0,0,264,'')}
+ L.controls.title:SetJustifyH('LEFT')
+ L.controls.reset=button(box,270,0,76,'Reset',function()ReboundGroupTools:AdjustFrame('reset')end)
+ local function control(key,name,x)
+  local row={}
+  L.controls[key]=row
+  label(box,x,26,110,name)
+  row.less=button(box,x,52,26,'-',function()ReboundGroupTools:AdjustFrame(key,-1)end)
+  row.value=label(box,x+26,52,58,'')
+  row.more=button(box,x+84,52,26,'+',function()ReboundGroupTools:AdjustFrame(key,1)end)
+ end
+ control('width','Width',0)
+ control('height','Height',118)
+ control('opacity','Opacity',236)
+ box:Hide()
+end
+local function build()
+ local p=CreateFrame('Frame','ReboundLayoutEditor',UIParent)
+ L.panel=p;p:SetSize(370,266);p:SetPoint('BOTTOM',UIParent,'BOTTOM',0,24)
+ p:SetFrameStrata('FULLSCREEN_DIALOG');ReboundUI:Panel(p);movable(p)
+ label(p,12,6,346,'REBOUND  /  Drag to move  /  Scroll to resize  /  Auto-save')
+ for i,key in ipairs(order) do addRow(p,key,34+(i-1)*28) end
+ L.note=label(p,12,200,346,'')
+ frameControls(p)
+ local function preview(n)
+  ReboundGroupTools:PreviewGroup(n)
+  L:Refresh()
+ end
+ local foot=CreateFrame('Frame',nil,p)
+ foot:SetSize(370,36);foot:SetPoint('BOTTOM',p,'BOTTOM',0,0)
+ button(foot,12,0,82,'Party',function()preview(5)end)
+ button(foot,100,0,82,'Raid',function()preview(20)end)
+ button(foot,188,0,82,'Raid 40',function()preview(40)end)
+ button(foot,276,0,82,'Done',function()L:Close()end)
+end
+function L:Close()
+ if not self.open then return end
+ self.open=false
+ if self.drag then self.drag:StopMovingOrSizing();self.drag=nil end
+ self.panel:Hide()
+ self.controls.box:Hide();self.panel:SetHeight(266)
+ for _,f in pairs(self.handles) do f:Hide() end
+ ReboundGroupTools:PreviewGroup(nil)
+end
+function L:Toggle()
+ if self.open then self:Close();return end
+ if InCombatLockdown() or ReboundBossMods.encounter then print('Rebound: edit layout outside combat.');return end
+ local t=ReboundTimerTools
+ if t.demo then t.returnMenu=false;t:EndTest() end
+ if t.frame then t.frame:Hide() end
+ if ReboundNativeWorkspaceFrame then ReboundNativeWorkspaceFrame:Hide() end
+ if not self.panel then build() end
+ self.open=true;self.panel:Show();self:Refresh()
+ self.note:SetText('Select a group to move, resize or change opacity.')
+end
+function L:Event(event,unit)
+ if event=='PLAYER_SPECIALIZATION_CHANGED' and unit and unit~='player' then return end
+ if event=='PLAYER_REGEN_DISABLED' or event=='ENCOUNTER_START' or event=='PLAYER_SPECIALIZATION_CHANGED' then self:Close() end
+ self:Refresh()
+end
+end
+
+-- Legion 7.3.5. Never communicate with other players or inspect them actively.
+ReboundGroupTools={}
+local G=ReboundGroupTools
+local layout=ReboundLayout
+local members,owners={},{}
+local function enabled() return not ReboundSettings or ReboundSettings.groupTools~=false end
+local function profile()
+ local E=ElvUI and ElvUI[1]
+ if E and E.initialized and E.data and E.data:GetCurrentProfile()=='Rebound' then return E.data.profile,E end
+end
+local frameTypes={
+ [5]={key='party',name='Party',width=170,height=46,minW=110,maxW=300,minH=34,maxH=84},
+ [20]={key='raid',name='Raid',width=82,height=32,minW=70,maxW=170,minH=26,maxH=64},
+ [40]={key='raid40',name='Raid 40',width=82,height=26,minW=70,maxW=150,minH=26,maxH=54},
+}
+local function frameStyle(db,key)
+ return db and db.reboundFrameStyle and db.reboundFrameStyle[key]
+end
+local function opacity(db,key)
+ local style=frameStyle(db,key)
+ return style and style.opacity or 100
+end
+local function playerSpec()
+ local index=GetSpecialization()
+ if index then return GetSpecializationInfo(index) end
+end
+local function role()
+ local _,_,_,_,r=playerSpec()
+ return r or 'DAMAGER'
+end
+local function field(db,path)
+ local t,key=db
+ for part in path:gmatch('[^.]+') do
+  if key then t=t[key];if type(t)~='table' then return end end
+  key=part
+ end
+ return t,key
+end
+-- Only touch fields owned by the group preset. Preserve unrelated custom
+-- layout, global aura filters, and the user's own per-class buff watch list.
+function G:Style(db,r,on)
+ local backup=db.reboundGroupDefaults or {}
+ local dirty=false
+ if not on then
+  for path,entry in pairs(backup) do
+   local t,key=field(db,path)
+   if t and t[key]==entry.applied then t[key]=entry.original;dirty=true end
+  end
+  db.reboundGroupDefaults=nil
+  return dirty
+ end
+ if not db.unitframe or not db.unitframe.units then return false end
+ db.reboundGroupDefaults=backup
+ local function set(path,value)
+  local t,k=field(db,path)
+  if not t then return end
+  local old=backup[path]
+  if old and old.applied~=t[k] then return end -- subsequent manual edits win
+  if t[k]==value then return end
+  if not old then old={original=t[k]};backup[path]=old end
+  old.applied=value;t[k]=value;dirty=true
+ end
+ -- These are the frames people actually see when testing outside a party.
+ -- Keep the user's anchors, alternate layouts and personal text tags intact.
+ for _,name in ipairs({'player','target','focus','pet','targettarget'}) do
+  local unit=db.unitframe.units[name]
+  if unit then
+   local main=name=='player' or name=='target'
+   local path='unitframe.units.'..name..'.'
+   if unit.colorOverride~='FORCE_OFF' then set(path..'colorOverride','FORCE_ON') end
+   if unit.name and unit.name.text_format=='[namecolor][name:short]' then
+    set(path..'name.text_format',main and '[name:medium]' or '[name:short]')
+   end
+   if main then
+    if unit.width==180 or unit.width==204 then
+     set(path..'width',170)
+     if unit.castbar and (unit.castbar.width==180 or unit.castbar.width==204) then set(path..'castbar.width',170) end
+    end
+    if unit.height==44 or unit.height==40 or unit.height==56 or unit.height==38 then set(path..'height',34) end
+    if unit.portrait and unit.width==170 then
+     -- Use ElvUI's own inset geometry. Health and power both stop at its edge.
+     set(path..'orientation',name=='player' and 'LEFT' or 'RIGHT')
+     set(path..'portrait.style','2D')
+     set(path..'portrait.overlay',false)
+     set(path..'portrait.width',32)
+     if unit.portrait.style=='2D' and not unit.portrait.overlay and unit.portrait.width==32 then
+      set(path..'portrait.enable',true)
+     end
+    end
+    if unit.power and not unit.power.detachFromFrame and (unit.power.height==7 or unit.power.height==5 or unit.power.height==10) then
+     set(path..'power.enable',true)
+     set(path..'power.width','fill')
+     set(path..'power.offset',0)
+     set(path..'power.height',6)
+    end
+    if name=='player' and unit.classbar and not unit.classbar.detachFromFrame then
+     set(path..'classbar.height',6)
+     set(path..'classbar.spacing',2)
+    end
+    if unit.name and unit.name.text_format=='[name:medium]' then
+     set(path..'name.text_format','[name:short]')
+     set(path..'name.position','LEFT')
+     set(path..'name.yOffset',0)
+    end
+    if unit.health and (unit.health.text_format=='[health:percent]' or unit.health.text_format=='[health:current-percent]') then
+     set(path..'health.text_format','[health:percent]')
+     set(path..'health.position','RIGHT')
+     set(path..'health.yOffset',0)
+    end
+   end
+  end
+ end
+ if db.movers and db.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380' then
+  set('movers.ElvUF_PartyMover','BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380')
+ end
+ for _,key in ipairs({'ElvUF_RaidMover','ElvUF_Raid40Mover'}) do
+  if db.movers and db.movers[key]=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380' then
+   set('movers.'..key,'BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380')
+  end
+ end
+ for _,name in ipairs({'party','raid','raid40'}) do
+  local party=name=='party'
+  local healer=r=='HEALER'
+  local cfg=db.unitframe.units[name]
+  local style=frameStyle(db,name)
+  local compact=name=='raid40' and cfg and cfg.growthDirection=='UP_RIGHT'
+   and ((style and style.resized) or ((cfg.height==42 or cfg.height==32 or cfg.height==26) and cfg.width==82))
+  local side=not party and cfg and (cfg.width==82 or (style and style.resized))
+  local key=party and 'partyDebuff' or 'raidDebuff'
+  local visible=layout:Enabled(key)
+  local size=layout:Size(key,compact and 16 or not party and healer and 20 or 18)
+  local function option(key,value) set('unitframe.units.'..name..'.'..key,value) end
+  if compact then
+   if not (style and style.resized) then option('height',26) end
+   if cfg.groupsPerRowCol==1 then option('groupsPerRowCol',2) end
+   if cfg.verticalSpacing==4 then option('verticalSpacing',2) end
+   if cfg.horizontalSpacing==4 then option('horizontalSpacing',2) end
+  elseif not party and cfg and cfg.height==42 and not (style and style.resized) then option('height',32) end
+  option('colorOverride','FORCE_ON')
+  option('rangeCheck',true)
+  option('threatStyle','GLOW')
+  option('healPrediction',r~='DAMAGER')
+  option('name.text_format','[name:short]')
+  option('name.position','TOPLEFT');option('name.yOffset',compact and -1 or -3)
+  option('health.position','BOTTOMRIGHT');option('health.yOffset',compact and 1 or 3)
+  option('name.xOffset',compact and 3 or healer and 11 or 4)
+  option('health.xOffset',side and visible and (-size-(compact and 5 or 6)) or healer and -11 or -4)
+  option('health.text_format',party and '[health:percent]' or '[health:deficit]')
+  option('buffIndicator.enable',healer)
+  option('buffIndicator.size',8)
+  option('debuffs.enable',party and visible)
+  option('rdebuffs.enable',not party and visible)
+  option('rdebuffs.showDispellableDebuff',true)
+  if party then
+   option('debuffs.priority',healer and 'Blacklist,Dispellable,Boss,RaidDebuffs,CCDebuffs,Whitelist'
+    or 'Blacklist,Boss,RaidDebuffs,CCDebuffs,Dispellable,Whitelist')
+   option('debuffs.anchorPoint','RIGHT');option('debuffs.attachTo','FRAME')
+   option('debuffs.xOffset',2);option('debuffs.yOffset',0)
+   option('debuffs.perrow',3);option('debuffs.numrows',1)
+   option('debuffs.sizeOverride',size);option('debuffs.clickThrough',true)
+  else
+   option('rdebuffs.size',size)
+   option('rdebuffs.xOffset',side and math.floor((cfg.width-size)/2)-2 or 0)
+   option('rdebuffs.yOffset',side and math.max(0,math.floor((cfg.height-size)/2)-1) or 0)
+  end
+ end
+ return dirty
+end
+
+-- Nominal seconds from the Legion spell data and local ExRT ExCD2 tables.
+-- A remote cast proves usage only. It cannot prove readiness or talent resets.
+local durations={
+ kick={[6552]=15,[96231]=15,[147362]=24,[187707]=15,[1766]=15,[15487]=45,
+  [47528]=15,[57994]=12,[2139]=24,[116705]=15,[106839]=15,[78675]=60,
+  [183752]=15,[19647]=24,[119910]=24,[115781]=24,[171140]=24},
+ defensive={[871]=240,[118038]=180,[184364]=120,[642]=300,[498]=60,[31850]=120,
+  [186265]=180,[31224]=90,[5277]=120,[47585]=120,[19236]=90,[48792]=180,
+  [55233]=90,[108271]=90,[45438]=240,[104773]=180,[122278]=120,[115203]=420,
+  [122470]=90,[22812]=60,[196555]=120,[198589]=60,[187827]=180},
+ external={[102342]=90,[47788]=240,[33206]=240,[6940]=150,[633]=600,
+  [116849]=180,[1022]=300,[204018]=180},
+ raid={[31821]=180,[204150]=180,[62618]=180,[98008]=180,[97462]=180,
+  [31842]=120,[64843]=180,[108280]=180,[740]=180,[115310]=180,[196718]=180,[207399]=300},
+ dispel={[4987]=8,[32375]=15,[527]=8,[51886]=8,[115450]=8,[2782]=8,
+  [89808]=10,[88423]=8,[77130]=8,[218164]=8,[213634]=8,[213644]=8},
+ cc={[119381]=45,[30283]=30,[192058]=45,[108199]=120,[46968]=40,
+  [179057]=60,[20549]=90,[132469]=30,[853]=60,[5211]=50,[19577]=60}
+}
+local categories={}
+for category,list in pairs(durations) do for spell in pairs(list) do categories[spell]=category end end
+local kicks={WARRIOR=6552,ROGUE=1766,DEATHKNIGHT=47528,SHAMAN=57994,MAGE=2139,
+ DEMONHUNTER=183752,[66]=96231,[70]=96231,[253]=147362,[254]=147362,[255]=187707,
+ [258]=15487,[268]=116705,[269]=116705,[102]=78675,[103]=106839,[104]=106839}
+local defensives={PALADIN=642,HUNTER=186265,ROGUE=31224,PRIEST=19236,DEATHKNIGHT=48792,
+ SHAMAN=108271,MAGE=45438,WARLOCK=104773,DRUID=22812,[71]=118038,[72]=184364,[73]=871,
+ [66]=31850,[250]=55233,[268]=115203,[269]=122470,[577]=198589,[581]=187827}
+local raidSpells={[65]=31821,[256]=62618,[257]=64843,[264]=98008,[105]=740,[270]=115310,
+ [577]=196718,[71]=97462,[72]=97462}
+local externals={[105]=102342,[257]=47788,[256]=33206,[65]=6940,[66]=6940,[270]=116849}
+local dispels={[65]=4987,[66]=213644,[70]=213644,[256]=527,[257]=527,[258]=213634,
+ [262]=51886,[263]=51886,[264]=77130,[105]=88423,[102]=2782,[103]=2782,[104]=2782,
+ [268]=218164,[269]=218164,[270]=115450}
+local function record(m)
+ local run=ReboundGroupRun
+ if not run or run.finished then return end
+ local row=run.players[m.guid]
+ if not row then
+  row={name=m.name,kicks=0,dispels=0,defensive=0,external=0,raid=0,cc=0}
+  run.players[m.guid]=row
+ end
+ return row
+end
+function G:Finish(reason)
+ local run=ReboundGroupRun
+ if not run or run.finished then return end
+ run.finished=time();run.reason=reason
+ ReboundLastGroupRun=run
+ ReboundGroupRun=nil
+ if reason=='Completed' then print('Rebound: dungeon report available in /rb > Group tools.') end
+end
+function G:Start(key,name,challenge)
+ ReboundGroupRun={key=key,name=name,started=time(),challenge=challenge,players={}}
+ for _,m in pairs(members) do record(m) end
+end
+local function member(unit,pet,old)
+ local guid=UnitGUID(unit)
+ if not guid then return end
+ local m=old[guid] or {guid=guid,ends={},last={}}
+ m.unit=unit;m.name=UnitName(unit) or '?'
+ m.me=UnitIsUnit(unit,'player')
+ local _,class=UnitClass(unit);m.class=class
+ local spec
+ if m.me then spec=playerSpec()
+ elseif GetInspectSpecialization and UnitIsConnected(unit) then spec=GetInspectSpecialization(unit) end
+ if spec and spec>0 then
+  if m.spec and m.spec~=spec then m.last={};m.ends={} end
+  m.spec=spec
+ end
+ members[guid]=m;owners[guid]=m
+ local petID=UnitGUID(pet)
+ if m.petID~=petID and m.class=='WARLOCK' then
+  m.last.kick=nil
+  for id in pairs(durations.kick) do m.ends[id]=nil end
+ end
+ m.petID=petID
+ if petID then owners[petID]=m end
+end
+function G:Roster(event)
+ local old=members;members={};owners={}
+ local name,kind,difficulty,_,_,_,_,instance=GetInstanceInfo()
+ local key=tostring(instance)..':'..tostring(difficulty)
+ local dungeon=kind=='party'
+ local raid=IsInRaid()
+ local count=GetNumGroupMembers()
+ self.mode=(kind=='arena' or kind=='pvp' or count<2) and 'Solo' or
+  (raid and (kind=='raid' or count>5)) and 'Raid' or dungeon and 'Dungeon' or 'Party'
+ if raid then
+  for i=1,count do member('raid'..i,'raidpet'..i,old) end
+ else
+  member('player','pet',old)
+  for i=1,count-1 do member('party'..i,'partypet'..i,old) end
+ end
+ if event=='CHALLENGE_MODE_COMPLETED' or event=='CHALLENGE_MODE_RESET' then
+  self:Finish(event=='CHALLENGE_MODE_COMPLETED' and 'Completed' or 'Reset')
+  self.closed=key
+ elseif event=='CHALLENGE_MODE_START' then
+  self.closed=nil;self:Start(key,name,true)
+ elseif event=='PLAYER_ENTERING_WORLD' or event=='ZONE_CHANGED_NEW_AREA' then
+  if ReboundGroupRun and (not dungeon or ReboundGroupRun.key~=key) then self:Finish('Left instance') end
+  if not dungeon then self.closed=nil end
+ end
+ if dungeon then
+  if not ReboundGroupRun and self.closed~=key and self.mode=='Dungeon' then self:Start(key,name,difficulty==8) end
+  for _,m in pairs(members) do record(m) end
+ end
+ if self.Stops then
+  self.Stops:Sync(dungeon and self.closed~=key and (ReboundGroupRun or key),members,owners,instance,difficulty)
+ end
+end
+function G:Observe(event,source,spell,now)
+ local m=owners[source]
+ if not m then return end
+ local row=record(m)
+ if event=='SPELL_INTERRUPT' and row then row.kicks=row.kicks+1 end
+ if event=='SPELL_DISPEL' and row then row.dispels=row.dispels+1 end
+ local category=categories[spell]
+ if not category or (event~='SPELL_CAST_SUCCESS' and event~='SPELL_INTERRUPT' and event~='SPELL_DISPEL') then return end
+ local seconds=durations[category][spell]
+ if spell==104773 and m.spec==267 then seconds=90 end
+ m.ends[spell]=now+seconds;m.last[category]=spell
+ if event=='SPELL_CAST_SUCCESS' and row and row[category] then row[category]=row[category]+1 end
+end
+function G:Report(run)
+ if not run then return 'No dungeon recorded yet.' end
+ local lines={run.name..'  /  '..(run.reason or 'In progress')..'  /  '..math.floor(((run.finished or time())-run.started)/60)..' min'}
+ local rows={}
+ for _,p in pairs(run.players) do
+  rows[#rows+1]=('%s   •   Kicks %d   Dispels %d   Def %d   External %d   Group %d   CC %d'):format(
+   p.name,p.kicks,p.dispels,p.defensive,p.external,p.raid,p.cc)
+ end
+ table.sort(rows)
+ for _,line in ipairs(rows) do lines[#lines+1]=line end
+ return table.concat(lines,'\n')
+end
+
+local function clock(seconds)
+ seconds=math.ceil(seconds)
+ if seconds>=60 then return ('%d:%02d'):format(math.floor(seconds/60),seconds%60) end
+ return tostring(seconds)
+end
+local function learned(id)
+ return IsPlayerSpell(id) or IsSpellKnown(id) or IsSpellKnown(id,true)
+end
+local function guess(m,category)
+ if category=='kick' then
+  if m.class=='WARLOCK' then
+   if m.me then
+    for _,id in ipairs({19647,115781,171140,119910}) do if learned(id) then return id end end
+   end
+   return
+  end
+  local id=kicks[m.spec] or kicks[m.class]
+  if not id and not m.spec then
+   local r=UnitGroupRolesAssigned(m.unit)
+   if r=='TANK' or r=='DAMAGER' then
+    if m.class=='PALADIN' then return 96231 end
+    if m.class=='MONK' then return 116705 end
+    if m.class=='PRIEST' then return 15487 end
+   end
+  end
+  return id
+ end
+ if category=='dispel' then return dispels[m.spec] end
+ if category=='defensive' then return defensives[m.spec] or defensives[m.class] end
+ if category=='external' then return externals[m.spec] end
+ if category=='raid' then return raidSpells[m.spec] end
+end
+local function remaining(m,id,now)
+ if m.me and learned(id) then
+  local start,duration=GetSpellCooldown(id)
+  if start and duration then return duration>1.6 and math.max(0,start+duration-now) or 0,false end
+ end
+ if m.ends[id] then return math.max(0,m.ends[id]-now),true end
+end
+local function timer(m,id,now)
+ local left,estimate=remaining(m,id,now)
+ if not left then return '?',nil end
+ return (estimate and '~' or '')..(left>0 and clock(left) or 'OK'),left
+end
+function G:Status(guid,category,now)
+ local m=members[guid]
+ if not m then return end
+ local id=m.last[category] or guess(m,category)
+ if m.me and (not id or not learned(id)) then
+  local preferred=guess(m,category)
+  if preferred and learned(preferred) then id=preferred
+  elseif not id or not m.ends[id] then
+   id=nil
+   for candidate in pairs(durations[category]) do
+    if learned(candidate) and (not id or candidate<id) then id=candidate end
+   end
+  end
+ end
+ if not id then return end
+ local text,left=timer(m,id,now)
+ -- Keep the most recent use in the main cell and show a second active
+ -- cooldown beneath it. A completed short timer must not mask a long one.
+ local other,otherText,otherLeft
+ if category~='kick' and self.mode~='Raid' then
+  for candidate in pairs(m.ends) do
+   if candidate~=id and categories[candidate]==category then
+    local value,remainingTime=timer(m,candidate,now)
+    if remainingTime and remainingTime>(otherLeft or 0) then
+     other,otherText,otherLeft=candidate,value,remainingTime
+    end
+   end
+  end
+ end
+ if other and (not left or left==0) then return other,otherText,otherLeft end
+ return id,text,left,other,otherText,otherLeft
+end
+local lockouts={[57723]=true,[57724]=true,[80354]=true,[95809]=true,[160455]=true,[264689]=true}
+function G:Shared(now)
+ local charges,cap,start,duration=GetSpellCharges(20484)
+ local res='--'
+ if charges and cap and cap>0 then
+  res=charges..'/'..cap
+  if charges<cap and start and duration and start+duration>now then res=res..' '..clock(start+duration-now) end
+ end
+ local lust='--'
+ for i=1,40 do
+  local name,_,_,_,_,_,expires,_,_,_,id=UnitDebuff('player',i)
+  if not name then break end
+  if lockouts[id] and expires and expires>now then lust=clock(expires-now);break end
+ end
+ return 'Battle rez  '..res..'     Lust lock  '..lust
+end
+
+-- Non-interactive, independent of protected ElvUI frames. Sample actual unit
+-- positions so role sorting, movable headers and roster changes stay aligned.
+local pool,alpha={},{}
+local used=0
+local function label(x,y,width,height)
+ used=used+1
+ local f=pool[used]
+ if not f then
+  f=CreateFrame('Frame',nil,UIParent)
+  f:SetFrameStrata('MEDIUM');f:EnableMouse(false)
+  f.bg=f:CreateTexture(nil,'BACKGROUND');f.bg:SetAllPoints();f.bg:SetColorTexture(.025,.04,.055,.76)
+  f.icon=f:CreateTexture(nil,'ARTWORK');f.icon:SetAllPoints();f.icon:SetTexCoord(.08,.92,.08,.92)
+  f.text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');f.text:SetAllPoints()
+  pool[used]=f
+ end
+ f:ClearAllPoints();f:SetPoint('LEFT',UIParent,'BOTTOMLEFT',x,y);f:SetSize(width,height)
+ local font=width==height and math.max(8,math.floor(height/2)) or 11
+ if f.fontSize~=font then f.text:SetFont(STANDARD_TEXT_FONT,font,'OUTLINE');f.fontSize=font end
+ f.icon:Hide();f.text:SetTextColor(.85,.9,.95);f:Show()
+ return f
+end
+local function badge(x,y,id,text,left,size)
+ local f=label(x,y,size,size)
+ if id then
+  local texture=GetSpellTexture(id)
+  f.icon:SetTexture(texture);f.icon:SetDesaturated(left==nil or left>0)
+  f.icon:SetAlpha(left==0 and .85 or .46);f.icon:Show()
+ end
+ if left==0 then
+  f.text:SetTextColor(.45,1,.65)
+ elseif left and left>=100 then
+  text=(text:sub(1,1)=='~' and '~' or '')..math.floor(left/60+.5)..'m'
+ elseif left and left>=60 then
+  text=(text:sub(1,1)=='~' and '~' or '')..math.ceil(left)
+ end
+ f.text:SetText(text or '?')
+end
+local function fade(texture,value)
+ if not texture then return end
+ if not alpha[texture] then alpha[texture]=texture:GetAlpha() end
+ local wanted=alpha[texture]*value
+ if math.abs(texture:GetAlpha()-wanted)>.001 then texture:SetAlpha(wanted) end
+end
+local function soften(f)
+ if f and f.Health and f:IsVisible() then
+  fade(f.Health:GetStatusBarTexture(),.87);fade(f.Health.bg,.72)
+ end
+end
+local raidFonts={}
+local function raidText(label)
+ if not label then return end
+ local face,size,flags=label:GetFont()
+ if face and size and math.abs(size-14)<.1 then
+  raidFonts[label]=size
+  label:SetFont(face,10,flags)
+ end
+end
+local function resetAlpha()
+ for texture,value in pairs(alpha) do texture:SetAlpha(value);alpha[texture]=nil end
+ for label,original in pairs(raidFonts) do
+  local face,size,flags=label:GetFont()
+  if face and size==10 then label:SetFont(face,original,flags) end
+  raidFonts[label]=nil
+ end
+end
+local columns={'kick','defensive','external','dispel','cc','raid'}
+local function collect(holder,rows)
+ if not holder or not holder:IsVisible() then return end
+ for _,header in ipairs(holder.groups or {holder}) do
+  if header:IsVisible() then
+   for _,f in ipairs({header:GetChildren()}) do
+    if f.Health and f.unit and f:IsVisible() and f:GetRight() then
+     local m=members[UnitGUID(f.unit)]
+     if m then
+      local scale=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
+      local _,y=f:GetCenter()
+      local right=f:GetRight()*scale
+      rows[#rows+1]={m=m,x=right,y=y*scale,top=f:GetTop()*scale,left=f:GetLeft()*scale}
+      if holder==ElvUF_Raid40 and f:GetTop()-y<=13.5 then
+       raidText(f.Name);raidText(f.Health.value)
+      end
+      soften(f)
+     end
+    end
+   end
+  end
+ end
+end
+ local examples={
+  {'WARRIOR','Warrior',92,'OK','~48',nil,nil,'~14','~95'},
+  {'DRUID','Druid',71,nil,'~23','~36','OK',nil,'~80'},
+  {'HUNTER','Hunter',100,'~12','OK',nil,nil,nil,nil},
+  {'MAGE','Mage',84,'~7','~95',nil,nil,nil,nil},
+  {'ROGUE','Rogue',96,'~OK','~60',nil,nil,nil,nil},
+ }
+ local spells={
+  {6552,871,nil,nil,46968,97462},
+  {nil,22812,102342,88423,nil,740},
+  {147362,186265},
+  {2139,45438},
+  {1766,31224},
+ }
+local function statusForRow(m,category,now)
+ if not m.sample then return G:Status(m.guid,category,now) end
+ for index,key in ipairs(columns) do
+  if category==key then
+   local spell=spells[m.sample][index]
+   if not spell then return end
+   local seconds=tonumber(examples[m.sample][index+3]:match('%d+')) or 0
+   local left=math.max(0,seconds-math.floor(now-m.started))
+   return spell,left==0 and 'OK' or '~'..left,left
+  end
+ end
+end
+local function drawParty(rows,now)
+ local size=layout:Size('partyCD')
+ local stride=size+2
+ for _,row in ipairs(rows) do
+  local m=row.m
+  if m.sample or (UnitIsConnected(m.unit) and not UnitIsDeadOrGhost(m.unit)) then
+   local icons={}
+   for _,category in ipairs(columns) do
+    local id,text,left,other,value,seconds=statusForRow(m,category,now)
+    if id then icons[#icons+1]={id,text,left} end
+    if other then icons[#icons+1]={other,value,seconds} end
+   end
+   -- Grow away from the mouseover target. The kick stays next to health.
+   local perRow=math.max(1,math.floor((row.left-2)/stride))
+   local wrap=#icons>perRow and row.top-row.y>=size
+   for i,icon in ipairs(icons) do
+    local line=math.floor((i-1)/perRow)
+    local x=row.left-size-4-((i-1)%perRow)*stride
+    if x>=0 and (line==0 or (line==1 and wrap)) then
+     badge(x,row.y+(wrap and (size/2-size*line) or 0),icon[1],icon[2],icon[3],size)
+    end
+   end
+  end
+ end
+end
+local function drawRaid(rows,now,x,top)
+ local size=layout:Size('raidCD')
+ local list={}
+ local rank={raid=1,external=2}
+ for _,row in ipairs(rows) do
+  local m=row.m
+  if m.sample or (UnitIsConnected(m.unit) and not UnitIsDeadOrGhost(m.unit)) then
+   for _,category in ipairs({'raid','external'}) do
+    local id,text,left=statusForRow(m,category,now)
+    if id then list[#list+1]={m=m,id=id,text=text,left=left,rank=rank[category]} end
+    for other,expires in pairs(m.ends) do
+     if other~=id and categories[other]==category and expires>now then
+      local value,rem=timer(m,other,now)
+      list[#list+1]={m=m,id=other,text=value,left=rem,rank=rank[category]}
+     end
+    end
+   end
+  end
+ end
+ table.sort(list,function(a,b)
+  if a.rank~=b.rank then return a.rank<b.rank end
+  if (a.left or -1)~=(b.left or -1) then return (a.left or -1)>(b.left or -1) end
+  if a.m.guid~=b.m.guid then return a.m.guid<b.m.guid end
+  return a.id<b.id
+ end)
+ for i=1,math.min(7,#list) do
+  local entry=list[i];local y=top-size/2-(i-1)*(size+2)
+  badge(x,y,entry.id,entry.text,entry.left,size)
+  local f=label(x+size+2,y,82,size)
+  f.text:SetText(entry.m.name)
+ end
+ if #list>7 then label(x,top-7*(size+2)-8,size+84,16).text:SetText('+'..(#list-7)..' more') end
+end
+-- Keep the inset opaque. The underlying portrait is never used as artwork.
+local function classIcon(f,unit,db)
+ if not f then return end
+ local config=db and db.unitframe and db.unitframe.units and db.unitframe.units[unit]
+ local slot=config and config.portrait
+ local icon=f.reboundClassIcon
+ if not (slot and slot.enable and slot.style=='2D' and not slot.overlay and slot.width==32
+  and f.Portrait2D and f.Portrait==f.Portrait2D and not f.USE_PORTRAIT_OVERLAY) then
+  if icon then icon:Hide();f.reboundInset:Hide();f.reboundLevel:Hide() end
+  return
+ end
+ if not icon then
+  local inset=f:CreateTexture(nil,'OVERLAY',nil,4)
+  inset:SetAllPoints(f.Portrait2D)
+  inset:SetColorTexture(.047,.056,.072,1)
+  f.reboundInset=inset
+  icon=f:CreateTexture(nil,'OVERLAY',nil,5)
+  icon:SetTexture('Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes')
+  icon:SetAllPoints(inset)
+  icon:SetVertexColor(.82,.82,.82)
+  f.reboundClassIcon=icon
+  f.reboundLevel=(f.RaisedElementParent or f):CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+  f.reboundLevel:SetPoint('CENTER',inset,'CENTER',0,0)
+ end
+ f.reboundInset:Show()
+ local _,class=UnitClass(unit)
+ local coords=UnitIsPlayer(unit) and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+ if coords then
+  f.reboundLevel:Hide()
+  icon:SetTexCoord(coords[1]+.015,coords[2]-.015,coords[3]+.015,coords[4]-.015)
+  icon:Show()
+ else
+  icon:Hide()
+  local level=UnitLevel(unit)
+  f.reboundLevel:SetText(level and level>0 and tostring(level) or '??')
+  f.reboundLevel:Show()
+ end
+end
+
+-- A separate layer leaves ElvUI's live class, reaction and threat colors intact.
+-- Text sits on RaisedElementParent above the tint, not under it.
+local function shade(bar,on,power)
+ if not bar then return end
+ local tint=bar.reboundTint
+ if not on then
+  if tint then tint:Hide() end
+  return
+ end
+ if not tint then
+  tint=bar:CreateTexture(nil,'OVERLAY',nil,-7)
+  tint:SetAllPoints(bar)
+  tint:SetColorTexture(.012,.018,.028,1)
+  bar.reboundTint=tint
+ end
+ local r,g,b=bar:GetStatusBarColor()
+ local light=.213*r+.715*g+.072*b
+ tint:SetAlpha(power and .18 or .12+.29*light)
+ tint:Show()
+end
+local function compactText(label,on)
+ if not label then return end
+ local face,size,flags=label:GetFont()
+ if not face or not size then return end
+ if on and math.abs(size-14)<.1 then
+  label.reboundOriginalSize=size
+  label:SetFont(face,12,flags)
+ elseif not on and label.reboundOriginalSize then
+  if math.abs(size-12)<.1 then label:SetFont(face,label.reboundOriginalSize,flags) end
+  label.reboundOriginalSize=nil
+ end
+end
+local function mainFrame(f,unit,db)
+ if not f then return end
+ classIcon(f,unit,db)
+ shade(f.Health,db)
+ shade(f.Power,db,true)
+ compactText(f.Name,db)
+ compactText(f.Health and f.Health.value,db)
+ if db then soften(f) end
+end
+-- Move an unprotected preview only. Commit once on release to the very
+-- same mover ElvUI edits, preserving its anchor, orientation and UI scale.
+local function groupMover(name)
+ local db,E=profile()
+ local f=_G[name]
+ if enabled() and db and E.db==db and E.SaveMoverPosition and f and
+    f:GetLeft() and f:GetBottom() and not (E.DisabledMovers and E.DisabledMovers[name]) then
+  return f,E
+ end
+end
+local pendingResize
+function G:AdjustFrame(field,delta)
+ if not layout.open or not self.preview or InCombatLockdown() or layout.drag then return end
+ local def=frameTypes[self.preview.count]
+ local db=enabled() and profile()
+ local cfg=db and db.unitframe and db.unitframe.units[def.key]
+ if not cfg or cfg.enable==false then return end
+ db.reboundFrameStyle=db.reboundFrameStyle or {}
+ local style=frameStyle(db,def.key) or {}
+ db.reboundFrameStyle[def.key]=style
+ if field=='opacity' then
+  style.opacity=math.max(20,math.min(100,opacity(db,def.key)+delta*5))
+ else
+  local w,h=cfg.width or def.width,cfg.height or def.height
+  if field=='reset' then
+   w,h=def.width,def.height;style.opacity=nil
+  elseif field=='width' then
+   w=math.max(def.minW,math.min(def.maxW,w+delta*2))
+  elseif field=='height' then
+   h=math.max(def.minH,math.min(def.maxH,h+delta*2))
+  else return end
+  -- Explicit edits supersede the legacy automatic height migration.
+  style.resized=true
+  if db.reboundGroupDefaults then db.reboundGroupDefaults['unitframe.units.'..def.key..'.height']=nil end
+  cfg.width=w;cfg.height=h
+  pendingResize=db
+ end
+ self:LayoutChanged()
+end
+local function frameValues(demo,db,cfg,w,h,percent)
+ local controls=layout.controls
+ if not db or not db.unitframe.units[frameTypes[demo.count].key] or cfg.enable==false then
+  controls.box:Hide();layout.panel:SetHeight(266)
+  return
+ end
+ controls.title:SetText(frameTypes[demo.count].name..' frames  /  ElvUI profile')
+ controls.width.value:SetText(w..' px')
+ controls.height.value:SetText(h..' px')
+ controls.opacity.value:SetText(percent..'%')
+ layout.panel:SetHeight(350);controls.box:Show()
+end
+local function groupHandle()
+ local f=CreateFrame('Frame',nil,UIParent)
+ f:SetFrameStrata('DIALOG');f:EnableMouse(true);f:SetMovable(true)
+ f:SetClampedToScreen(true);f:RegisterForDrag('LeftButton')
+ f:SetBackdrop({edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1})
+ f:SetBackdropBorderColor(.19,.78,.78,1)
+ f:SetScript('OnDragStart',function()
+  if not layout.open or InCombatLockdown() or layout.drag or not groupMover(f.key) then return end
+  layout.drag=f;f:StartMoving()
+ end)
+ f:SetScript('OnUpdate',function(_,dt)
+  if layout.drag~=f then return end
+  f.elapsed=(f.elapsed or 0)+dt
+  if f.elapsed>=.033 then f.elapsed=0;G:Draw() end
+ end)
+ f:SetScript('OnDragStop',function()
+  if layout.drag~=f then return end
+  f:StopMovingOrSizing();layout.drag=nil
+  local mover,E=groupMover(f.key)
+  if layout.open and not InCombatLockdown() and mover and mover==f.source then
+   local point,anchor,relative,x,y=mover:GetPoint()
+   if point and anchor and anchor:GetName() then
+    local ratio=UIParent:GetEffectiveScale()/mover:GetEffectiveScale()
+    local dx=f:GetLeft()*ratio-mover:GetLeft()
+    local dy=f:GetBottom()*ratio-mover:GetBottom()
+    mover:ClearAllPoints()
+    mover:SetPoint(point,anchor,relative,x+dx,y+dy)
+    E:SaveMoverPosition(f.key)
+   end
+  end
+  G:Draw()
+ end)
+ return f
+end
+local function editPosition(kind,x,y,width,height)
+ local key='ElvUF_'..kind..'Mover'
+ local mover=groupMover(key)
+ local f=layout.group
+ if not mover then
+  if f then f:Hide() end
+  layout.note:SetText(layout.controls.box:IsShown() and 'Frame settings available. ElvUI mover is inactive.'
+   or 'Preview only. Enable Group tools and the Rebound profile.')
+  return x,y
+ end
+ if not f then f=groupHandle();layout.group=f end
+ if layout.drag==f then return f:GetLeft(),f:GetBottom() end
+ f.key=key;f.source=mover
+ f:ClearAllPoints();f:SetSize(width,height)
+ f:SetPoint('BOTTOMLEFT',UIParent,'BOTTOMLEFT',x,y);f:Show()
+ layout.note:SetText('Drag the outlined group. Saved to the ElvUI profile.')
+ return x,y
+end
+-- Unprotected sample rows use the same cooldown rendering as real members.
+-- Do not enter ElvUI HeaderConfig or inject fake units into the live roster.
+local function previewRows(demo,db)
+ local raid=demo.count>5
+ local kind=not raid and 'Party' or demo.count==40 and 'Raid40' or 'Raid'
+ local cfg=db and db.unitframe and db.unitframe.units[kind:lower()] or {}
+ local large=demo.count==40
+ local key=raid and 'raidDebuff' or 'partyDebuff'
+ local visible=layout:Enabled(key)
+ local size=layout:Size(key,large and 16 or raid and role()=='HEALER' and 20 or 18)
+ local def=frameTypes[demo.count]
+ local w,h=cfg.width or def.width,cfg.height or def.height
+ local percent=opacity(db,def.key)
+ local gap=large and 2 or 4
+ local dx,dy=w+(cfg.horizontalSpacing or gap),h+(cfg.verticalSpacing or gap)
+ local groups=large and (cfg.groupsPerRowCol or 2) or 1
+ local gutter=cfg.groupSpacing or 4
+ local x,y=raid and 132 or UIParent:GetWidth()/2-392,380
+ local mover=db and _G['ElvUF_'..kind..'Mover']
+ if mover and mover:GetLeft() and mover:GetBottom() then
+  local scale=mover:GetEffectiveScale()/UIParent:GetEffectiveScale()
+  x=mover:GetLeft()*scale;y=mover:GetBottom()*scale
+ end
+ local width=(math.ceil(demo.count/(5*groups))-1)*dx+w
+ local height=(5*groups-1)*dy+h+gutter*(groups-1)
+ x=math.max(0,math.min(x,UIParent:GetWidth()-width))
+ y=math.max(0,math.min(y,UIParent:GetHeight()-height))
+ if layout.open then
+  frameValues(demo,db,cfg,w,h,percent)
+  x,y=editPosition(kind,x,y,width,height)
+ end
+ local rows={}
+ for i=1,demo.count do
+  local group=math.floor((i-1)/5)
+  local col=math.floor(group/groups)
+  local index=(i-1+group)%5+1
+  local d=examples[index]
+  local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[d[1]] or {r=.42,g=.65,b=.77}
+  local left,cy=x+col*dx,y+((i-1)%5)*dy+h/2+(group%groups)*(5*dy+gutter)
+  local hp=d[3]-group*3
+  local name=d[2]..(raid and ' '..(group+1) or '')
+  local bar=demo.frames[i]
+  if not bar then
+   bar=CreateFrame('Frame',nil,UIParent)
+   bar:SetFrameStrata('MEDIUM');bar:EnableMouse(false)
+   local bg=bar:CreateTexture(nil,'BACKGROUND');bg:SetAllPoints();bg:SetColorTexture(.025,.035,.05,.96)
+   bar.fill=bar:CreateTexture(nil,'ARTWORK');bar.fill:SetPoint('LEFT',1,0)
+   bar.name=bar:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+   bar.value=bar:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+   bar.debuff=bar:CreateTexture(nil,'OVERLAY')
+   demo.frames[i]=bar
+  end
+  bar:ClearAllPoints();bar:SetPoint('LEFT',UIParent,'BOTTOMLEFT',left,cy);bar:SetSize(w,h)
+  bar.name:ClearAllPoints();bar.name:SetPoint('TOPLEFT',large and 3 or 4,large and -1 or -3)
+  bar.value:ClearAllPoints();bar.value:SetPoint('BOTTOMRIGHT',raid and visible and (-size-(large and 5 or 6)) or -4,large and 1 or 3)
+  if bar.large~=large then
+   bar.large=large
+   bar.name:SetFont(STANDARD_TEXT_FONT,large and 10 or 11,'OUTLINE')
+   bar.value:SetFont(STANDARD_TEXT_FONT,large and 10 or 11,'OUTLINE')
+  end
+  bar.fill:SetSize((w-2)*hp/100,h-2);bar.fill:SetColorTexture(color.r,color.g,color.b,.78)
+  bar.name:SetText(name);bar.value:SetText(raid and (hp==100 and '' or '-'..(100-hp)..'k') or hp..'%')
+  bar.debuff:Hide()
+  if visible and (index==2 or index==4) then
+   bar.debuff:ClearAllPoints()
+   bar.debuff:SetSize(size,size)
+   if raid then bar.debuff:SetPoint('RIGHT',-2,0)
+   else bar.debuff:SetPoint('LEFT',bar,'RIGHT',2,0) end
+   bar.debuff:SetTexture(GetSpellTexture(index==2 and 589 or 980))
+   bar.debuff:Show()
+  end
+  bar:SetAlpha(percent/100);bar:Show()
+  rows[i]={left=left,x=left+w,top=cy+h/2,y=cy,
+   m={name=name,sample=index,guid='example'..i,started=demo.started,ends={}}}
+ end
+ return rows
+end
+function G:PreviewGroup(count)
+ if layout.group then
+  if layout.drag==layout.group then layout.group:StopMovingOrSizing();layout.drag=nil end
+  layout.group:Hide()
+ end
+ if self.preview then
+  for _,bar in ipairs(self.preview.frames) do bar:Hide() end
+  self.preview=nil
+ end
+ if count then
+  self.previewFrames=self.previewFrames or {}
+  self.preview={count=count,started=GetTime(),frames=self.previewFrames}
+ end
+ self:Draw()
+end
+function G:Draw()
+ used=0
+ local applied=enabled() and profile()
+ mainFrame(ElvUF_Player,'player',applied)
+ mainFrame(ElvUF_Target,'target',applied)
+ if applied then
+  soften(ElvUF_Focus)
+  soften(ElvUF_Pet);soften(ElvUF_TargetTarget)
+ elseif next(alpha) then resetAlpha() end
+ if self.preview or (applied and self.mode and self.mode~='Solo') then
+  local rows={}
+  if self.preview then rows=previewRows(self.preview,applied)
+  else collect(ElvUF_Party,rows);collect(ElvUF_Raid,rows);collect(ElvUF_Raid40,rows) end
+  if #rows>0 then
+   local right,left,top=0,UIParent:GetWidth(),0
+   for _,r in ipairs(rows) do
+    right=math.max(right,r.x);left=math.min(left,r.left);top=math.max(top,r.top)
+   end
+   local now=GetTime()
+   local raid=(not self.preview and self.mode=='Raid') or #rows>5
+   if raid and layout:Enabled('raidCD') then
+    local width=layout:Size('raidCD')+84
+    local x=left-width-4
+    if x<0 then x=right+4 end
+    if x+width<=UIParent:GetWidth() then drawRaid(rows,now,x,top) end
+   elseif not raid and layout:Enabled('partyCD') then drawParty(rows,now) end
+   local sx=math.max(4,math.min(left,UIParent:GetWidth()-240))
+   local caption=self.preview and ('TEST  /  '..(raid and 'RAID' or 'PARTY')..'  /  '..#rows..' players') or self:Shared(now)
+   label(sx,math.min(top+14,UIParent:GetHeight()-12),236,20).text:SetText(caption)
+  end
+ end
+ for i=used+1,#pool do pool[i]:Hide() end
+end
+
+local events=CreateFrame('Frame')
+local dirty=true
+function G:LayoutChanged()
+ dirty=true
+ self:Draw()
+end
+local function syncStyle()
+ if InCombatLockdown() then return end
+ local db,E=profile()
+ if db and (G:Style(db,role(),enabled()) or pendingResize==db) then E:UpdateAll(true) end
+ pendingResize=nil
+ -- Fade the parent so ElvUI's per-member range and offline alpha still work.
+ if db and enabled() then
+  local function apply(holder,key)
+   local percent=opacity(db,key)
+   if holder and (percent~=100 or alpha[holder]) then fade(holder,percent/100) end
+  end
+  apply(ElvUF_Party,'party');apply(ElvUF_Raid,'raid');apply(ElvUF_Raid40,'raid40')
+ end
+ dirty=false
+end
+function G:Toggle()
+ if InCombatLockdown() then error('Leave combat before changing group frames.') end
+ ReboundSettings=ReboundSettings or {}
+ ReboundSettings.groupTools=not enabled()
+ if not enabled() then
+  self:Finish('Tracking stopped');members={};owners={};resetAlpha()
+  if self.Stops then self.Stops:Sync(nil) end
+ else self:Roster('PLAYER_ENTERING_WORLD') end
+ syncStyle();self:Draw()
+end
+-- This preview belongs to the dialog only. It never registers units, writes
+-- observations to the report or interacts with protected ElvUI headers.
+local function partyExample(parent)
+ local f=CreateFrame('Frame',nil,parent)
+ f:SetPoint('TOPLEFT',24,-184);f:SetSize(652,176)
+ local function caption(x,y,w,text)
+  local t=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+  t:SetPoint('TOPLEFT',x,-y);t:SetSize(w,18);t:SetFont(STANDARD_TEXT_FONT,11,'OUTLINE');t:SetText(text)
+ end
+ local function rect(x,y,w,h,r,g,b,opacity)
+  local t=f:CreateTexture(nil,'BACKGROUND')
+  t:SetPoint('TOPLEFT',x,-y);t:SetSize(w,h);t:SetColorTexture(r,g,b,opacity)
+ end
+ caption(120,0,98,'Cooldowns')
+ caption(220,0,204,'PARTY PREVIEW  /  SAMPLE DATA')
+ caption(426,0,64,'Debuffs')
+ for i,d in ipairs(examples) do
+  local y=22+(i-1)*30
+  local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[d[1]] or {r=.42,g=.65,b=.77}
+  rect(220,y,204,26,.055,.075,.1,.72)
+  rect(220,y,204*d[3]/100,26,color.r,color.g,color.b,.87)
+  caption(224,y+4,92,d[2]);caption(360,y+4,60,d[3]..'%')
+  if i==2 or i==4 then
+   local icon=f:CreateTexture(nil,'ARTWORK')
+   icon:SetPoint('TOPLEFT',426,-y-4);icon:SetSize(18,18)
+   icon:SetTexture(i==2 and 'Interface/Icons/Spell_Shadow_ShadowWordPain' or 'Interface/Icons/Spell_Nature_CorrosiveBreath')
+  end
+  local x=218
+  for col=1,#columns do
+   local text=d[3+col]
+   if text then
+    x=x-24
+    local ready=text:find('OK',1,true)
+    local icon=f:CreateTexture(nil,'ARTWORK')
+    icon:SetPoint('TOPLEFT',x,-y-2);icon:SetSize(22,22);icon:SetTexCoord(.08,.92,.08,.92)
+    local texture=GetSpellTexture(spells[i][col])
+    icon:SetTexture(texture);icon:SetDesaturated(not ready);icon:SetAlpha(ready and .85 or .46)
+    caption(x,y+4,22,ready and '|cff73ffa6'..text..'|r' or text)
+   end
+  end
+ end
+ return f
+end
+function G:UpdatePanel()
+ local hint=profile() and 'Rebound profile' or 'Switch to the Rebound profile in ElvUI to see the frames.'
+ self.status:SetText((enabled() and 'ON' or 'OFF')..'    /    '..(self.mode or 'Solo')..'    /    '..role()..'    /    '..hint)
+ if enabled() and self.mode=='Solo' and not ReboundGroupRun then
+  self.now:SetText('');self.sample:Show()
+ else
+  self.sample:Hide();self.now:SetText('CURRENT DUNGEON\n'..self:Report(ReboundGroupRun))
+ end
+ self.previous:SetText('LAST DUNGEON\n'..self:Report(ReboundLastGroupRun))
+end
+function G:Show()
+ if not self.frame then
+  local f=CreateFrame('Frame','ReboundGroupPanel',UIParent)
+  self.frame=f;f:SetSize(700,582);f:SetPoint('CENTER');f:SetFrameStrata('DIALOG')
+  f:EnableMouse(true);f:SetClampedToScreen(true);ReboundUI:Panel(f)
+  local function line(style,y,h)
+   local t=f:CreateFontString(nil,'OVERLAY',style)
+   t:SetPoint('TOPLEFT',24,-y);t:SetSize(652,h);t:SetJustifyH('LEFT');t:SetJustifyV('TOP')
+   return t
+  end
+  line('GameFontHighlightLarge',22,26):SetText('REBOUND / UNIT FRAMES & GROUP TOOLS')
+  self.status=line('GameFontNormal',60,44)
+  line('GameFontHighlight',106,90):SetText('Party: kick, personal defensive, external save, dispel, crowd control and group cooldown. Raid: major group cooldowns and external saves.\nOK = off cooldown. ~ = estimated from a group cast. ? = unconfirmed. Lust lock is your exhaustion timer. Battle rez uses shared client charges when available.')
+  self.now=line('GameFontHighlightSmall',202,118)
+  self.sample=partyExample(f)
+  self.previous=line('GameFontHighlightSmall',368,118)
+  line('GameFontDisableSmall',490,34):SetText('Dungeon casts and channels are automatic. ~ = estimate. Seen = previous stun success here. No messages are sent.')
+  local function button(x,text,fn)
+   local b=ReboundUI:NewButton(f);b:SetSize(210,32);b:SetPoint('BOTTOMLEFT',x,18)
+   b:SetText(text);b:SetScript('OnClick',fn);return b
+  end
+  self.toggle=button(24,'Group frames',function()
+   local ok,err=pcall(G.Toggle,G)
+   if ok then G:Show() else G.status:SetText(tostring(err)) end
+  end)
+  button(245,'Raid tools / ExRT',function()
+   local ok,err=pcall(ReboundNativeWorkspace.OpenTool,ReboundNativeWorkspace,'/exrt')
+   if ok then f:Hide() else G.status:SetText(tostring(err)) end
+  end)
+  button(466,'Back',function()f:Hide();if not InCombatLockdown() then ReboundNativeWorkspace:Show() end end)
+  local close=ReboundUI:NewButton(f);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,f)
+ end
+ self.toggle:SetText(enabled() and 'Disable group tools' or 'Enable group tools')
+ self:UpdatePanel()
+ self.frame:Show()
+end
+for _,name in ipairs({'PLAYER_ENTERING_WORLD','GROUP_ROSTER_UPDATE','PLAYER_SPECIALIZATION_CHANGED',
+ 'ZONE_CHANGED_NEW_AREA','CHALLENGE_MODE_START','CHALLENGE_MODE_RESET','CHALLENGE_MODE_COMPLETED',
+ 'PLAYER_REGEN_ENABLED','UNIT_PET','INSPECT_READY','PLAYER_TARGET_CHANGED'}) do events:RegisterEvent(name) end
+events:SetScript('OnEvent',function(_,event,...)
+ if event=='PLAYER_TARGET_CHANGED' then
+  classIcon(ElvUF_Target,'target',enabled() and profile())
+  return
+ end
+ if event=='COMBAT_LOG_EVENT_UNFILTERED' then
+  if G.Stops and G.Stops.run then G.Stops:Log(...) end
+  local _,kind,_,source,_,_,_,_,_,_,_,spell=...
+  if kind=='SPELL_CAST_SUCCESS' or kind=='SPELL_INTERRUPT' or kind=='SPELL_DISPEL' then
+   G:Observe(kind,source,spell,GetTime())
+  end
+  return
+ end
+ if event=='PLAYER_REGEN_ENABLED' then return end
+ if enabled() then G:Roster(event) end
+ dirty=true
+end)
+local elapsed,check,active,previous=0,0,false,nil
+events:SetScript('OnUpdate',function(_,dt)
+ if G.Stops and G.Stops.run then G.Stops:Tick(dt) end
+ elapsed=elapsed+dt;check=check+dt
+ if elapsed<.25 then return end
+ elapsed=0
+ local db=profile()
+ local changed=db~=previous
+ if changed then resetAlpha();previous=db;dirty=true end
+ if dirty then syncStyle() end
+ local inDungeon=G.Stops and G.Stops.run
+ local listen=enabled() and G.mode~=nil and (G.mode~='Solo' or not not inDungeon)
+ if listen~=active then
+  if listen then events:RegisterEvent('COMBAT_LOG_EVENT_UNFILTERED')
+  else events:UnregisterEvent('COMBAT_LOG_EVENT_UNFILTERED') end
+  active=listen
+ end
+ if changed or (db and enabled()) or used>0 or next(alpha) then G:Draw() end
+ if check>=2 then
+  check=0
+  if G.frame and G.frame:IsShown() then
+   G:UpdatePanel()
+  end
+ end
+end)

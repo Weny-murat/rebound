@@ -3,6 +3,9 @@ ReboundNativeWorkspace={}
 local ui=ReboundNativeWorkspace
 local guide=ReboundGuide
 local pages={1,5,6,4,3,2}
+local numberRow={'1','2','3','4','5','6','7','8','9','0','-','='}
+local protectedKeys={}
+for _,key in ipairs(numberRow)do protectedKeys[key]=true end
 local commands={'ACTIONBUTTON','MULTIACTIONBAR2BUTTON','MULTIACTIONBAR1BUTTON','MULTIACTIONBAR4BUTTON','MULTIACTIONBAR3BUTTON','ELVUIBAR6BUTTON'}
 local function copy(t)if type(t)~='table' then return t end;local r={};for k,v in pairs(t)do r[k]=copy(v)end;return r end
 function guide:LiveBindingMap()
@@ -18,7 +21,7 @@ function guide:LiveBindingMap()
  return map
 end
 local function isBarCommand(command)
- for _,prefix in ipairs(commands)do if command:match('^'..prefix..'%d+$')then return true end end
+ for _,prefix in ipairs(commands)do local n=tonumber(command:match('^'..prefix..'(%d+)$'));if n and n>=1 and n<=12 then return true end end
  return false
 end
 local function liveDraft()
@@ -162,10 +165,10 @@ function guide:WorkspaceRows()
   end
  end end
  -- A bound empty button is the player's reservation, not free space.
- for _,command in pairs(self:LiveBindingMap())do
+ for key,command in pairs(self:LiveBindingMap())do
   for bar,prefix in ipairs(commands)do
    local button=tonumber(command:match('^'..prefix..'(%d+)$'))
-   if button then reserved[(pages[bar]-1)*12+button]=true end
+   if button and (not self.freshKeys or protectedKeys[key]) then reserved[(pages[bar]-1)*12+button]=true end
   end
  end
  local candidates=self:WorkspaceCandidates()
@@ -190,21 +193,76 @@ function guide:WorkspaceRows()
  end
  return rows
 end
--- Only reveal new destinations. Existing movers, paging, alpha and dimensions stay intact.
+local function centerRow(bar)
+ return 'BOTTOM,ElvUIParent,BOTTOM,0,'..(28+(bar-1)*38)
+end
+-- Old Rebound workspaces hid bar 1 behind bar 2. ACTIONBUTTON still fires
+-- page 1 in normal play. Keep ElvUI's class and vehicle paging intact.
+local function migrateMainBar(E)
+ local db=E.data.profile
+ local main=db.actionbar and db.actionbar.bar1
+ if not main or E.data:GetCurrentProfile()~='Rebound'
+  or main.visibility~='[vehicleui][possessbar][overridebar] show; hide' then return false end
+ local movers=db.movers or {}
+ db.movers=movers
+ main.enabled=true;main.buttons=12;main.buttonsPerRow=12
+ main.alpha=1;main.mouseover=false;main.inheritGlobalFade=false
+ main.visibility='[petbattle] hide; show'
+ movers.ElvAB_1=movers.ElvAB_1 or centerRow(1)
+ if movers.ElvAB_1==centerRow(1) then
+  for bar=2,5 do
+   local key='ElvAB_'..bar
+   if movers[key]==centerRow(bar-1) then movers[key]=centerRow(bar) end
+  end
+ end
+ return true
+end
+-- Convert only matching Rebound rows, leaving personal movers and utility alone.
+local function compactRows(E)
+ local db=E.data.profile
+ if E.data:GetCurrentProfile()~='Rebound' or not db.movers or not db.actionbar then return false end
+ local changed=false
+ for bar=1,5 do
+  local row=db.actionbar['bar'..bar]
+  local key='ElvAB_'..bar
+  if row and row.buttonsize==32 and row.buttonspacing==3 and row.buttonsPerRow==12
+    and db.movers[key]==centerRow(bar) then
+   row.buttonsize=29;row.buttonspacing=2;db.movers[key]=guide:CompactRow(bar);changed=true
+  end
+ end
+ return changed
+end
+function guide:RepairWorkspaceBar()
+ local E=ElvUI and ElvUI[1]
+ if InCombatLockdown() or not E or not E.initialized or not E.data then return end
+ local migrated=migrateMainBar(E)
+ if compactRows(E) or migrated then E:UpdateAll(true);self:Refresh() end
+end
+local migration=CreateFrame('Frame')
+migration:RegisterEvent('PLAYER_ENTERING_WORLD')
+migration:SetScript('OnEvent',function()
+ C_Timer.After(0,function()
+  if InCombatLockdown() then migration:RegisterEvent('PLAYER_REGEN_ENABLED');return end
+  migration:UnregisterEvent('PLAYER_REGEN_ENABLED')
+  guide:RepairWorkspaceBar()
+ end)
+end)
+-- Reveal new destinations without changing personal paging or movers.
 function guide:WorkspacePresentation(plan)
  local E=ElvUI[1];local db=E.data.profile
+ local migrated=migrateMainBar(E)
  for bar,count in pairs(plan.bars)do
   local config=db.actionbar['bar'..bar]
   if not config then error('ElvUI bar '..bar..' is unavailable.') end
   if not config.enabled then
    config.enabled=true;config.visibility='[petbattle] hide; show';config.alpha=1;config.mouseover=false;config.inheritGlobalFade=false
-   config.paging={};config.buttonsPerRow=bar==6 and 4 or 12;config.buttonsize=bar==6 and 28 or 32;config.buttonspacing=3
+   config.paging={};config.buttonsPerRow=bar==6 and 4 or 12;config.buttonsize=bar==6 and 28 or 29;config.buttonspacing=bar==6 and 3 or 2
    db.movers=db.movers or {}
-   db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or 'BOTTOM,ElvUIParent,BOTTOM,0,'..(28+(bar-2)*38))
+   db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or self:CompactRow(bar))
   end
   config.buttons=math.max(config.buttons or 0,count)
  end
- if next(plan.bars)then E:UpdateAll(true)end
+ if migrated or next(plan.bars)then E:UpdateAll(true)end
 end
 function guide:WorkspaceCoverage()
  local d=liveDraft();local expected,seen,professions={},{},{}
@@ -279,20 +337,58 @@ function guide:WorkspaceBindings(plan)
  plan.clear={};plan.clearKeys={};plan.emptyKeys={}
  plan.backup.slots={};plan.backup.keys=self:LiveBindingMap()
  for slot=1,72 do plan.backup.slots[slot]=self:ReadWorkspaceAction(slot) end
+ plan.freshKeys=self.freshKeys==true
+ if plan.freshKeys then
+  if not GetNumBindings or not GetBinding then error('A complete binding list is required to reset keys.') end
+  local placed={}
+  for _,row in pairs(plan.backup.slots)do
+   if row.kind then placed[self:WorkspaceActionKey(row)]=true end
+  end
+  for _,row in ipairs(plan.rows)do placed[self:WorkspaceActionKey(row)]=true end
+  for key,command in pairs(plan.backup.keys)do
+   if protectedKeys[key] then -- Keep even a custom number-row binding.
+   elseif isBarCommand(command) then plan.clearKeys[key]=true
+   elseif command:match('^SPELL ') or command:match('^ITEM ') or command:match('^MACRO ') then
+    local row=self:ResolveWorkspaceBinding(command)
+    if row and row.id and placed[self:WorkspaceActionKey(row)] then plan.clearKeys[key]=true end
+   end
+  end
+  plan.restoreNumbers={}
+  for index,key in ipairs(numberRow)do
+   local command=GetBindingAction(key) or ''
+   plan.backup.keys[key]=command
+   if command=='' then
+    table.insert(plan.restoreNumbers,{key=key,command='ACTIONBUTTON'..index})
+   end
+  end
+ end
  plan.utilityOverflow=self:GetState().workspaceUtilityOverflow==true
 end
-function ui:WithWorkspace(fn)
+function ui:WithWorkspace(fn,fresh)
  if self.busy then error('A bar operation is already running.') end
- self.busy=true;guide.requestedWorkspace=true
+ self.busy=true;guide.requestedWorkspace=true;guide.freshKeys=fresh==true
  local ok,result=pcall(fn)
- guide.requestedWorkspace=nil;self.busy=false;self.refreshPending=true
+ guide.requestedWorkspace=nil;guide.freshKeys=nil;self.busy=false;self.refreshPending=true
  if not ok then error(result) end
  return result
 end
-function ui:Preview()return self:WithWorkspace(function()return guide:Preview()end)end
+function ui:Preview(fresh)
+ local review=self:WithWorkspace(function()return guide:Preview()end,fresh)
+ review.freshKeys=fresh==true
+ return review
+end
 function ui:Apply(review)
  if not review then error('Preview the bar placement first.') end
- self:WithWorkspace(function()guide:Setup(nil,review)end)
+ self:WithWorkspace(function()
+  local before=review.freshKeys and guide:CaptureWorkspace()
+  guide:Setup(nil,review)
+  if before then
+   ReboundPlannerDB.beforeFresh=ReboundPlannerDB.beforeFresh or {}
+   local id=tostring(before.spec)..':'..before.set
+   -- Repairing an older reset must not displace its undo snapshot.
+   if review.resetCount>0 or not ReboundPlannerDB.beforeFresh[id] then ReboundPlannerDB.beforeFresh[id]=before end
+  end
+ end,review.freshKeys)
 end
 function ui:Bind()
  if InCombatLockdown() then error('Leave combat before binding.') end
@@ -306,18 +402,22 @@ function ui:Bind()
 end
 local function scope()return tostring(GetSpecialization())..':'..GetCurrentBindingSet()end
 function ui:Save()
+ ReboundPlanner:Draft()
  local snapshot=guide:CaptureWorkspace()
  ReboundPlannerDB.nativeSnapshots=ReboundPlannerDB.nativeSnapshots or {}
  ReboundPlannerDB.nativeSnapshots[scope()]=snapshot
 end
-function ui:RestoreSaved()
- local saved=ReboundPlannerDB and ReboundPlannerDB.nativeSnapshots and ReboundPlannerDB.nativeSnapshots[scope()]
+function ui:RestoreSaved(undo)
+ local store=ReboundPlannerDB and ReboundPlannerDB[undo and 'beforeFresh' or 'nativeSnapshots']
+ local saved=store and store[scope()]
+ if not saved and undo then error('No Start fresh backup for this spec / binding set.') end
  if not saved then error('No saved native layout for this spec / binding set.') end
  local before=guide:CaptureWorkspace();local restore=copy(saved)
  for key in pairs(before.keys)do if restore.keys[key]==nil then restore.keys[key]='' end end
  for key in pairs(restore.keys)do if before.keys[key]==nil then before.keys[key]='' end end
  local ok,err=pcall(guide.RestoreSnapshot,guide,restore)
  if not ok then local reverted,why=pcall(guide.RestoreSnapshot,guide,before);if not reverted then guide:GetState().recovery=before end;error(tostring(err)..(reverted and ' Previous layout restored.' or ' Recovery failed: '..tostring(why))) end
+ guide:RepairWorkspaceBar()
 end
 local frame,status,preview,scroll,apply,coverage
 local review;local restoring=false
@@ -383,12 +483,24 @@ function ui:Show()
   end
   local close=ReboundUI:NewButton(frame);close:SetFrameLevel(frame:GetFrameLevel()+50);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,frame)
   apply=button('Add missing',20,-114,170,function()
-   if restoring then self:RestoreSaved();restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Saved layout restored.');return end
+   if restoring then self:RestoreSaved(restoring=='undo');restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Saved layout restored.');return end
    if review then self:Apply(review);review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Bars ready. Bind on bars opens ElvUI /kb. Save in ElvUI when finished.');return end
    review=nil;local prepared=self:Preview();preview:SetText(prepared.text);scroll:SetVerticalScroll(0);scroll:Show();review=prepared;apply:SetText('Apply additions');status:SetText('Review placement below. Only missing actions are added to empty unbound slots. Existing actions, keys and layout stay unchanged.')
   end)
-  button('Bind on bars',202,-114,170,function()self:Bind()end)
-  button('Mounts / Utility',384,-114,170,function()
+  button('Start fresh',202,-114,170,function()
+   restoring=false;review=nil
+   local prepared=self:Preview(true)
+   preview:SetText(prepared.text);scroll:SetVerticalScroll(0);scroll:Show();review=prepared
+   apply:SetText('Apply reset')
+   local affected=GetCurrentBindingSet()==1 and 'ACCOUNT-WIDE / all characters' or 'This character / all specs'
+   status:SetText(affected..' - Clear '..prepared.resetCount..' shortcuts. Keep movement and plain 1-0, - and =. Restore unused number keys to bar 1. Review below before applying.')
+  end)
+  button('Undo reset',384,-162,170,function()
+   restoring='undo';review=nil;scroll:Hide();apply:SetText('Confirm undo')
+   status:SetText('Restore bars, keys and layout from before the last reset? Later edits will be replaced. Click Confirm undo at the top left.')
+  end)
+  button('Bind on bars',384,-114,170,function()self:Bind()end)
+  button('Mounts / Utility',202,-162,170,function()
    frame:Hide();ReboundPlanner:ShowEditor();ReboundPlannerFrame:Hide()
    ReboundPlanner:ShowUtility(function()self:Show()end)
   end)
@@ -405,16 +517,16 @@ function ui:Show()
   local audit=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');audit:SetPoint('TOPLEFT',20,-250);audit:SetSize(560,330)
   coverage=readOnlyText(audit,540)
   description('RAID & COMBAT TOOLS',630,-216,270,24)
-  button('Raid tools / ExRT',630,-250,268,function()self:OpenTool('/exrt')end)
-  description(IsAddOnLoaded and not IsAddOnLoaded('ExRT') and 'Not loaded. Enable ExRT in AddOns to use raid checks, cooldowns and notes.' or 'Raid checks, cooldowns and encounter notes.',630,-288,268,40)
+  button('Group tools',630,-250,268,function()ReboundGroupTools:Show();frame:Hide()end)
+  description('Unit frames, solo party preview, cooldowns, dungeon reports and ExRT.',630,-288,268,40)
   button('Details',630,-338,268,function()self:OpenTool('/details')end)
   description('Damage, healing and combat breakdowns.',630,-376,268,40)
-  button('DBM',630,-426,268,function()self:OpenTool('/dbm')end)
-  description('Boss warnings and encounter timers.',630,-464,268,40)
+  button('Boss mods',630,-426,268,function()ReboundTimerTools:Show();frame:Hide()end)
+  description('Test bars, review timer logs, tune local predictions and open DBM.',630,-464,268,40)
   description('These open installed tools. Nothing is sent to the raid automatically.',630,-530,268,52)
   scroll=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');scroll:SetPoint('TOPLEFT',20,-212);scroll:SetSize(878,380);scroll:SetFrameLevel(frame:GetFrameLevel()+30);ReboundUI:Panel(scroll);scroll:SetBackdropColor(.035,.05,.065,1)
   preview=readOnlyText(scroll,860);scroll:Hide()
-  local hint=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('BOTTOMLEFT',20,20);hint:SetSize(900,35);hint:SetJustifyH('LEFT');hint:SetText('Add missing > review > Apply. Bind directly on ElvUI bars, then Save layout. Mounts / professions stay on side bars. No key capture in this menu.')
+  local hint=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('BOTTOMLEFT',20,20);hint:SetSize(900,35);hint:SetJustifyH('LEFT');hint:SetText('Choose a mode, review changes, then apply at the top left. Use Bind on bars to assign keys in ElvUI, then Save layout.')
   frame:RegisterEvent('UPDATE_BINDINGS');frame:RegisterEvent('ACTIONBAR_SLOT_CHANGED');frame:RegisterEvent('SPELLS_CHANGED');frame:RegisterEvent('PLAYER_SPECIALIZATION_CHANGED')
   frame:SetScript('OnEvent',function()self.refreshPending=true end)
   local elapsedSinceRefresh=0
@@ -428,7 +540,7 @@ function ui:Show()
  end
  review=nil;restoring=false;scroll:Hide();apply:SetText('Add missing')
  if GetScreenWidth then frame:SetScale(math.min(1,(GetScreenWidth()-40)/940,(GetScreenHeight()-40)/660)) end
- status:SetText('Add missing actions without moving existing buttons or keys. Talent alternatives share their slot; bind directly on ElvUI bars.')
+ status:SetText('Add missing keeps your keys. Start fresh clears action shortcuts for rebinding. Both fill gaps and keep existing buttons in place.')
  self:Refresh();frame:Show()
 end
 -- The public entry point is the native workflow; the old draft editor remains internal.

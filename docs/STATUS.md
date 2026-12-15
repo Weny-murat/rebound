@@ -1,16 +1,67 @@
 # Rebound durum raporu
 
-11 Aralık 2026 · **Bridge 0.35.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+15 Aralık 2026 · **Bridge 0.50.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
 Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](LOCAL_TRIAL.tr.md).
 Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
 kendiliğinden başlatılmaz; yayınlama yapılmadı.
 
-## Ana akış değişti — 11 Aralık
+Hunter WA v11 için ilgili grubun yeniden aktarılması gerekir. Focus ve savaş
+ikonları ile son savaş örneğinin canlı doğrulaması bekliyor.
+
+## Boss mods
+
+`/rb test` sesli HUD önizlemesini başlatır. Destruction sonuçları
+`/rb test results` komutuna taşındı. Gerçek oyun içi ses ve yerleşim kontrolü bekliyor.
+
+DBM olmadan otomatik gözlem, Il'gynoth için seçili ilk sayaçlar ve diğer boss
+birimlerinde tutarlı cast aralıkları eklendi. İlk ekran kişisel gözlem kaydıdır.
+
+DBM sayaç verisini okuyan modül, kişisel barlar, test görünümü, son 250 eşleşme
+ve geri alınan süre düzeltmeleri eklendi. Il'gynoth özel eşleştirmeleri ve genel
+cast desteği Lua testlerinden geçti. Gerçek hatalı mekanik ve süre henüz bilinmiyor.
+
+## Grup araçları
+
+`/rb move` ile boss sayaçları ve zindan önerileri taşınabilir.
+Altı modülün boyutu ve görünürlüğü karakter ve spec başına kaydolur.
+Parti ve raid CD/debuff ikonları çerçevelere bağlı kalır. Düzenleyicide
+Party, Raid ve Raid 40 için konum, genişlik, yükseklik ve opaklık ayrı ayrı
+ElvUI Rebound profiline kaydedilir.
+
+Boss mods ekranında ve `/rb test pt`, `/rb test raid`, `/rb test raid40`
+komutlarında 5, 20 ve 40 kişilik temsili önizlemeler var.
+
+Oyuncu ve hedef çerçevelerinde sınıf ikonu veya NPC seviyesi için iç alan
+ayrıldı. Can rengine göre parlaklık azaltılır. Parti CD ikonları solda,
+debuff'lar sağda. Standart parti konumu merkeze yaklaştı. Raid 40 dört
+sütunda onar kişi gösterir.
+
+Kompakt PvE görünümünde boss sayaçları merkezin sağında, cast kartları
+karakterin üstünde. Standart aksiyon satırları, oyuncu ve hedef çerçeveleri
+küçültüldü. Canlı yerleşim henüz doğrulanmadı.
+
+Tüm zindan zorluklarında iki eşzamanlı özel uyarı, cast ve channel takibi, 267 MDT
+NPC kimliği, 35 öncelikli cast, 4 konum uyarısı ve beceriye özgü kontrol geçmişi
+eklendi. Tam zindan kapsamı ve canlı doğrulama bekliyor.
+
+0.37.1 solo oyuncu ve hedef görünümünü de günceller. Group tools ekranında
+gerçek grup olmadan örnek parti sayaçlarına bakılabilir.
+
+Rebound ElvUI profilinde sınıf renkli can barları, rol bazlı debuff ve healing
+göstergeleri, parti CD sütunları, raid özeti ve yerel dungeon raporu eklendi.
+ExRT bağımsızdır. Uzaktaki karakterlerin süreleri tahminidir. Canlı grup,
+raid ve M+ denemeleri bekliyor. [Kullanım ve semboller](USER_GUIDE.tr.md).
+
+## Ana akış — 14 Aralık
+
+Start fresh → Apply reset ile bar kısayollarını temizleyip eksikleri ekleyebilir,
+Undo reset ile geri alabilirsin. Hareket tuşları ve mevcut düğme konumları korunur.
+Düz 1–0, - ve = atamaları korunur, boş olanlar ana bara bağlanır.
 
 `/rb`: Add missing → Apply additions → Bind on bars (gerçek ElvUI /kb).
 Klavye artık canlı atamaların salt okunur görünümü; özel yakalama ana akışta yok.
 Tuşsuz speller de barlarda ve snapshot'ta bulunur. Utility/meslek/mount yanlarda;
-main bar araç/override için ayrılır. Kapasite hataları uygulama öncesinde bildirilir.
+ana bar normal oyunda da görünür. Kapasite hataları uygulama öncesinde bildirilir.
 Canlı etkileşim ve görsel kabul henüz yapılmadı. Ayrıntı: [kılavuz](USER_GUIDE.tr.md).
 
 ## Generate denetimi — 10 Aralık
@@ -46,17 +97,17 @@ kesinleştirilmedi. Orijinal talent/pet durumu geri yüklendi ve kayıttan doğr
 | Kaynak çakışması | Rebound WA class resource varsa ElvUI classbar gizlenir, yoksa geri gelir | Kişisel WA ve keyfi load koşulları otomatik tanınmaz |
 | Utility | Oyun içi mount seçimi, Smart mount, özel macro/equipment şablonları, 12slot Bar6 ve V5 import; ana Apply ile birlikte | Çantadan item seçici ve ortak Utility profili yok; gerçek mount/Bar6 kabulü açık |
 | Practice | Webde hız/doğruluk; addonda Destruction cast/stat/kaynak/pet/çokhedef kaydı, son5 sonuç ve anonim JSON export | Kukla reseti ayrıştırıldı; Havoc kopyası, mana iadesi, charge sınırları ve çokhedef kontrolleri yapıldı. Tam hasar/proc/trait doğrulaması açık. [Güncel kapsam](DESTRUCTION_COVERAGE.tr.md) |
-| WeakAuras | 36 spec /1020 tracker tanımı; dinamik kompakt yerleşim, mekanik/CD ayrımı, native import | Her tanım aynı anda görünmez; bütün mekanikler veya canlı kabul tamamlandı demek değil |
+| WeakAuras | 36 spec / 1021 takip tanımı, dinamik yerleşim, mekanik ve CD ayrımı, native import | Her tanım aynı anda görünmez. Canlı kabul bekliyor. |
 | Dağıtım | Lokal web ve addon ZIP; git üzerinden ortak çalışma | Public hosting, hesap, cloud sync ve CI yok |
 
 ## WeakAuras kapsamı
 
-32px mekanik ikonları ve24px cooldownlar ayrı satırlarda; gizlenen ikonlar boşluk
-bırakmaz. Cooldown ve charge ikonları yalnız savaşta, toplam cooldown/recharge süresi en az
-45 saniyeyken yeniden dolum sırasında görünür. Bütün paketlerde yerleşim ve CD filtresi için custom Lua, WW'de ayrıca başarılı saldırı
+32px mekanik ikonları ve 24px cooldownlar ayrı satırlarda. Hunter v11 savaşta
+hazır ve bekleyen becerileri gösterir. Diğer paketlerde 45 saniye filtresi sürer.
+Tüm paketlerde yerleşim için custom Lua, WW'de ayrıca başarılı saldırı
 takibi vardır. 28spec'e35 native aura eklendi; pet/grup alıcısı hataları düzeltildi.
 
-756 talent: **82 mekanik+CD, 78 mekanik, 155 yalnızCD, 441 inceleme bekliyor**.
+756 talent içinde **83 mekanik+CD, 78 mekanik, 154 yalnız CD, 441 inceleme bekliyor**.
 441 eksik aura sayısı değildir; pasifler ve özel etkileşimler de bu kategoridedir.
 [Spec bazlı açık mekanikler](WEAKAURAS_ALL_SPECS.tr.md) ve [makine raporu](aura-coverage.json)
 günceldir. Kesin absorb, guardian census/süre, multi-target/snapshot, bazı stack
@@ -66,7 +117,7 @@ Auras menüsünden yeniden import edilir.
 
 ## Doğrulama
 
-- Son WA kontrolleri: 36spec/1020tracker,756talent, unit/caster, talent gates,
+- Son WA kontrolleri: 36spec/1021tracker,756talent, unit/caster, talent gates,
   dolu/seyrek/boş layout ve gerçek kurulu WA import/grow kodu mock ortamda geçti.
 - Önceki kapsamlı web denetiminde99 Flutter testi/analyze geçti. Son Generate değişikliğinde37 model/öneri testi,4536 hareket/talent/mouse senaryosu ve900 Lua–Dart eşleşmesi geçti. Bunlar tüm talent kombinasyonları veya DPS optimumu kanıtı değil.
 - 0.26.4 web build başarılı; 0.26.5 addon/ZIP hash kontrolü ve Clear/input feedback içeren mock test zinciri geçti. Bu rapor incelemesinde testler yeniden çalıştırılmadı.

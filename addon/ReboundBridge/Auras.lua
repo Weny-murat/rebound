@@ -111,6 +111,60 @@ local function installed(defs)
   -- This prototype deliberately never updates existing displays, including user edits.
   return true
 end
+-- A saved display is not proof of a loaded trigger or a visible frame.
+local function displayStatus(id)
+  if WeakAuras.loaded[id]~=true then return 'not loaded' end
+  if not WeakAuras.IsTriggerActive(id) then return 'inactive' end
+  local region=WeakAuras.GetRegion(id)
+  if not region or not region:IsVisible() or region:GetEffectiveAlpha()<=0.01 then return 'hidden' end
+  if region.GetLeft and UIParent then
+    local scale=region:GetEffectiveScale()/UIParent:GetEffectiveScale()
+    if not region:GetLeft() or region:GetRight()<=0 or region:GetTop()<=0
+      or region:GetLeft()*scale>=UIParent:GetWidth() or region:GetBottom()*scale>=UIParent:GetHeight() then return 'off screen' end
+  end
+  return 'visible'
+end
+function ReboundAuras:DisplayStatus(id)
+  if not WeakAuras or not WeakAuras.loaded or not WeakAuras.IsTriggerActive or not WeakAuras.GetRegion then return end
+  return displayStatus(id)
+end
+function ReboundAuras:RuntimeStatus(defs)
+  if not WeakAuras or not WeakAuras.GetData or not WeakAuras.GetData(defs.group.id) then return end
+  if WeakAuras.IsOptionsOpen and WeakAuras.IsOptionsOpen() then return 'Close /wa to check live displays.' end
+  if WeakAuras.IsPaused and WeakAuras.IsPaused() then return 'WeakAuras is paused.' end
+  if not WeakAuras.loaded or not WeakAuras.IsTriggerActive or not WeakAuras.GetRegion then return end
+  local loaded,visible,blocked=0,0,0
+  local keyStates={}
+  for _,def in ipairs(defs.trackers)do
+    local status=displayStatus(def.id)
+    if status~='not loaded' then loaded=loaded+1 end
+    if status=='visible' then visible=visible+1 end
+    if status=='hidden' or status=='off screen' then blocked=blocked+1 end
+    if def.combatAnchor or def.kind=='resource' or def.kind=='power' then
+      keyStates[#keyStates+1]=(def.label or def.key)..' '..status
+    end
+  end
+  return ('%d/%d loaded, %d visible, %d hidden or off screen.\n%s'):format(loaded,#defs.trackers,visible,blocked,table.concat(keyStates,', '))
+end
+if CreateFrame and C_Timer and C_Timer.After then
+  local monitor=CreateFrame('Frame')
+  monitor:RegisterEvent('PLAYER_REGEN_DISABLED')
+  monitor:SetScript('OnEvent',function()
+    C_Timer.After(1.5,function()
+      if not InCombatLockdown() then return end
+      local index=GetSpecialization()
+      local defs=index and ReboundAuraPackages[GetSpecializationInfo(index)]
+      if not defs then return end
+      local ok,status=pcall(ReboundAuras.RuntimeStatus,ReboundAuras,defs)
+      if ok and status then
+        ReboundPlannerDB=ReboundPlannerDB or {drafts={}}
+        ReboundPlannerDB.auraCombat=ReboundPlannerDB.auraCombat or {}
+        local group=WeakAuras.GetData(defs.group.id)
+        ReboundPlannerDB.auraCombat[defs.specId]={version=group.version,time=time(),status=status}
+      end
+    end)
+  end)
+end
 function ReboundAuras:Review()
   local defs=check()
   local complete,repair=installed(defs)
@@ -127,11 +181,20 @@ Complete WA import first saves a copy of this empty group in Rebound's repair ba
 WeakAuras will then offer an update of this same group. Finish the update there to add the missing trackers. Cancelling leaves a valid empty group; reopen Auras to retry.]]):format(#defs.trackers),repair
   end
   if complete then
-    return false,defs.group.id..[[ is already installed.
+    local current=self:RuntimeStatus(defs)
+    local last=ReboundPlannerDB and ReboundPlannerDB.auraCombat and ReboundPlannerDB.auraCombat[defs.specId]
+    local report=current and ('\n\nNow: '..current) or ''
+    if last and last.version==defs.templateVersion then
+      report=report..'\n\nCombat sample ('..date('%d %b %H:%M',last.time)..'): '..last.status
+    end
+    return false,defs.group.id..' is already installed.'..report..[[
 
 To use a newer template, export a backup if needed, then delete only this group with its children in /wa. Reopen /rb > Auras and import again. Other personal auras stay untouched.]]
   end
   if defs.specId~=267 then
+    if defs.class=='HUNTER' then
+      return true,defs.summary..'\n\nCyan = available / maximum charges. Gold = buff stacks. White = seconds remaining. Custom Lua only arranges the rows. Finish the import in WeakAuras.'
+    end
     return true,defs.summary..[[
 
 Import includes only this spec. Custom Lua handles layout and the 45-second cooldown filter; WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
@@ -213,17 +276,16 @@ function ReboundAuras:ShowUI()
   if not self.frame then
     local f=CreateFrame('Frame','ReboundAurasFrame',UIParent)
     f:SetSize(600,430); f:SetPoint('CENTER'); f:SetFrameStrata('DIALOG'); f:EnableMouse(true)
-    f:SetBackdrop({bgFile='Interface/Tooltips/UI-Tooltip-Background',edgeFile='Interface/Tooltips/UI-Tooltip-Border',tile=true,tileSize=16,edgeSize=16,insets={left=4,right=4,top=4,bottom=4}})
-    f:SetBackdropColor(0.06,0.08,0.12,1)
+    ReboundUI:Panel(f)
     f:SetMovable(true); f:SetClampedToScreen(true); f:RegisterForDrag('LeftButton')
     f:SetScript('OnDragStart',function(s) s:StartMoving() end)
     f:SetScript('OnDragStop',function(s) s:StopMovingOrSizing() end)
     local title=f:CreateFontString(nil,'OVERLAY','GameFontNormalLarge')
     title:SetPoint('TOP',0,-20); title:SetText('Rebound / Spec Auras')
-    local close=CreateFrame('Button',nil,f,'UIPanelCloseButton'); close:SetPoint('TOPRIGHT',-4,-4)
+    local close=ReboundUI:NewButton(f);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,f)
     local body=f:CreateFontString(nil,'OVERLAY','GameFontHighlight')
     body:SetPoint('TOPLEFT',22,-55); body:SetSize(556,320); body:SetJustifyH('LEFT'); body:SetJustifyV('TOP')
-    local open=CreateFrame('Button',nil,f,'UIPanelButtonTemplate')
+    local open=ReboundUI:NewButton(f)
     open:SetSize(200,28); open:SetPoint('BOTTOM',0,20); open:SetText('Open WA import')
     open:SetScript('OnClick',function()
       open:Disable()
@@ -237,6 +299,15 @@ function ReboundAuras:ShowUI()
   local ok,allowed,message,repair=pcall(self.Review,self)
   local index=GetSpecialization and GetSpecialization()
   self.reviewedSpec=ok and index and GetSpecializationInfo(index) or nil
+  if not ok and self.reviewedSpec==nil and index then
+    local defs=ReboundAuraPackages[GetSpecializationInfo(index)]
+    if defs and tostring(allowed):find('Older Rebound package installed',1,true) then
+      local success,status=pcall(self.RuntimeStatus,self,defs)
+      if success and status then allowed=tostring(allowed)..'\n\nCurrent package: '..status end
+      local sample=ReboundPlannerDB and ReboundPlannerDB.auraCombat and ReboundPlannerDB.auraCombat[defs.specId]
+      if sample then allowed=tostring(allowed)..'\n\nLast combat sample: '..sample.status end
+    end
+  end
   self.body:SetText(ok and message or tostring(allowed))
   self.open:SetText(repair and 'Complete WA import' or 'Open WA import')
   if ok and allowed then self.open:Enable() else self.open:Disable() end

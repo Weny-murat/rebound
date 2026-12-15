@@ -93,8 +93,8 @@ assert(pet.visibility=='[petbattle] hide;[pet,novehicleui,nooverridebar,noposses
 assert(28+4*38+32+6<230 and 230+24+6<280)
 assert((10*24+9*3+6)/2 < 250-140/2) -- pet unitframe stays clear horizontally.
 assert(profiles.Original.actionbar.barPet==nil)
-assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380')
-assert(profiles.Rebound.movers.ElvUF_Raid40Mover==profiles.Rebound.movers.ElvUF_PartyMover)
+assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380')
+assert(profiles.Rebound.movers.ElvUF_Raid40Mover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380')
 assert(profiles.Rebound.movers.ElvUF_PlayerMover=='BOTTOM,ElvUIParent,BOTTOM,-250,280')
 assert(profiles.Rebound.movers.ElvUF_PlayerCastbarMover=='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28')
 assert(profiles.Rebound.unitframe.units.player.classbar.enable)
@@ -126,6 +126,13 @@ ReboundAuraPackages={[269]={group={uid='group'},trackers={{kind='resource',power
 local auras={group={},chi={reboundAura={owner='Rebound'}}}
 WeakAuras={GetDataByUID=function(uid) return auras[uid] end}
 ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitframe.units.player.classbar.enable)
+local previousAuras=ReboundAuras
+auras.chi.id='Chi'
+ReboundAuras={DisplayStatus=function()return 'hidden' end}
+ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
+ReboundAuras.DisplayStatus=function()return 'visible' end
+ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitframe.units.player.classbar.enable)
+ReboundAuras=previousAuras
 auras.chi=nil
 combat=true; ReboundGuide:RefreshResources(); assert(not profiles.Rebound.unitframe.units.player.classbar.enable)
 combat=false; ReboundGuide:RefreshResources(); assert(profiles.Rebound.unitframe.units.player.classbar.enable)
@@ -164,7 +171,9 @@ combat=true; ReboundGuide:Toggle(); assert(not ElvUI_Bar2.shown); combat=false
 ReboundGuide:Refresh(); assert(ElvUI_Bar2.shown)
 -- Obsolete unbound slots are backed up; occupied destinations still stop safely.
 slots[63]={kind='spell',id=99}
+profiles.Rebound.movers.ElvUF_PartyMover='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,285,310'
 ReboundGuide:Setup(); assert(slots[63]==nil)
+assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,285,310')
 assert(ReboundGuide:GetState().nativeBackup.slots[63].id==99)
 slots[63]={kind='spell',id=99}
 bindings['SHIFT-3']='SPELL Known'

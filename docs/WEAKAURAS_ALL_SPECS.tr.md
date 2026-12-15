@@ -11,12 +11,12 @@ ve [WW/Frost](WEAKAURAS_SPEC_AUDIT.tr.md) denetimlerindedir.
 
 Healer grup auraları yalnız oyuncunun uyguladıklarını sayar: etkilenen kişi sayısı ve
 ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.
-CD ikonları GCD hariç gerçek cooldown sırasında görünür; hazır spellerle ekran doldurulmaz.
+Hunter v11 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.
 Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.
 Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.
 
 Kaynaklar altta; 32px mekanik ikonları ayrı, 24px cooldown ikonları ayrı satırlardadır.
-Cooldownlar yalnız savaşta yeniden dolarken görünür; charge takibi korunur.
+Hunter paketlerinde kullanım hakları ve sonraki hak süresi ayrı gösterilir.
 Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.
 
 ## Paketler
@@ -29,7 +29,7 @@ Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.
 | Paladin · Holy (65) | 31 | Beacon assignment/absence validation, mastery distance and exact absorbs. |
 | Paladin · Protection (66) | 31 | Shield of the Righteous coverage gaps and Consecration position; exact absorbs. |
 | Paladin · Retribution (70) | 30 | Judgment target switching and Holy Power overflow advice. |
-| Hunter · Beast Mastery (253) | 22 | Dire Beast/Dire Frenzy guardian duration and pet-specific Frenzy stacks. |
+| Hunter · Beast Mastery (253) | 23 | Dire Beast guardian duration. Live confirmation of pet Frenzy stack timing. |
 | Hunter · Marksmanship (254) | 25 | Vulnerable remaining-cast budget and multi-target Marked Shot eligibility. |
 | Hunter · Survival (255) | 28 | Mongoose charge/Fury decision window and pet-specific interactions. |
 | Rogue · Assassination (259) | 34 | Bleed snapshot comparison, pandemic refresh decision and multi-target planning. |

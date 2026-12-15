@@ -60,11 +60,27 @@ for label,record in catalog.items():
             assert all(sub.text_anchorPoint!='OUTER_BOTTOM' for sub in display.subRegions.values()),(label,definition.key)
         # Active-region geometry is exercised by test_aura_layout.py.
         assert display.xOffset==0 and display.yOffset==0
-        secondary=definition.kind in ('cooldown','charges','item_cd','service_cd')
-        assert display.reboundAura.lane==('cooldown' if secondary else 'mechanic')
+        anchor=definition.castId in {253:{34026,120679,217200},254:{204147,214579},255:{190928,202800,200163,212436}}.get(sid,set()) and definition.kind=='cooldown'
+        hunter_cd=defs['class']=='HUNTER' and definition.kind=='cooldown'
+        assert bool(definition.combatAnchor)==anchor
+        if hunter_cd:
+            assert display.load.use_combat and trigger.genericShowOn=='showAlways'
+            assert len(display.triggers)==2 and display.triggers[2].trigger.event=='Conditions'
+            charge=definition.castId in (120679,217200,214579,190928,200163,212436)
+            assert trigger.track==('charges' if charge else 'auto')
+            assert display.conditions[1].check.variable==('charges' if charge else 'onCooldown')
+            if charge:
+                assert display.subRegions[1].text_text=='%charges/%maxCharges'
+                assert display.subRegions[2].text_text=='%p'
+            if definition.castId==120679:
+                assert set(display.load.talent.multi.keys())=={4,6} and display.load.use_talent==False
+        if definition.kind=='resource' and definition.powerType==2:
+            assert len(display.triggers)==1 and trigger.event=='Power' and not display.load.use_combat
+        secondary=not anchor and definition.kind in ('cooldown','charges','item_cd','service_cd')
+        assert display.reboundAura.lane==('cooldown' if secondary else 'core' if anchor else 'mechanic')
         if secondary:
             assert display.width==24 and display.height==24 and display.load.use_combat
-            assert trigger.genericShowOn=='showOnCooldown'
+            assert trigger.genericShowOn==('showAlways' if hunter_cd else 'showOnCooldown')
         if definition.auraId in MAINTENANCE_AURAS and sid not in (267,269,251):
             assert display.load.use_combat and trigger.matchesShowOn=='showAlways'
             assert trigger.ownOnly and display.conditions[1].check.variable=='buffed'
@@ -80,7 +96,12 @@ for label,record in catalog.items():
             assert display.subRegions[1].text_text=='%unitCount'
         if sid not in (267,269,251):
             assert trigger.type!='custom'
-            if definition.auraId:
+            pet_frenzy=sid==253 and definition.auraId==217200
+            if pet_frenzy:
+                assert definition.evidenceSource=='SimC 735-02 build 25901, spell 217200 effect 2'
+                assert trigger.unit=='pet' and not trigger.ownOnly and trigger.auraspellids[1]=='217200'
+                assert display.subRegions[1].text_text=='%stacks/3' and display.load.talent.single==5
+            if definition.auraId and not pet_frenzy:
                 source=next(r for r in evidence['records'] if r['spellId']==definition.auraId
                     and r['className']==defs['class'] and r['specIndex']==defs.specIndex
                     and r['kind'] in ('buff','debuff'))
@@ -88,10 +109,10 @@ for label,record in catalog.items():
                 assert trigger.unit==expected,(label,definition.key,expected,trigger.unit)
                 assert trigger.ownOnly==(expected!='pet'),(label,definition.key,'wrong caster ownership')
 
-            if definition.auraId:
+            if definition.auraId and not pet_frenzy:
                 assert any(r['spellId']==definition.auraId and r['className']==defs['class'] and r['specIndex']==defs.specIndex and r['kind'] in ('buff','debuff') for r in evidence['records'])
             if definition.kind=='cooldown':
-                assert trigger.genericShowOn=='showOnCooldown' and not trigger.use_showgcd and not trigger.use_ignoreSpellKnown
+                assert trigger.genericShowOn==('showAlways' if hunter_cd else 'showOnCooldown') and not trigger.use_showgcd and not trigger.use_ignoreSpellKnown
     if sid in RESOURCES:
         actual=[d.powerType for d in defs.trackers.values() if d.kind=='resource']
         assert actual==RESOURCES[sid],label

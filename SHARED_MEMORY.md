@@ -1,11 +1,9 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **11 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.35.0 / oyun içi Plan + korunan Flutter web**.
-Bu teslimin tabanı `7ce95e9`; 11 Aralık fetch kontrolünde main ve origin/main
-aynıydı. Kullanıcı 0.35.0 ve biriken native bar/control center değişikliklerini
-Git'e göndermeyi açıkça istedi. Bu commit kaynak, testler, addon ZIP'i ve
-belgeleri birlikte taşır. Kişisel `.vscode/` ve `tools/vmware-*` yardımcıları
+Son güncelleme: **15 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.50.0 / oyun içi Plan + korunan Flutter web**.
+Dal `main`. Güncel commit ve uzak dalı Git üzerinden doğrula.
+Kişisel `.vscode/` ve `tools/vmware-*` yardımcıları
 commit dışıdır. Kurulu WA 2.16.3/schema26; schema86 ev kaydı burada canlı kabul değildir.
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
@@ -55,7 +53,259 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
 
 ## Güncel uygulanmış durum
 
-## 0.35.0 — yalnız eksikleri ekle
+## 0.50.0 — Grup çerçevesi ölçüleri ve opaklık
+
+GroupTools.lua içinde /rb move → Party, Raid veya Raid 40 seçilince Width,
+Height, Opacity (%20–100) açılır. Reset yalnız bu üç alanı seçilen grup
+için sıfırlar. ElvUI Rebound profili grup ölçülerini ve opaklığı paylaşır.
+Üst çerçevenin opaklığı kullanılır, üyenin menzil solukluğu korunur.
+LearningGuide.lua tekrar uygulamada ölçüleri korur. TOC, ZIP, README, STATUS,
+USER_GUIDE ve test_group_tools.py güncellendi. Yerelde 34 betik geçti
+(harici modern WA hariç). Lua mock testleri boyut, opaklık, profil değişimi,
+savaş ve grup sıfırlamayı kapsar. ZIP ve Legion dosyaları kaynakla eşleşti.
+Yedek build/before-frame-size-20261215-141621. Canlı kabul bekliyor.
+/reload ardından gerçek grupta boyut, menzil solukluğu ve kayıt kontrolü yap.
+
+## 0.49.0 — ElvUI grup konumları
+
+GroupTools.lua /rb move içindeki Party, Raid ve Raid 40 önizlemelerine
+sürükleme ekler. Bırakınca ElvUI SaveMoverPosition ile aktif Rebound
+profiline kaydeder. Konum profil ortak, CD ve debuff boyutları spec bazlı.
+LearningGuide.lua mevcut grup konumlarını tekrar uygulamada korur.
+TOC, ZIP, README, STATUS, USER_GUIDE ve iki ilgili test güncellendi.
+34 betik geçti (modern WA hariç). test_group_tools.py ve test_learning_guide.py
+ölçek, takip, savaş iptali, profil ayrımı ve tekrar uygulamayı mock ile sınadı.
+Legion dosyaları doğrulandı. Yedek build/before-elv-group-move-20261215-140642.
+Canlı kabul bekliyor. /reload ve /rb move ile çift yönlü konumu kontrol et.
+
+## 0.48.1 — Modüler görünüm
+
+15 Aralık 13:54 FrameXML.log kaydında 0.48.0 Layout.lua yüklenemedi.
+ReboundLayout artık GroupTools.lua içinde, TOC ayrı dosya istemiyor.
+ReboundBridge.lua /rb move yükleme hatalarını bildirir. TimerTools.lua
+ve DungeonStops.lua aynı konumu demo ve canlı uyarılarda kullanır.
+Boss mods → Move / Size, sürükleme, tekerlek, boyut ve modül sıfırlama.
+İki uyarı bölgesi taşınır. GroupTools.lua parti/raid CD ve debuff ikonlarını
+çerçeveye bağlı tutar. Altı öğenin boyut ve aç/kapat bilgileri karakterde
+ReboundLayoutDB içinde spec bazında. Savaşta editör kapanır.
+README, STATUS, USER_GUIDE, ZIP, test_group_tools.py, test_boss_mods.py güncel.
+34 betik geçti (harici modern WA hariç), ZIP ve kurulu dosyalar kaynakla aynı.
+Kurulu TOC dosyaları Lua 5.1 derleme ve /rb move mock testinden geçti.
+Yedek build/before-layout-fix-20261215-135555. Canlı kabul yapılmadı.
+/reload sonrası /rb move, /rb test pt,
+raid40 ve spec değişiminden sonra gerçek ElvUI görünümü kontrol bekliyor.
+
+## 0.47.0 — Kompakt parti ve raid
+
+GroupTools.lua ve LearningGuide.lua standart parti konumunu merkeze yaklaştırır.
+Mouseover alanı açık kalır. Solda 22 px CD ikonları, çubuğa en yakın kesme,
+sağda debuff'lar var. Özel konumlar korunur. Raid40 dört sütunda onar kişi.
+Raid ortak sayaçları solda, özel konumda yer yetmezse sağda.
+TOC, ZIP, README, STATUS ve USER_GUIDE güncellendi. test_group_tools.py ve
+test_learning_guide.py dahil 34 betik geçti. Harici modern WA testi hariç.
+Legion'a kuruldu, dosya hash'leri eşleşti. Yedek build/before-compact-group-20261215-134039.
+Canlı kabul yapılmadı. 0.46.0'dan /reload ile geçip /rb test pt ve
+/rb test raid40 görünümünü, gerçek grupta mouseover'ı kontrol et.
+
+## 0.46.0 — Grup önizlemeleri
+
+ReboundBridge.lua, GroupTools.lua ve TimerTools.lua ile /rb test pt (party),
+raid, raid40 ve Boss mods ekranında 5/20/40 kişi örneği eklendi. /rb test
+tek başına eski uyarı demosu. Açıkken aynı komut veya /rb test kapatır.
+12 saniye veya savaş başlangıcında örnekler temizlenir. ElvUI HeaderConfig
+korumalı birimleri değiştirdiği için kullanılmadı. Rebound kendi temsili
+çerçevelerini üretir ve gerçek CD çizim kodunu kullanır. Özel dizilim ve
+canlı görsel sonuç doğrulanmadı. TOC, test_group_tools.py, README, durum,
+kılavuz ve ZIP güncel. 34 Python test dosyası geçti (schema86 dış fixture
+hariç, Lua mock). Host hash eşleşti. Yedek build/before-group-preview-20261215-133114.
+0.45.0'dan /reload yeterli. Oyunu öne getirme.
+
+## 0.45.0 — Oyuncu ve hedef çerçeveleri
+
+GroupTools.lua ElvUI 2D portre alanını sınıf ikonu veya NPC seviyesi için
+opak iç bölme olarak kullanır. Model görünmez. 170×34, bölme 32, standart
+14 punto ad/yüzde 12. Can renklerine parlaklıkla artan koyu katman, güç
+çubuğuna %18. Raid, parti, sayaç ve aksiyon yerleşimi değişmedi.
+TOC, ZIP, test_group_tools.py, README, STATUS ve kılavuz güncellendi.
+34 Python test dosyası geçti (schema86 dış fixture hariç, Lua mock).
+Host hash eşleşti. Yedek build/before-inset-20261215-132411. /reload yeterli.
+Oyunu öne getirme. Gerçek ElvUI katman sırası, metin ve renkler canlı
+doğrulanmadı. Özellikle oyuncu/NPC geçişinde ikon alanını kontrol et.
+
+## 0.44.0 — Kompakt PvE
+
+PvP görsel referansındaki boş merkez ve küçük çubuklar PvE'ye uyarlandı.
+TimerTools 210×20 sabit x+206, DungeonStops 264×36 y+94 ve süre çizgisi.
+0.43 sıra davranışı korunur. GroupTools standart çerçeveler 170×38, kaynak
+6, ikon 28. LearningGuide ve NativeWorkspace alt workspace barlarını 29 px,
+2 px aralık, 32 px satır adımına taşır. Eski varsayılanlarla eşleşmeyen
+mover'lar ve Utility değişmez. TOC, README, STATUS, kılavuz, ZIP ve üç test
+güncellendi. 34 Python test dosyası geçti (schema86 dış fixture hariç, Lua
+mock). Kurulu dosyalar hash eşleşti. Yedek build/before-compact-pve-20261215-121956.
+0.43.0'dan /reload yeterli. Aktif oyunu öne getirme. Gerçek görünüm, uzun
+büyü adları ve PvE grup yerleşimi canlı doğrulanmadı.
+
+## 0.43.0 — Önceki HUD
+
+0.42.0 portre ve sabit satır kararı değişti. GroupTools oyuncu ve oyuncu
+hedeflerinde dış kenarda 30 px sınıf ikonu gösterir, NPC'de gizler.
+TimerTools ve DungeonStops sabit başlangıç noktaları kayıtlı DBM genel
+ve özel uyarılarına göre merkez +260 ve +75. Kısa ekranda sayaç bloğu
+raid alanı üstüne sabitlenir. Boşluklar kapanır, yeni girişler alta eklenir.
+DBM ayarlarına yazılmadı. TOC, ZIP, README, kılavuz ve durum güncellendi.
+34 Python dosyası geçti (schema86 harici fixture hariç), son profil geçişi
+düzeltmesi ardından test_group_tools tekrar geçti. test_boss_mods 720–1080
+yüksekliklerini ve sıra değişimini Lua mock ile kontrol etti. Canlı görünüm
+doğrulanmadı. Host hash eşleşti. Yedek build/before-class-icons-20261215-120939.
+0.42.0'dan /reload yeterli. Oyunu öne getirme.
+
+## 0.42.0 — Önceki görünüm
+
+Kullanıcı sabit konum istiyor. Boş alan arama yok. TimerTools üst orta
+16 px aşağıda dört sabit sıra, DungeonStops 144 px aşağıda iki sabit kart.
+Diğer uyarı kaybolunca sıra korunur. GroupTools ve LearningGuide Rebound
+profilinde oyuncu/target 204×56, dış kenarlarda 54 px 3D portre, kısa ad ve
+can yüzdesi, 10 px güç. Sınıf kaynağının WA görünürlük kararı korunur.
+Raid satırları 32 px, dar ekran parti CD sütunları sıklaştırıldı. TOC, ZIP,
+README, durum ve kılavuz güncellendi. 34 Python testi geçti (schema86 dış
+fixture hariç), son sabit kart değişikliği sonrası grup ve boss Lua mock
+testleri tekrar geçti. Host hash eşleşti. Yedek build/before-portraits-20261215-115902.
+0.41.0'dan /reload yeterli. Oyunu öne getirme. Canlı görünüm doğrulanmadı.
+Özel yerleşimler üst ortayı kapatabilir. Gerçek raid içinde kontrol bekliyor.
+
+## 0.41.0 — Kişisel sesler ve HUD önizlemesi
+
+ReboundBridge.lua /rb test komutunu 12 saniyelik görsel ve sesli denemeye,
+eski Destruction sonuçlarını /rb test results komutuna yönlendirir. TimerTools,
+DungeonStops ve TOC değişti. Boss mods → Test bars aynı HUD üzerinde çalışır.
+Cue*.ogg dört İngilizce yerel Zira sesi ve üretilmiş sayaç tonu içerir.
+SFX kanalı, karaktere özel Sound on/off. test_boss_mods.py demo ve kesilmeyi
+doğrular. 34 Python dosyası geçti (schema86 dış fixture hariç, Lua 5.1 mock).
+Sesler FFmpeg ile çözüldü ve dinlendi. ZIP, README, STATUS, kılavuz güncel.
+Host hash eşleşti, build/before-cues-20261215-114827 yedeği alındı.
+Tam restart önerilir. Canlı yerleşim ve ses kontrol edilmedi. Oyunu öne getirme.
+
+## 0.40.0 — Otomatik takip
+
+Kullanıcı oyun içinde seçim veya import yapmadan kişisel uyarılar istiyor.
+ServerData.lua ve karaktere özel ReboundObservations eklendi. MDT Legion
+267 NPC kimliği, realm/instance/difficulty ayrımı, 7 gün geçerlilik, 3–5 tutarlı
+örnekte medyan. GroupTools ve DungeonStops tüm party zorluklarında solo dahil
+iki cast/channel gösterir. CC kararı NPC ve beceri bazında. İki farklı GUID'de
+bağışıklık öneriyi bastırır, başarılı uygulama geri açar. BossMods ve TimerTools
+bağımsız Il'gynoth başlangıç tahminleri, boss birimi cast gözlemleri, otomatik
+kayıt ekranı ve isteğe bağlı DBM karşılaştırması sunar. TOC, ZIP, README, durum,
+kılavuz ve iki Lua test dosyası güncellendi. DBM ve WA kapatılmadı. Tam boss
+mekanikleri ve sesler taşınmadı. Channel için erişilebilir unit gerekli.
+34 Python dosyası geçti (schema86 dış fixture hariç, Lua 5.1 mock).
+Host hash eşleşti, yedek build/before-auto-20261215-114321. Tam restart gerekli.
+Oyunu öne getirme. Canlı deneme yok. Sonraki adım gerçek zindan cast/CC
+gözlemleri ve Il'gynoth zaman verilerini doğrulamak.
+
+## 0.39.0 — Boss mods ve süre denetimi
+
+BossMods.lua kurulu DBM-Core TimerStart/Update/Stop olaylarını okur. ENCOUNTER
+sırasında CLEU eşleştirme ve Il'gynoth 1873 özel aşama, ilk cast ve emote
+kuralları var. TimerTools.lua barları ve raporu, DungeonStops.lua M+ örneğini
+sağlar. NativeWorkspace, ReboundBridge, TOC, README, kılavuz, STATUS ve ZIP
+güncellendi. /rb → Boss mods → Test bars 10 saniye. DBM dosyaları ve sesleri
+değişmedi. ReboundTimerDB karakter başına 250 eşleşme ve ayrı kişisel süreler
+tutar. Diğer bosslarda genel Fight aşaması.
+test_boss_mods.py dahil 34 Python dosyası geçti (schema86 harici fixture hariç).
+30 → 25 yalnızca Lua 5.1 testidir. Canlı hatalı sayaç bilinmiyor. Il'gynoth
+ölçümleriyle doğrula. Host dosyaları hash eşleşti, yedek build/before-boss-mods-20261215-113319.
+Tam yeniden başlatma gerekli. Canlı arayüz ve raid doğrulanmadı. Oyunu öne getirme.
+
+## 0.38.0 — yalnızca kişisel M+ uyarıları
+
+DungeonStops.lua, GroupTools.lua, TOC, test_group_tools.py, README, durum,
+kılavuz ve ZIP güncellendi. Kullanıcı tüm öneri ve duyuruları sadece kendi
+ekranında istiyor. Parti/raid veya addon mesajı yok. Legion DBM/LittleWigs
+35 öncelikli cast ve 4 konum uyarısı, MDT b49fde222f boss hariç tutma listesi.
+MDT kurulumu gerekmez. Kendi kick/stun, gözlenen grup CD tahmini ve koşullu
+Leg Sweep önerisi. Sadece SPELL_INTERRUPT veya izlenen hedefte stun aura
+olayına yerel duyuru. Bağışıklık hedef GUID'si için o koşuda hatırlanır.
+33 Python test dosyası geçti (schema86 dış fixture hariç), Lua 5.1 mock.
+Host kurulumu hash eşleşti. Yedek build/before-stops-20261215-112446.
+Yeni Lua nedeniyle tam yeniden başlatma gerekir. Oyunu öne getirme.
+Canlı M+ doğrulaması yok. Sunucu cast kimlikleri, HUD konumu, stun bağışıklığı
+ve ek zindan mekanikleri canlı grupta kontrol edilecek.
+
+## 0.37.1 — grup araçları
+
+Hunter kaydı 0.37.0'ın grup stilini aldığını gösterdi. Solo çerçeveler bu
+sürümde değişmemişti. 0.37.1 GroupTools ve NativeWorkspace ile oyuncu ve
+hedef 180×44 varsayılanından 204×40'a geçer, castbar genişliği eşleşir.
+Oyuncu, hedef, odak, pet ve hedefin hedefi için renk ve saydamlık uygulandı.
+Group tools solo ekranda etiketli örnek parti gösterir. Gerçek rapora karışmaz.
+test_group_tools, native_workspace, learning_guide, theme, dialog_layout,
+native_workflows mock geçti. ZIP ve host güncellendi, hashler eşleşti.
+Yedek build/before-solo-frames-20261214-173302. Canlı görüntü doğrulanmadı.
+
+GroupTools.lua, TOC, NativeWorkspace, ReboundBridge menüsü, test_group_tools.py,
+README, STATUS, kılavuz ve ZIP güncellendi. ElvUI Rebound profilinde otomatik
+sınıf rengi, %87 can ve %72 arka plan çarpanı, rol bazlı debuff/HoT, threat,
+range, heal prediction. ElvUI'ın yerel aura listelerini kullanır. Diğer
+profillerde görsel değişiklik yok. /rb → Group tools kapatma ve rapor ekranı.
+ExRT erişimi burada. Combat log olaylarından parti CD, pet, raid özeti,
+istemci 20484 charge ve oyuncu lust engeli. Başka oyuncularda ~ tahmini, ?
+bilinmiyor. Aktif inspect veya grup mesajı yok. Karakter bazlı ReboundGroupRun
+ve ReboundLastGroupRun. Süreler ve spell kapsamı sunucuda doğrulanacak.
+
+33 Python test dosyası geçti (schema86 dış fixture hariç). Lua 5.1 grup
+mock testleri rol/sıra/savaş erteleme, sayaçlar, rapor ve geri almayı sınadı.
+Kurulu kaynak hashleri eşleşti. Yedek build/before-group-tools-20261214-172516.
+Yeni TOC/Lua nedeniyle tam restart gerekli. Oyunu öne getirme. Canlı 5'li grup,
+raid/raid40 konumu, pet ve spec geçişi ve M+ bitiş raporu bekliyor.
+
+## 0.36.4 — Hunter WA ve ElvUI
+
+BM schema26 kayıtlarında v9 grup ve 22 çocuk var. Kısa CD filtresi Kill
+Command ve Dire Beast'i eliyordu. Focus'un görünmeme nedeni canlı doğrulanmadı.
+Kullanıcı oyunu öne getirmememizi istedi. Hunter v11 şablonları için yalnız
+ilgili Rebound grubu yedeklenip /wa üzerinden yeniden import edilmeli.
+build_auras.py, AuraDefinitions, AuraTemplates, aura-coverage güncellendi.
+Focus yalnız Power kullanır. Üç Hunter spec'inde takip edilen CD'ler savaşta
+hazır ve beklerken görünür. 45 saniye filtresi Hunter'dan kaldırıldı. aura_rules.py
+ve üretici SimC 735-02 build 25901 spell 217200 effect 2 ile pet buff'ını ekler.
+Hak ve stack metinleri kurulu WA koduyla mock ortamında sınandı. BM 23 takip.
+Auras.lua menüsünde canlı durum ve savaşın
+1,5. saniyesinde alınan son örnek var (ReboundPlannerDB.auraCombat).
+LearningGuide ElvUI classbar için WA görünürlüğünü de denetler.
+test_aura_catalog, test_aura_review, test_aura_layout, test_auras,
+test_learning_guide, test_native_workspace, test_binding_labels, test_ui_policy
+geçti. 36 spec / 1021 tracker, kurulu WA 2.16.3 kaynaklarıyla mock, canlı değil.
+0.36.4 ZIP üretildi, host hashleri kaynakla aynı. Yedek
+build/before-hunter-v11-20261214-120731. Kişisel WA verileri değiştirilmedi.
+
+## 0.36.2 — kısayolları sıfırla veya yalnız eksikleri ekle
+
+Hunter yedeğinde ACTIONBUTTON3 slotunda Bestial Wrath (19574) var. Eski
+Rebound profilinde ana bar araç durumları dışında gizli ve Bar 2 ile çakışıyordu.
+NativeWorkspace girişte ve kayıt geri yüklemede bu eski visibility kuralını
+tanıyıp ana barı gösteriyor, eski merkez sıralarını ayırıyor. LearningGuide
+aynı gizleme kuralını tekrar yazmıyor. Tuşlar ve paging değişmiyor. Hunter
+regresyonu dahil aşağıdaki altı mock test dosyası ile test_binding_labels geçti.
+0.36.2 öncesi yedek build/before-bar-fix-20261214-104931.
+Canlı görüntü ve 3 tuşu /reload sonrası doğrulanmalı, tekrar reset gerekmiyor.
+
+0.36.0 sayı satırını da temizliyordu. Start fresh artık düz 1–0, - ve =
+atamalarını korur, boş olanları ACTIONBUTTON1–12'ye bağlar. Shift+1 gibi
+kombinasyonlar sıfırlanabilir. Yalnız sayı onarımında eski Undo kaydı korunur.
+Mock testleri yeniden geçti, kurulum hashleri eşleşti. Önceki 0.36.0 yedeği
+build/before-number-fix-20261214-104513. Canlı tuşlara müdahale edilmedi.
+
+NativeWorkspace ve LearningGuide içinde Start fresh → Apply reset, 1–6 bar
+kısayolları ile barlarda karşılığı bulunan doğrudan spell/item/macro tuşlarını
+temizler. Mevcut düğmeler yerinde kalır, boşalan alan eksikler için kullanılır.
+Hesap/karakter kapsamı ve tuş listesi önizlenir. Undo reset son sıfırlama
+öncesi tam düzeni geri getirir, manuel kayıt ayrıdır. Bind on bars ile yeniden ata.
+ReboundBridge ikonları, TOC, ZIP, README, STATUS ve kılavuz güncellendi.
+test_native_workspace genişletildi. Bu test ve test_action_slots, test_bridge,
+test_learning_guide, test_loadouts, test_native_workflows geçti (mock).
+36 spec, 195 tier, geri alma, kayıt hatası ve eski önizleme denetlendi.
+Host yedeği build/before-fresh-20261214-102444. Kurulu dosyaların hashleri
+kaynakla aynı. Canlı /reload, Apply ve Undo doğrulaması bekliyor.
 
 `/rb → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
 tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
@@ -80,8 +330,6 @@ Bu sürümün koruma davranışı mock testlerle doğrulandı; canlı Apply hen�
   macro, stale preview, rollback, no-op repeat ve save/restore. Canlı test değildir.
 - NativeWorkspace, LearningGuide, PlannerUI burst şablonu, ReboundBridge ikonları,
   TOC, test ve dokümanlar değişti. Önceki 33 eylemlik canlı sonuç 0.34.3'e aittir.
-- Kaynak/ZIP/host 0.35.0; kurulu addon yedeklendi ve dosya hashleri eşleşti.
-  Yeni sürüm canlı Apply bekliyor. Kullanıcı bu teslimin Git gönderimini istedi.
 
 
 ### 0.34.3 — kontrol merkezi, ortak talent slotları ve canlı kapsam (11 Aralık)

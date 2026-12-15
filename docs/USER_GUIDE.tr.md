@@ -1,4 +1,210 @@
-## 0.35.0 — yalnız eksikleri ekle
+## 0.50.0 — Yerleşim ve görünürlük
+
+0.47.x–0.49.x sürümlerinden güncellerken `/reload` yeterli.
+Savaş dışında `/rb move` veya **/rb → Boss mods → Move / Size** ile düzenle.
+
+- Boss timers ve Dungeon advice alanlarını sürükle. Tekerlekle %65–150 arasında
+  boyutlandır. X ve Y değerleri alanın üst ortasını ekranın sol altına göre gösterir.
+- Her satırda **On / Off** görünürlüğü, **− / +** boyutu değiştirir.
+  Kapatılan boss ve zindan uyarıları ses de çalmaz. **Reset** yalnız o satırı sıfırlar.
+- **Party**, **Raid** veya **Raid 40** seçip turkuaz çerçeveli örnek grubu
+  sürükle. Bırakınca konum ElvUI Rebound profiline kaydolur ve profili kullanan
+  karakterlerde geçerli olur. ElvUI'dan taşıdığında da CD ve debuff ikonları
+  çerçeveyi takip eder. Group tools ve ilgili ElvUI çerçevesi açık olmalı.
+  Diğer profillerde yalnızca önizleme sunulur.
+- Grup seçince açılan **Width**, **Height** ve **Opacity** ayarları her
+  üyenin çerçevesini değiştirir. Boyutlar 2 birim, opaklık 5 puan değişir.
+  %100 tam opak, %20 en saydam ayardır. Bu bölümdeki **Reset** yalnızca
+  seçilen grubun boyutunu ve opaklığını sıfırlar. Konum değişmez.
+  Bu ayarlar da ElvUI Rebound profilini kullanan karakterler arasında ortaktır.
+- İkon boyutları ve görünürlük karakter ve spec başına kaydolur. **Done**, tekrar
+  `/rb move` veya savaş başlangıcı düzenlemeyi kapatır.
+
+Rebound profilinde standart parti
+çerçeveleri merkeze yaklaştı. Soldaki 22 px CD ikonlarından can çubuğuna
+en yakını kesme becerisi. Debuff'lar sağda. Elle taşıdığın parti çerçevesinin
+solunda ikonlar için boşluk bırak. Raid 40 dört sütunda onar kişi gösterir.
+
+Varsayılan 210×20 boss sayaçları merkezin sağında, 264×36 zindan uyarıları
+sol üstünde başlar. Kalan süre sağda görünür. İnce çizgi kalan süreyle kısalır.
+Boşalan satırlar kapanır,
+görünmeye devam edenlerin sırası korunur ve yeniler alta eklenir.
+En yakın dört boss sayacı ve öncelikli iki zindan uyarısı gösterilir.
+
+ElvUI **Rebound** profili ve grup araçları açıkken sınıf ikonu çerçevenin
+içinde oyuncuda solda, oyuncu hedeflerinde sağda görünür. NPC hedeflerinde
+bu alan seviyeyi gösterir. Seviye bilinmiyorsa `??` görünür.
+Can çubuğunda kısa isim ve yüzde, altında
+kaynak çubuğu bulunur. WA ile izlenen sınıf kaynağı ayrıca açılmaz.
+Standart oyuncu ve hedef çerçeveleri 170×34 boyutundadır. Açık can renkleri
+koyu renklerden daha fazla kısılır. Metinler bu katmandan etkilenmez. Alt aksiyon
+satırlarında 29 birimlik ikonlar kullanılır. Elle taşınmış barlar ve
+Utility konumu korunur. Tuşları yeniden atamak gerekmez.
+
+Savaş dışında `/rb test` yaz veya **/rb → Boss mods → Test bars** seç.
+12 saniye boyunca üç sayaç ve sırayla interrupt, channel/stun ve tehlike
+örnekleri görünür. Tekrar `/rb test` yazınca veya savaş başlayınca örnekler
+kapanır. Deneme verileri geçmişe eklenmez.
+
+Grup olmadan da **/rb → Boss mods** altındaki grup düğmelerini kullanabilirsin.
+Uyarılarla birlikte örnek sınıf renkleri, can, debuff ve CD göstergeleri görünür.
+
+| Komut | Önizleme |
+| --- | --- |
+| `/rb test pt` veya `/rb test party` | 5 kişilik parti |
+| `/rb test raid` | 20 kişilik raid |
+| `/rb test raid40` | 40 kişilik raid |
+
+Başka bir grup komutu doğrudan görünümü değiştirir. Aynı komut veya
+`/rb test` denemeyi bitirir. Rebound kendi örneklerini çizer. ElvUI'ın
+gerçek grup çerçevelerini değiştirmez. Özel büyüme yönleri ve filtreler
+bu örneklerden farklı görünebilir.
+
+**Sound on/off** kişisel sesleri açar veya kapatır. Oyunun efekt kanalı
+(SFX) kullanılır. Öncelikli uyarı kartında **Interrupt**, daha önce başarılı
+olmuş stun için **Stun**, hasarla bozulabilen CC için **Control**, genel
+tehlike için **Watch out** duyulur. Görünen boss sayacının bitmesine iki
+saniye kala kısa bir ton çalar. Yakın sesler üst üste binmemesi için sınırlanır.
+
+Oyunu tamamen kapatıp aç. Varsayılan ayarlarda seçim, import veya hedef
+değiştirme gerekmez. **/rb → Boss mods** son 250 kişisel gözlemi gösterir.
+Yeni kayıtlar karaktere özel `ReboundObservations` içinde tutulur.
+
+- Normal zindandan M+ seviyesine kadar isim plakaları, hedef, focus, fare altı
+  ve parti üyelerinin hedefleri taranır. Aynı anda en fazla iki uyarı görünür.
+  İsim plakalarını açık tutmak özellikle channel takibi için yararlıdır.
+  Sadece combat log'dan görülen tanınmış cast'lerde süre tahminidir.
+  Bu durumda kesilebilirlik bilinmiyor olarak gösterilir.
+- Bir bağışıklık o hedefte ilgili beceriyi 18 saniye devreden çıkarır.
+  İki farklı örnekte bağışıklık görülürse aynı yaratık türünde o beceri
+  önerilmez. Başarı görülünce tekrar değerlendirilir. Hasarla bozulabilen
+  destekli CC'ler ancak başarılı bir uygulamadan sonra önerilir.
+  Geçici bağışıklık ve azalan etki süresi ölçümleri etkileyebilir.
+- Son beş aralık içinde en az üç tutarlı ölçümden sonra medyan süre kullanılır.
+  En uzun ve en kısa süre farkı bir saniye veya medyanın %5'inden büyük olan
+  sınırı aşarsa tahmin kullanılmaz. Yedi gün gözlenmeyen veriler geçerliliğini
+  kaybeder. Zindan tekrar uyarısı son üç saniyede görünür.
+- Il'gynoth için seçili ilk mekanik süreleri hazırdır. Diğer bosslarda
+  boss1–boss5 birimlerinin cast başlangıçları öğrenilir. DBM'in tüm sesli,
+  kişisel veya faz bazlı uyarıları henüz taşınmadı.
+
+### İsteğe bağlı DBM karşılaştırması
+
+Önizleme ve otomatik öğrenme DBM olmadan çalışır. **DBM logs** karşılaştırması
+için DBM ve ilgili boss modülü açık olmalı. **DBM** düğmesi DBM ayarlarını açar.
+
+1. **Logging on** varsayılan olarak açıktır. Boss denemesinden sonra **Boss mods → DBM logs**
+   ekranını aç. Son 250 eşleşme karaktere özel `ReboundTimerDB` içinde tutulur.
+2. Bir satır seç. **30.0s > 25.0s  -5.0s** örneğinde olay DBM barının
+   başlangıcından 25 saniye sonra, beklenenden 5 saniye erken geldi.
+   **Mean** aynı koşullardaki örneklerin ortalamasıdır. **CD** bazen mümkün olan
+   en erken kullanımı gösterir. Tek bir sapma zamanlayıcının bozuk olduğunu kanıtlamaz.
+3. Önerilen değer seçilen ölçümdür. Gerekirse yarım saniyelik adımlarla değiştir.
+   **Save RB timer** aynı boss, zorluk, modül, mekanik, aşama, sıra ve DBM
+   süresi için kişisel bar kaydeder. **Saved timers → Undo timer** geri alır.
+4. **Corrections only** yalnızca düzeltilmiş barları gösterir. **All predictions**
+   modunda desteklenen en yakın dört sayaç görünür. DBM'in kendi bar ve sesleri
+   değişmez. Sonraki denemelerde **RB error** kişisel sayacın sapmasını gösterir.
+
+Genel eşleşme cast başlangıcını veya anlık büyünün başarılı kullanımını izler.
+Il'gynoth için Eye ve Heart aşamaları ayrılır. Deathglare ve Corruptor ilk
+cast üzerinden, Nightmare Horror emote üzerinden ölçülür. Bunlar yaratığın
+doğduğu anı garanti etmez. Diğer bosslarda aşama **Fight** olarak kalır.
+İptal edilen, belirsiz kalan veya son tahminden 15 saniye sonra hâlâ
+eşleşmeyen sayaçlar ölçüm sayılmaz. DBM'de barı tamamen kapatmak veri
+kaynağını da devre dışı bırakabilir.
+
+## Mythic+ ve grup araçları
+
+**/rb → Group tools** varsayılan olarak açıktır. MDT, WA veya özel ElvUI profili gerekmez.
+35 öncelikli cast ve 4 konum uyarısı diğer büyülerden önce gösterilir.
+Uyarıda süre, büyü, yaratık ve varsa hedef işareti görünür.
+
+- **Interrupt** kendi kesme becerini önerir. **Check range** menzili kontrol etmen gerektiğini belirtir.
+- **~** grup arkadaşının gözlenen kullanımdan hesaplanan tahmini süresidir.
+- **If stunnable** hedefin stun yiyebileceği varsayımına bağlıdır.
+  **If talented & ready** Monk'un Leg Sweep seçimi ve bekleme süresinin bilinmediğini belirtir.
+- Kesme gerçekleştiğinde veya izlenen hedefe stun uygulandığında yalnızca kendi sohbet ekranında bilgi görürsün.
+  Otomatik tuşlama ve gruba mesaj gönderimi yoktur. Grup araçlarını kapatınca uyarılar da kapanır.
+
+Solo görünümde oyuncu ve hedefin
+can çubukları genişler. Oyuncular sınıf, NPC'ler ilişki rengiyle görünür.
+`/rb → Group tools` içinde **Party preview / Sample data** bölümü grupta
+değilken örnek sayaçları gösterir. Bu değerler rapora kaydedilmez.
+
+İlk kurulumda oyunu tamamen kapatıp aç. `GroupTools.lua` yeni bir dosya.
+ElvUI'da **Rebound** profili etkinse grup görünümü otomatik çalışır.
+Kişisel ElvUI profillerinde çerçeveler ve sayaçlar değişmez. Yeni WA aktarımı gerekmez.
+
+`/rb → Group tools` içinde etkin rolü, mevcut ve son dungeon raporunu görebilirsin.
+**Disable group tools** takibi kapatır ve Rebound'un değiştirdiği grup ayarlarını
+geri alır. Sonradan elle değiştirdiğin alanlara dokunmaz. Bu açma kapama
+tercihi hesap genelindedir. Diğer karakterlerin raporları ayrıdır.
+
+Partide çerçeve yanındaki **Kick** interrupt, **Def** kişisel savunma,
+**Save** başka oyuncuya koruma, **Clean** dispel, **CC** kitle kontrolü ve
+**Group** grup cooldown'ıdır. Bir sütunda iki süre aynı anda gösterilebilir.
+Raid görünümü en fazla yedi grup CD'si veya dış koruma gösterir. Solo oynarken
+bu panel gizlenir. Grup çerçevelerinin görünürlüğünü ElvUI yönetir.
+
+| İşaret | Anlamı |
+|---|---|
+| OK | Bekleme süresi dolmuş. Menzil, kaynak ve hedef koşullarını kontrol et. |
+| ~12 veya ~OK | Gözlenen kullanımdan hesaplanan tahmin. Reset ve yetenek etkileri fark yaratabilir. |
+| ? | Bekleme süresi bilinmiyor. |
+| Battle rez | İstemci bildirirse ortak haklar ve sonraki hak süresi. |
+| Lust lock | Kendi karakterindeki Bloodlust benzeri etkilerin tekrar kullanım engeli. |
+
+Healer rolünde ElvUI'ın sınıfa özgü HoT ve kalkan köşe işaretleri ile
+temizlenebilen debuff'lar öne çıkar. Raid ve Raid40'da önemli debuff
+göstergesi kullanılır. Filtreler kurulu ElvUI verisine dayanır.
+
+Rapor başarılı kesmeleri ve kaldırılan etkileri, diğer sütunlarda izlenen
+büyü kullanımlarını sayar. Petin eylemleri sahibine eklenir. Bir toplu
+dispel birden çok etki sayabilir. M+ başlangıcı sayacı yeniler, bitiş veya
+sıfırlama raporu saklar. Normal dungeon raporu instance'tan çıkarken kapanır.
+Rapor yereldir. Combat log menzili dışındaki olaylar eksik kalabilir.
+
+## 0.36.4 — Hunter WeakAuras
+
+Hunter v11 paketinde Focus bağımsızdır. Savaşta takip edilen beceriler
+hazırken renkli, beklemedeyken gri görünür. Bir kullanım hakkı kaldıysa
+ikon renkli kalır. Mavi sayaç kullanım hakkını, beyaz sayaç kalan süreyi,
+sarı sayaç buff birikimini gösterir. Dire Frenzy için pet üzerindeki
+1/3–3/3 birikim ve becerinin 0/2–2/2 kullanım hakkı farklı satırlardadır.
+İkon rengi menzil, Focus veya hedef uygunluğu garantisi vermez.
+
+1. Addon güncellendiyse `/reload` yap. Eski grubunu özelleştirdiysen dışa aktar.
+2. `/wa` içinde yalnız ilgili Rebound Hunter spec grubunu çocuklarıyla kaldır.
+3. `/rb → WeakAuras → Open WA import` üzerinden yeni paketi içe aktar. `/wa` ekranını kapat.
+4. Savaş sonrasında `/rb → WeakAuras` ekranında **Combat sample** bölümüne bak.
+   Bu örnek savaş başladıktan 1,5 saniye sonraki durumu gösterir. **Not loaded**
+   yükleme koşulunu, **inactive** tetikleyiciyi, **hidden** veya **off screen**
+   ise gösterge konumunu ve görünürlüğü kontrol etmeyi gerektirir. Seçilmeyen
+   talentlerin yüklenmemesi normaldir.
+
+## Tuşları sıfırdan ata veya yalnız eksikleri ekle
+
+Eski Rebound profilinde çalışan sayı tuşlarının spelleri görünmüyorsa
+`/reload` yap. Eklenti araç dışında gizlenen ana barı gösterip eski çakışan
+satırları ayırır. Bu düzeltme için tekrar **Start fresh** kullanma.
+
+**Start fresh** düz 1–0, `-` ve `=` tuşlarını korur. Boş olanları ana barın
+1–12 düğmelerine bağlar. Shift+1 gibi kombinasyonlar sıfırlanabilir.
+Önizlemede RESTORE satırları geri gelecek tuşları, CLEAR listesi silinecekleri gösterir.
+
+`/rb → Start fresh → Apply reset` ile bar 1–6 kısayollarını ve bu barlarda
+karşılığı olan doğrudan spell, item ve makro atamalarını temizleyebilirsin.
+Mevcut düğmeler yerinde kalır. Eklenti eksik aksiyonları boş düğmelere ekler.
+Hareket tuşları korunur. Önizlemede silinecek tuşları ve kapsamı kontrol et.
+**Account-wide** tüm karakterleri, **Character-specific** o karakterin tüm
+spec’lerini etkiler. Ardından **Bind on bars** ile tuşlarını ata ve ElvUI'da kaydet.
+
+**Undo reset → Confirm undo** aynı spec ve tuş setinde son sıfırlama öncesi
+barları, düzeni ve tuşları geri yükler. Sonraki değişikliklerin üzerine yazar.
+**Save layout** ile aldığın kayıt ayrıdır. Oluşturulan makrolar kitaplıkta kalır.
+
+### Atamalarını korumak için
 
 `/rb → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
 tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
@@ -39,7 +245,7 @@ saniyede bir yenilenir; pet/stance kendi barındadır, rapor player/prepared eyl
 3. **Bind on bars** gerçek ElvUI `/kb` modunu açar. Bar butonunun üstüne gelip
    tuşa basın; ElvUI'nin kendi Save düğmesiyle bitirin. Rebound arayüzü kapanır.
 4. `/rb` artık numaralı klavye yerine kapsam raporu ve araçları gösterir.
-   **WeakAuras** paket ekranını, **Raid tools / ExRT**, **Details**, **DBM** kurulu araçları açar.
+   **WeakAuras** paket ekranını, **Group tools → Raid tools / ExRT**, **Details**, **DBM** kurulu araçları açar.
    ExRT devre dışıysa açıklaması görünür; addon kendiliğinden etkinleştirilmez.
 5. **Save layout**, tuşlu/tuşsuz eylemleri ve görünümü bu spec/binding set için
    saklar. **Restore saved** ikinci onayla geri getirir; talent/gear değiştirmez.
@@ -435,7 +641,7 @@ sayısal ve gölgesiz. Eski Rebound grupları kendiliğinden güncellenmez. Önc
 yedeği alıp yalnız ilgili Rebound spec grubunu çocuklarıyla kaldırarak
 `/rb → Auras` üzerinden yeniden import et; kişisel grupları silme.
 
-36 spec için CD ve charge ikonları yalnız savaşta ve cooldown sırasında görünür.
+Hunter dışındaki paketlerde CD ve charge ikonları yalnız savaşta ve cooldown sırasında görünür.
 Ek salt-okunur gate, oyunun toplam base/charge/cooldown süresinde en az 45 saniye
 arar; kalan süreyi kullanmaz. Son 5 saniye kaybolmaz. Crusader Strike gibi kısa
 rotasyon CD'leri aksiyon barındadır. Süre bilinmiyorsa ikon gizlidir. Proc, DoT,
@@ -607,7 +813,7 @@ addon import box. No report is uploaded automatically.
 
 ### Practice için klavye erişimi
 
-`/rb test` sonuç ekranını açar; `/rb test start` Destruction, hedef ve combat
+`/rb test results` sonuç ekranını açar. `/rb test start` Destruction, hedef ve combat
 önkoşullarını kontrol ederek kaydı başlatır; `/rb test stop` kaydı durdurur.
 Bu üç komut spell atmaz, talent veya bind değiştirmez. Backdraft seçili olmak
 genel kayıt için zorunlu değildir.

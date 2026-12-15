@@ -3840,6 +3840,22 @@
           "id": "Rebound / Hunter / Beast Mastery / Bestial Wrath (buff)"
         },
         {
+          "key": "aura_217200",
+          "label": "Dire Frenzy",
+          "kind": "buff",
+          "uid": "B2530217200",
+          "castId": 217200,
+          "auraId": 217200,
+          "stacks": true,
+          "evidenceLine": null,
+          "unit": "pet",
+          "talent": 5,
+          "talentId": 217200,
+          "evidenceSource": "SimC 735-02 build 25901, spell 217200 effect 2",
+          "maxStacks": 3,
+          "id": "Rebound / Hunter / Beast Mastery / Dire Frenzy (buff)"
+        },
+        {
           "key": "aura_118455",
           "label": "Beast Cleave",
           "kind": "buff",
@@ -3921,8 +3937,10 @@
           "kind": "cooldown",
           "uid": "C2530186265",
           "castId": 186265,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Aspect of the Turtle CD"
         },
         {
@@ -3931,8 +3949,10 @@
           "kind": "cooldown",
           "uid": "C2530109304",
           "castId": 109304,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Exhilaration CD"
         },
         {
@@ -3941,8 +3961,10 @@
           "kind": "cooldown",
           "uid": "C2530005384",
           "castId": 5384,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Feign Death CD"
         },
         {
@@ -3951,8 +3973,10 @@
           "kind": "cooldown",
           "uid": "C2530034026",
           "castId": 34026,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": true,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Kill Command CD"
         },
         {
@@ -3961,8 +3985,10 @@
           "kind": "cooldown",
           "uid": "C2530120679",
           "castId": 120679,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": true,
+          "showCharges": true,
           "id": "Rebound / Hunter / Beast Mastery / Dire Beast CD"
         },
         {
@@ -3971,8 +3997,10 @@
           "kind": "cooldown",
           "uid": "C2530147362",
           "castId": 147362,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Counter Shot CD"
         },
         {
@@ -3981,8 +4009,10 @@
           "kind": "cooldown",
           "uid": "C2530019574",
           "castId": 19574,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Bestial Wrath CD"
         },
         {
@@ -3991,8 +4021,10 @@
           "kind": "cooldown",
           "uid": "C2530193530",
           "castId": 193530,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Aspect of the Wild CD"
         },
         {
@@ -4001,8 +4033,10 @@
           "kind": "cooldown",
           "uid": "C2530207068",
           "castId": 207068,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Titan's Thunder CD"
         },
         {
@@ -4011,10 +4045,12 @@
           "kind": "cooldown",
           "uid": "C2530217200",
           "castId": 217200,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 5,
           "talentId": 217200,
+          "combatAnchor": true,
+          "showCharges": true,
           "id": "Rebound / Hunter / Beast Mastery / Dire Frenzy CD"
         },
         {
@@ -4023,10 +4059,12 @@
           "kind": "cooldown",
           "uid": "C2530053209",
           "castId": 53209,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 6,
           "talentId": 53209,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Chimaera Shot CD"
         },
         {
@@ -4035,10 +4073,12 @@
           "kind": "cooldown",
           "uid": "C2530131894",
           "castId": 131894,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 16,
           "talentId": 131894,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / A Murder of Crows CD"
         },
         {
@@ -4047,10 +4087,12 @@
           "kind": "cooldown",
           "uid": "C2530120360",
           "castId": 120360,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 17,
           "talentId": 120360,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Barrage CD"
         },
         {
@@ -4059,15 +4101,17 @@
           "kind": "cooldown",
           "uid": "C2530201430",
           "castId": 201430,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 19,
           "talentId": 201430,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Beast Mastery / Stampede CD"
         }
       ],
       "pending": [],
-      "gaps": "Dire Beast/Dire Frenzy guardian duration and pet-specific Frenzy stacks.",
+      "gaps": "Dire Beast guardian duration. Live confirmation of pet Frenzy stack timing.",
       "talents": [
         {
           "index": 1,
@@ -4110,11 +4154,12 @@
           "id": 217200,
           "name": "Dire Frenzy",
           "trackers": [
+            "aura_217200",
             "cd_217200"
           ],
           "status": "tracked",
           "note": "Native aura/CD implemented; full interactions and live acceptance pending.",
-          "coverage": "cooldown-only"
+          "coverage": "mechanic-and-cooldown"
         },
         {
           "index": 6,
@@ -4274,7 +4319,7 @@
       ],
       "liveAcceptance": "pending",
       "gearSetCoverage": "pending",
-      "trackerCount": 22,
+      "trackerCount": 23,
       "unselectedAuraCandidates": [
         {
           "spellId": 136,
@@ -4447,7 +4492,7 @@
           "uid": "B2540194594",
           "castId": 194594,
           "auraId": 194594,
-          "stacks": false,
+          "stacks": true,
           "evidenceLine": 858,
           "unit": "player",
           "talent": 4,
@@ -4550,8 +4595,10 @@
           "kind": "cooldown",
           "uid": "C2540186265",
           "castId": 186265,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Aspect of the Turtle CD"
         },
         {
@@ -4560,8 +4607,10 @@
           "kind": "cooldown",
           "uid": "C2540109304",
           "castId": 109304,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Exhilaration CD"
         },
         {
@@ -4570,8 +4619,10 @@
           "kind": "cooldown",
           "uid": "C2540005384",
           "castId": 5384,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Feign Death CD"
         },
         {
@@ -4580,8 +4631,10 @@
           "kind": "cooldown",
           "uid": "C2540147362",
           "castId": 147362,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Counter Shot CD"
         },
         {
@@ -4590,8 +4643,10 @@
           "kind": "cooldown",
           "uid": "C2540193526",
           "castId": 193526,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Trueshot CD"
         },
         {
@@ -4600,8 +4655,10 @@
           "kind": "cooldown",
           "uid": "C2540204147",
           "castId": 204147,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": true,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Windburst CD"
         },
         {
@@ -4610,10 +4667,12 @@
           "kind": "cooldown",
           "uid": "C2540194599",
           "castId": 194599,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 5,
           "talentId": 194599,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Black Arrow CD"
         },
         {
@@ -4622,10 +4681,12 @@
           "kind": "cooldown",
           "uid": "C2540212431",
           "castId": 212431,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 10,
           "talentId": 212431,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Explosive Shot CD"
         },
         {
@@ -4634,10 +4695,12 @@
           "kind": "cooldown",
           "uid": "C2540206817",
           "castId": 206817,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 11,
           "talentId": 206817,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Sentinel CD"
         },
         {
@@ -4646,10 +4709,12 @@
           "kind": "cooldown",
           "uid": "C2540131894",
           "castId": 131894,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 16,
           "talentId": 131894,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / A Murder of Crows CD"
         },
         {
@@ -4658,10 +4723,12 @@
           "kind": "cooldown",
           "uid": "C2540120360",
           "castId": 120360,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 17,
           "talentId": 120360,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Barrage CD"
         },
         {
@@ -4670,10 +4737,12 @@
           "kind": "cooldown",
           "uid": "C2540214579",
           "castId": 214579,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 19,
           "talentId": 214579,
+          "combatAnchor": true,
+          "showCharges": true,
           "id": "Rebound / Hunter / Marksmanship / Sidewinders CD"
         },
         {
@@ -4682,10 +4751,12 @@
           "kind": "cooldown",
           "uid": "C2540198670",
           "castId": 198670,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 20,
           "talentId": 198670,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Marksmanship / Piercing Shot CD"
         }
       ],
@@ -5186,8 +5257,10 @@
           "kind": "cooldown",
           "uid": "C2550186265",
           "castId": 186265,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Aspect of the Turtle CD"
         },
         {
@@ -5196,8 +5269,10 @@
           "kind": "cooldown",
           "uid": "C2550109304",
           "castId": 109304,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Exhilaration CD"
         },
         {
@@ -5206,8 +5281,10 @@
           "kind": "cooldown",
           "uid": "C2550005384",
           "castId": 5384,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Feign Death CD"
         },
         {
@@ -5216,8 +5293,10 @@
           "kind": "cooldown",
           "uid": "C2550190928",
           "castId": 190928,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": true,
+          "showCharges": true,
           "id": "Rebound / Hunter / Survival / Mongoose Bite CD"
         },
         {
@@ -5226,8 +5305,10 @@
           "kind": "cooldown",
           "uid": "C2550202800",
           "castId": 202800,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": true,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Flanking Strike CD"
         },
         {
@@ -5236,8 +5317,10 @@
           "kind": "cooldown",
           "uid": "C2550185855",
           "castId": 185855,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Lacerate CD"
         },
         {
@@ -5246,8 +5329,10 @@
           "kind": "cooldown",
           "uid": "C2550191433",
           "castId": 191433,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Explosive Trap CD"
         },
         {
@@ -5256,8 +5341,10 @@
           "kind": "cooldown",
           "uid": "C2550187707",
           "castId": 187707,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Muzzle CD"
         },
         {
@@ -5266,8 +5353,10 @@
           "kind": "cooldown",
           "uid": "C2550186289",
           "castId": 186289,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Aspect of the Eagle CD"
         },
         {
@@ -5276,8 +5365,10 @@
           "kind": "cooldown",
           "uid": "C2550203415",
           "castId": 203415,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Fury of the Eagle CD"
         },
         {
@@ -5286,10 +5377,12 @@
           "kind": "cooldown",
           "uid": "C2550200163",
           "castId": 200163,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 2,
           "talentId": 200163,
+          "combatAnchor": true,
+          "showCharges": true,
           "id": "Rebound / Hunter / Survival / Throwing Axes CD"
         },
         {
@@ -5298,10 +5391,12 @@
           "kind": "cooldown",
           "uid": "C2550206505",
           "castId": 206505,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 4,
           "talentId": 206505,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / A Murder of Crows CD"
         },
         {
@@ -5310,10 +5405,12 @@
           "kind": "cooldown",
           "uid": "C2550201078",
           "castId": 201078,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 6,
           "talentId": 201078,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Snake Hunter CD"
         },
         {
@@ -5322,10 +5419,12 @@
           "kind": "cooldown",
           "uid": "C2550194277",
           "castId": 194277,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 10,
           "talentId": 194277,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Caltrops CD"
         },
         {
@@ -5334,10 +5433,12 @@
           "kind": "cooldown",
           "uid": "C2550162488",
           "castId": 162488,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 12,
           "talentId": 162488,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Steel Trap CD"
         },
         {
@@ -5346,10 +5447,12 @@
           "kind": "cooldown",
           "uid": "C2550212436",
           "castId": 212436,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 16,
           "talentId": 212436,
+          "combatAnchor": true,
+          "showCharges": true,
           "id": "Rebound / Hunter / Survival / Butchery CD"
         },
         {
@@ -5358,10 +5461,12 @@
           "kind": "cooldown",
           "uid": "C2550194855",
           "castId": 194855,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 17,
           "talentId": 194855,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Dragonsfire Grenade CD"
         },
         {
@@ -5370,10 +5475,12 @@
           "kind": "cooldown",
           "uid": "C2550194407",
           "castId": 194407,
-          "cooldownOnly": true,
+          "cooldownOnly": false,
           "combat": true,
           "talent": 19,
           "talentId": 194407,
+          "combatAnchor": false,
+          "showCharges": false,
           "id": "Rebound / Hunter / Survival / Spitting Cobra CD"
         }
       ],

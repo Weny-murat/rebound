@@ -376,6 +376,39 @@ if len(sys.argv) > 1:
     function WeakAuras.GetSpellCharges(spell,ignoreKnown) return 1,2,0 end
     ''')
     lua.execute('state={}\n' + generated + '\nassert(charges==1 and maxCharges==2 and state.duration==12 and state.expirationTime==32)')
+    # Execute the installed schema26 symbol expansion with independent pet and cast states.
+    wa_core=(wa/'WeakAuras.lua').read_text(encoding='utf-8-sig')
+    lua.execute(wa_core[wa_core.index('local function ReplaceValuePlaceHolders'):wa_core.index('function WeakAuras.IsTriggerActive')])
+    lua.execute('WeakAuras.dynamic_texts={p='+prototype('p')+'}')
+    lua.execute('''
+    local byKey={}
+    for _,d in ipairs(ReboundAuraTemplates:Build(ReboundAuraPackages[253]).c) do byKey[d.reboundAura.key]=d end
+    local cd=byKey.cd_217200
+    local buff=byKey.aura_217200
+    local init=chargePrototype.init(cd.triggers[1].trigger)
+    local run=assert(loadstring(init..' return genericShowOn,charges,maxCharges'))
+    function GetTime() return 25 end
+    for available=0,2 do
+      function WeakAuras.GetSpellCooldown(id,_,gcd,ignore,track)
+        assert(id==217200 and not gcd and track=='charges')
+        if available==2 then return 0,0,false end
+        return 20,12,false
+      end
+      function WeakAuras.GetSpellCharges()return available,2,0 end
+      state={}
+      state.show,state.charges,state.maxCharges=run()
+      assert(state.show)
+      local region={state=state,progressPrecision=cd.progressPrecision}
+      assert(WeakAuras.ReplacePlaceHolders(cd.subRegions[1].text_text,region)==available..'/2')
+      local remaining=WeakAuras.ReplacePlaceHolders(cd.subRegions[2].text_text,region)
+      assert(remaining==(available==2 and ' ' or '7'))
+    end
+    for stacks=1,3 do
+      local region={state={show=true,stacks=stacks}}
+      assert(WeakAuras.ReplacePlaceHolders(buff.subRegions[1].text_text,region)==stacks..'/3')
+    end
+    ''')
+    print('PASS: installed WA cooldown and text code renders 0/2, 1/2, 2/2, recharge time, and independent 1/3 to 3/3 pet stacks (mock state).')
     buff = (wa / 'BuffTrigger2.lua').read_text(encoding='utf-8-sig')
     start=buff.index('local function GetAllUnits(unit)')
     end=buff.index('local function UpdateGroupCountFor',start)

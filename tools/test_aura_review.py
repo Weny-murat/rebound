@@ -13,6 +13,9 @@ function GetSpecializationInfo() return 267 end
 function UnitClass() return 'Warlock','WARLOCK' end
 function GetAddOnMetadata() return '2.16.3' end
 function GetSpellTexture(id) return id end
+function CreateFrame() return {RegisterEvent=function()end,SetScript=function(_,_,cb) combatStart=cb end} end
+C_Timer={After=function(delay,fn) assert(delay==1.5);sample=fn end}
+function time() return 123 end
 schema=86;imports=0
 WeakAurasSaved={displays={}}
 WeakAuras={regionTypes={icon={},aurabar={},dynamicgroup={}},
@@ -41,5 +44,31 @@ schema=26
 ok,message,repair=ReboundAuras:Review()
 assert(ok and repair==group and message:find('Complete WA import'))
 assert(imports==0 and WeakAurasSaved.displays[group.id]==group)
+local defs=ReboundAuraPackages[253]
+local p=ReboundAuraTemplates:Build(defs)
+WeakAurasSaved.displays[p.d.id]=p.d
+local focus=p.c[1].id
+local kill='Rebound / Hunter / Beast Mastery / Kill Command CD'
+WeakAuras.loaded={[focus]=true,[kill]=true}
+WeakAuras.IsTriggerActive=function(id)return id==focus end
+local region={IsVisible=function()return true end,GetEffectiveAlpha=function()return 1 end}
+WeakAuras.GetRegion=function()return region end
+local report=ReboundAuras:RuntimeStatus(defs)
+assert(report:find('Focus visible') and report:find('Kill Command CD inactive') and report:find('Dire Beast CD not loaded'))
+function GetSpecializationInfo()return 253 end
+combatStart();sample();assert(not ReboundPlannerDB)
+function InCombatLockdown()return true end
+combatStart();sample()
+assert(ReboundPlannerDB.auraCombat[253].status==report and ReboundPlannerDB.auraCombat[253].version==11)
+UIParent={GetEffectiveScale=function()return 1 end,GetWidth=function()return 1024 end,GetHeight=function()return 768 end}
+region.GetEffectiveScale=UIParent.GetEffectiveScale
+region.GetLeft=function()return 1025 end
+region.GetRight=function()return 1100 end
+region.GetTop=function()return 300 end
+assert(ReboundAuras:RuntimeStatus(defs):find('Focus off screen'))
+region.GetEffectiveAlpha=function()return 0 end
+assert(ReboundAuras:RuntimeStatus(defs):find('Focus hidden'))
+WeakAuras.IsPaused=function()return true end
+assert(ReboundAuras:RuntimeStatus(defs):find('paused'))
 """)
 print('PASS: schema86 empty-group review blocks unsupported repair without mutation; schema26 repair remains available (mocks).')

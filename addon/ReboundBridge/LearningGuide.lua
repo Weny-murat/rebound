@@ -650,6 +650,10 @@ local function hasClassResourceAura()
       local data=find(def.uid)
       if not data or not data.reboundAura or data.reboundAura.owner~='Rebound' or
         (data.load and data.load.use_never) then return false end
+      if data.id and ReboundAuras and ReboundAuras.DisplayStatus then
+        local status=ReboundAuras:DisplayStatus(data.id)
+        if status and status~='visible' then return false end
+      end
       -- All class resource segments (e.g. six runes) must be present.
     end
   end
@@ -661,6 +665,7 @@ local function hasClassResourceAura()
 end
 function api:RefreshResources()
   if InCombatLockdown() or not ElvUI or not ElvUI[1] then return end
+  if WeakAuras and WeakAuras.IsOptionsOpen and WeakAuras.IsOptionsOpen() then return end
   local E=ElvUI[1]
   if not E.data or E.data:GetCurrentProfile()~='Rebound' then return end
   local db=E.data.profile
@@ -682,7 +687,8 @@ local function unitFrames(db)
   for name,size in pairs(sizes) do
     local unit=units[name]
     if unit then
-      unit.width=size[1]; unit.height=size[2]
+      local custom=db.reboundFrameStyle and db.reboundFrameStyle[name]
+      if not (custom and custom.resized) then unit.width=size[1]; unit.height=size[2] end
       if unit.name then
         unit.name.text_format='[namecolor][name:short]'
         unit.name.position='TOPLEFT'; unit.name.attachTextTo='Health'
@@ -749,6 +755,9 @@ local function auraPresentation(db)
     end
   end
 end
+function ReboundGuide:CompactRow(bar)
+  return 'BOTTOM,ElvUIParent,BOTTOM,0,'..(28+(bar-1)*32)
+end
 local function profile(plan,preservePresentation)
   local E=engine()
   local previous=E.data:GetCurrentProfile()
@@ -771,7 +780,7 @@ local function profile(plan,preservePresentation)
   end
   db.actionbar.cooldown=db.actionbar.cooldown or {}; db.actionbar.cooldown.enable=true
   db.movers=db.movers or {}
-  unitFrames(db)
+  if not db.reboundGroupDefaults then unitFrames(db) end
   auraPresentation(db)
   local y=28
   for _,bar in ipairs(order) do
@@ -802,8 +811,14 @@ local function profile(plan,preservePresentation)
   if plan.workspace then
     local c=db.actionbar.bar1
     c.buttonsPerRow=12;c.alpha=1;c.enabled=true;c.buttons=12
-    c.visibility='[vehicleui][possessbar][overridebar] show; hide'
-    db.movers.ElvAB_1='BOTTOM,ElvUIParent,BOTTOM,0,28'
+    c.visibility='[petbattle] hide; show'
+    for bar=1,5 do
+      local row=db.actionbar['bar'..bar]
+      if row and not (bar==5 and plan.utilityOverflow) then
+        row.buttonsize=29;row.buttonspacing=2
+        db.movers['ElvAB_'..bar]=ReboundGuide:CompactRow(bar)
+      end
+    end
     if plan.utilityOverflow then
       local extra=db.actionbar.bar5;extra.buttonsPerRow=4;extra.alpha=.9
       db.movers.ElvAB_5='BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,340'
@@ -812,7 +827,11 @@ local function profile(plan,preservePresentation)
   -- Reserve the bottom centre for all five learning rows, including empty
   -- fixed rows. Group frames belong to the left, never on top of key labels.
   for _,name in ipairs({'Party','Raid','Raid40'}) do
-    db.movers['ElvUF_'..name..'Mover']='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380'
+    local key='ElvUF_'..name..'Mover'
+    if not exists or not db.movers[key] then
+      db.movers[key]=name=='Party' and 'BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380'
+        or 'BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380'
+    end
   end
   db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-250,280'
   db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,250,280'
@@ -882,6 +901,11 @@ local function profile(plan,preservePresentation)
       if not key:match('^ElvAB_') then db.movers[key]=value end
     end
   end
+  if ReboundGroupTools and (not ReboundSettings or ReboundSettings.groupTools~=false) then
+    local spec=GetSpecialization()
+    local role=spec and select(5,GetSpecializationInfo(spec)) or 'DAMAGER'
+    ReboundGroupTools:Style(db,role,true)
+  end
   E:UpdateAll(true)
 end
 local function encode(value)
@@ -922,13 +946,26 @@ function api:Preview(imported,cleared)
   local plan=self:Plan(imported and self:ImportRows(imported,cleared) or nil)
   local account,character=GetNumMacros()
   local lines={'NATIVE LAYOUT PREVIEW — no bindings, bars or macros changed.',
-    plan.workspace and 'ADD MISSING: existing slots, keys and layout are preserved. Only unbound empty slots receive new actions.' or '',
+    plan.freshKeys and 'START FRESH - clear action shortcuts and fill gaps. Existing buttons stay in place.' or plan.workspace and 'ADD MISSING: existing slots, keys and layout are preserved. Only unbound empty slots receive new actions.' or '',
     plan.workspace and 'Combat actions: central bars. Mounts, professions and Utility: side bars. Pet and stance actions retain their own bars.' or plan.roleLayout and 'Key layout: Normal, Shift, Alt, Ctrl; fixed physical columns. Utility stays in its corner; preparation buttons hide in combat. Talent alternatives share one conditional macro; passive choices do not cast.' or 'Legacy keyboard layout.',
     plan.workspace and 'Talent spells may become conditional macros IN THEIR CURRENT SLOT. Personal macros and duplicates are retained. No changes when nothing is missing.' or 'Only assigned rows are shown (32px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
     plan.workspace and 'Existing bar positions, unit frames and visibility settings are retained. Hidden existing actions are reported, not moved.' or 'Party/raid frames move to the left; player/target frames sit above the learning bars. Restore returns their previous positions.',
     'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
     'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
     'Generated macros remain after restore. Custom macros are never rewritten. F8 visibility changes wait until combat ends.'}
+  local resetKeys={}
+  if plan.freshKeys then
+    for key in pairs(plan.clearKeys)do resetKeys[#resetKeys+1]=key end
+    table.sort(resetKeys)
+    lines[#lines+1]='KEEP plain 1-0, - and =. Modified shortcuts such as Shift+1 can be cleared.'
+    for _,entry in ipairs(plan.restoreNumbers)do
+      lines[#lines+1]='RESTORE '..entry.key..' -> '..entry.command
+    end
+    lines[#lines+1]=(plan.backup.set==1 and 'ACCOUNT-WIDE (affects other characters)' or 'CHARACTER-SPECIFIC')..' - all specs. Undo reset restores the previous layout.'
+    lines[#lines+1]='CLEAR '..#resetKeys..' SHORTCUTS - bars 1-6 and direct actions represented on these bars'
+    for _,key in ipairs(resetKeys)do lines[#lines+1]=key..'  ->  '..plan.backup.keys[key] end
+    lines[#lines+1]='ADD OR UPGRADE '..#plan.rows..' BUTTONS'
+  end
   for _,row in ipairs(plan.rows) do
     lines[#lines+1]=row.key..(plan.roleLayout and ' ['..row.role..']' or '')..' -> bar '..row.bar..', slot '..row.slot..': '..(row.name or tostring(row.id))
     if row.body then lines[#lines+1]=row.body end
@@ -936,7 +973,7 @@ function api:Preview(imported,cleared)
   for _,macro in ipairs(plan.macros) do
     lines[#lines+1]='CREATE '..macro.name..' ('..(macro.perCharacter and 'character' or 'account')..'): '..macro.body
   end
-  return {text=table.concat(lines,'\n'),signature=encode({plan=plan,profile=captureProfile(),account=account,character=character,native=state().native,extras=state().extraKeys,mouseover=not ReboundSettings or ReboundSettings.nativeMouseover~=false})}
+  return {text=table.concat(lines,'\n'),resetCount=#resetKeys,signature=encode({plan=plan,profile=captureProfile(),account=account,character=character,native=state().native,extras=state().extraKeys,mouseover=not ReboundSettings or ReboundSettings.nativeMouseover~=false})}
 end
 function api:ValidatePreview(review,imported,cleared)
   if not review or self:Preview(imported,cleared).signature~=review.signature then error('Native layout changed. Preview again before applying.') end
@@ -976,6 +1013,17 @@ function api:Setup(onPrepared,review)
     local ok,err=pcall(function()
       for _,row in ipairs(plan.rows)do put(row.slot,row) end
       self:WorkspacePresentation(plan)
+      if plan.freshKeys and (next(plan.clearKeys) or #plan.restoreNumbers>0) then
+        for key in pairs(plan.clearKeys)do
+          if not SetBinding(key) or (GetBindingAction(key) or '')~='' then error('Cannot clear '..key) end
+        end
+        for _,entry in ipairs(plan.restoreNumbers)do
+          if (GetBindingAction(entry.key) or '')~='' or not SetBinding(entry.key,entry.command) or GetBindingAction(entry.key)~=entry.command then
+            error('Cannot restore '..entry.key)
+          end
+        end
+        if SaveBindings(plan.backup.set)==false then error('Could not save action shortcuts.') end
+      end
     end)
     if not ok then
       local restored,why=pcall(self.RestoreSnapshot,self,plan.backup)
@@ -990,6 +1038,7 @@ function api:Setup(onPrepared,review)
     if original and original.owner==plan.backup.owner and original.spec==plan.backup.spec and original.set==plan.backup.set then
       for slot,row in pairs(plan.backup.slots)do if original.slots[slot]==nil then original.slots[slot]=row end end
     else saved.nativeBackup=plan.backup end
+    if plan.freshKeys then print('Rebound: action keys reset. Use Bind on bars to assign new keys.');return end
     print('Rebound: '..#plan.rows..' additions / same-slot talent upgrades. Existing keys and layout preserved.')
     return
   end
