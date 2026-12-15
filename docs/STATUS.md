@@ -1,6 +1,10 @@
 # Rebound durum raporu
 
-15 Aralık 2026 · **Bridge 0.50.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+15 Aralık 2026 · **Bridge 0.53.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+
+**Mounts / Utility** seçilen eylemi doğrudan Bar 6'daki seçili boş ve
+tuşsuz düğmeye yerleştirir. Standart kompakt ElvUI
+Rebound düzeninde Bar 1 en üst sıraya geçer. Canlı kontrol bekliyor.
 Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](LOCAL_TRIAL.tr.md).
 Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
 kendiliğinden başlatılmaz; yayınlama yapılmadı.
@@ -25,8 +29,9 @@ cast desteği Lua testlerinden geçti. Gerçek hatalı mekanik ve süre henüz b
 `/rb move` ile boss sayaçları ve zindan önerileri taşınabilir.
 Altı modülün boyutu ve görünürlüğü karakter ve spec başına kaydolur.
 Parti ve raid CD/debuff ikonları çerçevelere bağlı kalır. Düzenleyicide
-Party, Raid ve Raid 40 için konum, genişlik, yükseklik ve opaklık ayrı ayrı
-ElvUI Rebound profiline kaydedilir.
+Player, Target, Party, Raid ve Raid 40 için konum, genişlik, yükseklik ve opaklık ayrı ayrı
+ElvUI Rebound profiline kaydedilir. Hedef yokken örnek çerçeve kullanılır.
+Pet yazıları çerçeve yüksekliği ve oyuncu yazı boyutuna göre ölçeklenir.
 
 Boss mods ekranında ve `/rb test pt`, `/rb test raid`, `/rb test raid40`
 komutlarında 5, 20 ve 40 kişilik temsili önizlemeler var.
@@ -95,7 +100,7 @@ kesinleştirilmedi. Orijinal talent/pet durumu geri yüklendi ve kayıttan doğr
 | Geri yükleme | Son import/ilk native yedekleri, spec/binding-set izolasyonu ve retry | Oluşturulan makrolar silinmez; tam restart/restore canlı matrisi açık |
 | Learning UI / ElvUI | Preview → Apply, Fixed/Compact, key label, F8, ayrı Bar6; party/raid solda, castbarlar unit frame'de | Güncel bütün geometrinin combat/canlı kabulü yok |
 | Kaynak çakışması | Rebound WA class resource varsa ElvUI classbar gizlenir, yoksa geri gelir | Kişisel WA ve keyfi load koşulları otomatik tanınmaz |
-| Utility | Oyun içi mount seçimi, Smart mount, özel macro/equipment şablonları, 12slot Bar6 ve V5 import; ana Apply ile birlikte | Çantadan item seçici ve ortak Utility profili yok; gerçek mount/Bar6 kabulü açık |
+| Utility | Oyun içi mount seçimi, Smart mount, özel macro/equipment şablonları, 12 düğmeli Bar 6, doğrudan yerleştirme ve V5 import | Çantadan item seçici ve ortak Utility profili yok; gerçek mount/Bar6 kabulü açık |
 | Practice | Webde hız/doğruluk; addonda Destruction cast/stat/kaynak/pet/çokhedef kaydı, son5 sonuç ve anonim JSON export | Kukla reseti ayrıştırıldı; Havoc kopyası, mana iadesi, charge sınırları ve çokhedef kontrolleri yapıldı. Tam hasar/proc/trait doğrulaması açık. [Güncel kapsam](DESTRUCTION_COVERAGE.tr.md) |
 | WeakAuras | 36 spec / 1021 takip tanımı, dinamik yerleşim, mekanik ve CD ayrımı, native import | Her tanım aynı anda görünmez. Canlı kabul bekliyor. |
 | Dağıtım | Lokal web ve addon ZIP; git üzerinden ortak çalışma | Public hosting, hesap, cloud sync ve CI yok |

@@ -148,6 +148,63 @@ function guide:WorkspaceEquipment()
  return {{kind='macro',name='RB_Use13',body='#showtooltip 13\n/use 13',workspaceUtility=false},
  {kind='macro',name='RB_Use14',body='#showtooltip 14\n/use 14',workspaceUtility=false}}
 end
+-- Live Utility edits never spill into another button or apply unrelated drafts.
+function guide:UtilityBound(i)
+ local cmd=commands[6]..i
+ local click='CLICK ElvUI_Bar6Button'..i..':'
+ if GetBindingKey(cmd) then return true end
+ for _,command in pairs(self:LiveBindingMap())do
+  if command==cmd or command:sub(1,#click)==click then return true end
+ end
+ return false
+end
+function guide:UtilityOwned(i,actual)
+ local saved=self:GetState()
+ local owned=saved.managedSlots and saved.managedSlots[12+i]
+ return owned and actual.kind and saved.workspaceSideChoices and
+  saved.workspaceSideChoices[i]==self:WorkspaceActionKey(actual) and
+  self:WorkspaceIdentity(actual)==self:WorkspaceIdentity(owned)
+end
+function guide:UtilityRows(edit)
+ local i,value,source=edit.button,edit.value,edit.source
+ local function validate(index)
+  if type(index)~='number' or index%1~=0 or index<1 or index>12 then error('Choose button 1-12.') end
+  if self:UtilityBound(index) then error('Button '..index..' has a shortcut. Choose a free button.') end
+ end
+ validate(i)
+ if source then
+  validate(source)
+  local from=self:ReadWorkspaceAction(12+source)
+  if not self:UtilityOwned(source,from) then error('Only unchanged Rebound Utility actions can be moved or cleared.') end
+  if value and self:WorkspaceActionKey(from)~=self:WorkspaceActionKey(edit.row) then error('Source changed. Select it again.') end
+ end
+ if not value then return {} end
+ local old=self:ReadWorkspaceAction(12+i)
+ if old.kind then error('Button '..i..' is occupied. Choose an empty button.') end
+ local row=copy(edit.row)
+ row.workspaceBar=6;row.workspaceButton=i;row.key='BAR:6:'..i
+ row.liveKeys={};row.clickOnly=true
+ return {row}
+end
+function ui:PlaceUtility(i,value,source)
+ if InCombatLockdown() then error('Leave combat before editing Utility.') end
+ local d=ReboundPlanner:Draft()
+ local edit={button=i,value=copy(value),source=source}
+ if value then
+  if type(value)=='table' then edit.row=copy(ReboundCustomMacros:ValidateDefinition(value))
+  elseif type(value)=='string' then edit.row=guide:ResolveTravelMenu(value)
+  else edit.row={kind='spell',id=value,name=GetSpellInfo(value)} end
+ else edit.source=i end
+ self:WithWorkspace(function()guide:Setup()end,false,edit)
+ if edit.source then d.utility[edit.source]=nil end
+ if value then
+  local identity=ReboundCustomMacros:UtilityIdentity(value)
+  for slot,v in pairs(d.utility)do
+   if ReboundCustomMacros:UtilityIdentity(v)==identity then d.utility[slot]=nil end
+  end
+  d.utility[i]=copy(value)
+ end
+end
 function guide:WorkspaceRows()
  local occupied,present,reserved,upgrades={},{},{},{}
  for bar=1,6 do for button=1,12 do
@@ -232,11 +289,37 @@ local function compactRows(E)
  end
  return changed
 end
+-- Put ACTIONBUTTON1-12 nearest the character. Never exchange slot contents.
+function guide:MainRowOnTop(db)
+ if not db.movers or not db.actionbar then return false end
+ local active={}
+ local previous=db.reboundRowPositions or {}
+ for bar=1,5 do
+  local cfg=db.actionbar['bar'..bar]
+  local key='ElvAB_'..bar
+  local pos=db.movers[key]
+  if cfg and cfg.enabled and pos and pos:match('^BOTTOM,ElvUIParent,BOTTOM,0,') then
+   if pos~=(previous[key] or self:CompactRow(bar)) or cfg.buttonsize~=29 or cfg.buttonspacing~=2 or cfg.buttonsPerRow~=12 then return false end
+   active[#active+1]=key
+  end
+ end
+ if active[1]~='ElvAB_1' or #active<2 then return false end
+ local changed=false
+ for i,key in ipairs(active)do
+  local pos=self:CompactRow(#active+1-i)
+  if db.movers[key]~=pos then db.movers[key]=pos;changed=true end
+  previous[key]=pos
+ end
+ db.reboundRowPositions=previous
+ return changed
+end
 function guide:RepairWorkspaceBar()
  local E=ElvUI and ElvUI[1]
  if InCombatLockdown() or not E or not E.initialized or not E.data then return end
  local migrated=migrateMainBar(E)
- if compactRows(E) or migrated then E:UpdateAll(true);self:Refresh() end
+ local compacted=compactRows(E)
+ local reordered=E.data:GetCurrentProfile()=='Rebound' and self:MainRowOnTop(E.data.profile)
+ if reordered or compacted or migrated then E:UpdateAll(true);self:Refresh() end
 end
 local migration=CreateFrame('Frame')
 migration:RegisterEvent('PLAYER_ENTERING_WORLD')
@@ -250,7 +333,7 @@ end)
 -- Reveal new destinations without changing personal paging or movers.
 function guide:WorkspacePresentation(plan)
  local E=ElvUI[1];local db=E.data.profile
- local migrated=migrateMainBar(E)
+ local migrated=not plan.utilityOnly and migrateMainBar(E)
  for bar,count in pairs(plan.bars)do
   local config=db.actionbar['bar'..bar]
   if not config then error('ElvUI bar '..bar..' is unavailable.') end
@@ -261,7 +344,13 @@ function guide:WorkspacePresentation(plan)
    db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or self:CompactRow(bar))
   end
   config.buttons=math.max(config.buttons or 0,count)
+  if plan.utilityOnly and bar==6 and E.data:GetCurrentProfile()=='Rebound' then
+   config.visibility='[petbattle] hide; show';config.mouseover=false;config.inheritGlobalFade=false
+   if (config.alpha or 1)<=.01 then config.alpha=.9 end
+   config.buttons=12;config.paging={}
+  end
  end
+ if not plan.utilityOnly and E.data:GetCurrentProfile()=='Rebound' then self:MainRowOnTop(db) end
  if migrated or next(plan.bars)then E:UpdateAll(true)end
 end
 function guide:WorkspaceCoverage()
@@ -318,7 +407,9 @@ function guide:WorkspaceCoverage()
   for _,place in ipairs(places)do
    visible=visible or place.visible==true;unknown=unknown or place.visible==nil
    local side=(place.bar==6 or place.bar==5 and self:GetState().workspaceUtilityOverflow)==true
-   if self:GetState().workspace and side~=utility then report.misplaced[#report.misplaced+1]=a.name..' (bar '..place.bar..')' end
+   local choices=self:GetState().workspaceSideChoices
+   local intentional=place.bar==6 and choices and choices[place.button]==a.identity
+   if self:GetState().workspace and side~=utility and not intentional then report.misplaced[#report.misplaced+1]=a.name..' (bar '..place.bar..')' end
   end
   if #places==0 then report.missing[#report.missing+1]=a.name
   elseif not visible and unknown then report.unknown[#report.unknown+1]=a.name
@@ -364,11 +455,11 @@ function guide:WorkspaceBindings(plan)
  end
  plan.utilityOverflow=self:GetState().workspaceUtilityOverflow==true
 end
-function ui:WithWorkspace(fn,fresh)
+function ui:WithWorkspace(fn,fresh,edit)
  if self.busy then error('A bar operation is already running.') end
- self.busy=true;guide.requestedWorkspace=true;guide.freshKeys=fresh==true
+ self.busy=true;guide.requestedWorkspace=true;guide.freshKeys=fresh==true;guide.utilityEdit=edit
  local ok,result=pcall(fn)
- guide.requestedWorkspace=nil;guide.freshKeys=nil;self.busy=false;self.refreshPending=true
+ guide.requestedWorkspace=nil;guide.freshKeys=nil;guide.utilityEdit=nil;self.busy=false;self.refreshPending=true
  if not ok then error(result) end
  return result
 end
@@ -484,7 +575,11 @@ function ui:Show()
   local close=ReboundUI:NewButton(frame);close:SetFrameLevel(frame:GetFrameLevel()+50);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,frame)
   apply=button('Add missing',20,-114,170,function()
    if restoring then self:RestoreSaved(restoring=='undo');restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Saved layout restored.');return end
-   if review then self:Apply(review);review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Bars ready. Bind on bars opens ElvUI /kb. Save in ElvUI when finished.');return end
+   if review then
+    self:Apply(review);review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh()
+    status:SetText('Bars ready. Bind on bars opens ElvUI /kb. Save in ElvUI when finished.')
+    return
+   end
    review=nil;local prepared=self:Preview();preview:SetText(prepared.text);scroll:SetVerticalScroll(0);scroll:Show();review=prepared;apply:SetText('Apply additions');status:SetText('Review placement below. Only missing actions are added to empty unbound slots. Existing actions, keys and layout stay unchanged.')
   end)
   button('Start fresh',202,-114,170,function()

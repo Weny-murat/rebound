@@ -63,6 +63,7 @@ local function unit(token,y)
 end
 a=unit('player',400);b=unit('party1',450);c=unit('party2',500)
 ElvUF_Player=unit('player',280);ElvUF_Target=unit('target',280)
+ElvUF_Pet=unit('pet',242);ElvUF_Pet.Power.value=box()
 ElvUF_Party=box();local header=box();ElvUF_Party.groups={header}
 function header:GetChildren()return a,b,c end
 ReboundUI={NewButton=function()return box()end,Panel=nop,Close=nop}
@@ -108,6 +109,7 @@ function original()
   health={text_format='[health:percent]'},power={height=7}}
 end
 units.player=original();units.target=original()
+units.pet={height=26,width=140}
 units.focus={width=165,name={text_format='Personal'},colorOverride='FORCE_OFF'}
 updates=0
 ElvUI={{initialized=true,data={profile=db,GetCurrentProfile=function()return profileName end},
@@ -133,6 +135,7 @@ assert(ElvUF_Player.reboundClassIcon.anchor.anchor==ElvUF_Player.Portrait2D)
 assert(ElvUF_Player.Health.reboundTint.alpha>ElvUF_Target.Health.reboundTint.alpha)
 assert(ElvUF_Player.Power.reboundTint.alpha==.18 and not a.Health.reboundTint)
 assert(ElvUF_Player.Name.fontSize==12 and ElvUF_Target.Health.value.fontSize==12)
+assert(ElvUF_Pet.Name.fontSize==10 and ElvUF_Pet.Health.value.fontSize==10 and ElvUF_Pet.Power.value.fontSize==10)
 playerTarget=true;fire('PLAYER_TARGET_CHANGED');assert(ElvUF_Target.reboundClassIcon.visible and not ElvUF_Target.reboundLevel.visible)
 playerTarget=false;fire('PLAYER_TARGET_CHANGED');assert(not ElvUF_Target.reboundClassIcon.visible and ElvUF_Target.reboundLevel.value=='110')
 npcLevel=-1;fire('PLAYER_TARGET_CHANGED');assert(ElvUF_Target.reboundLevel.value=='??')
@@ -202,6 +205,7 @@ assert(not ElvUF_Player.reboundClassIcon.visible)
 assert(not ElvUF_Player.reboundInset.visible and not ElvUF_Target.reboundLevel.visible)
 assert(not ElvUF_Player.Health.reboundTint.visible and not ElvUF_Target.Power.reboundTint.visible)
 assert(ElvUF_Player.Name.fontSize==14 and not units.player.portrait.enable)
+assert(ElvUF_Pet.Name.fontSize==14 and ElvUF_Pet.Power.value.fontSize==14)
 assert(a.Health.bar.alpha==1 and not find(98008))
 profileName='Personal';g:Toggle();tick()
 assert(units.party.colorOverride=='USE_DEFAULT' and not find(98008))
@@ -475,3 +479,43 @@ controls.width.more:OnClick();assert(units.party.width==172)
 cmd('move');profileName='Rebound';tick();assert(ElvUF_Party.alpha==.95)
 """)
 print('PASS: group dimensions, opacity, per-group reset and isolation (Lua mocks).')
+L.execute("""
+local g,l,E=ReboundGroupTools,ReboundLayout,ElvUI[1]
+local c=l.controls
+ElvUF_Target:Hide()
+SlashCmdList.REBOUNDBRIDGE('move')
+for _,name in ipairs({'Player','Target'}) do
+ local key='ElvUF_'..name..'Mover'
+ local frame=_G['ElvUF_'..name]
+ local m=CreateFrame()
+ _G[key]=m
+ function m:GetPoint()return self.point,UIParent,self.relative,self.x,self.y end
+ function m:GetLeft()return self.x end
+ function m:GetBottom()return self.y end
+ m:SetPoint('BOTTOMLEFT',UIParent,'BOTTOMLEFT',300,280)
+ g:PreviewGroup(name:lower())
+ local demo=g.preview
+ assert(demo.single and c.box.visible and l.group.key==key)
+ if name=='Target' then assert(demo.frames[1].visible and demo.frames[1].width==170) end
+ l.group:OnDragStart();l.group.x=320;l.group.y=255;l.group:OnUpdate(.04)
+ assert(demo.frames[1].visible and demo.frames[1].x==320)
+ l.group:OnDragStop();assert(m.x==320 and m.y==255)
+ assert(db.reboundFrameStyle[name:lower()].moved)
+ local cfg=units[name:lower()]
+ for i=1,5 do c.width.more:OnClick();c.height.more:OnClick() end
+ c.opacity.less:OnClick();tick()
+ assert(cfg.width==180 and cfg.height==44 and cfg.castbar.width==180)
+ assert(cfg.portrait.width==42 and frame.alpha==.95 and frame.Name.fontSize==15)
+ assert(ElvUF_Pet.Name.fontSize==10)
+ if name=='Target' then
+  assert(demo.frames[1].width==180 and demo.frames[1].alpha==.95)
+  frame:Show();tick();assert(not demo.frames[1].visible)
+ end
+end
+c.reset:OnClick();tick()
+assert(units.target.width==170 and units.target.height==34 and units.target.portrait.width==32)
+assert(ElvUF_Target.alpha==1 and ElvUF_Player.alpha==.95 and units.player.width==180)
+g:PreviewGroup(5);assert(not g.preview.single and g.preview.frames[5].visible)
+SlashCmdList.REBOUNDBRIDGE('move')
+""")
+print('PASS: player, hidden target, drag, resize, opacity, pet typography and reset (Lua mocks).')

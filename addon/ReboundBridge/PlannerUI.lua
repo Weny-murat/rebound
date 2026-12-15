@@ -541,18 +541,40 @@ function api:ShowUtility(onDone)
  local w=dialog(nil,760,656)
  frame:Hide();if compact then compact:Hide() end
  local chosen,utilityPage,query=nil,1,''
+ local destination,source
+ local liveUI=onDone and ReboundNativeWorkspace
  local slots,list={},{}
  local title=w:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',18,-18);title:SetText('Utility / Bar 6 — no key required')
- local hint=w:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('TOPLEFT',18,-48);hint:SetSize(380,50);hint:SetJustifyH('LEFT');hint:SetText('Select a spell and slot. Right click clears. Mounts and macros fill a free slot. Apply from the main Preview.')
+ local hint=w:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('TOPLEFT',18,-48);hint:SetSize(380,50);hint:SetJustifyH('LEFT');hint:SetText(liveUI and 'Choose a free button and an action in either order. Changes are live. Right-click clears a Rebound action.' or 'Select a spell and slot. Right click clears. Mounts and macros fill a free slot. Apply from the main Preview.')
  dialogStatus=hint;w:HookScript('OnHide',function()if dialogStatus==hint then dialogStatus=nil end end)
+ w:HookScript('OnShow',function()dialogStatus=hint end)
  local function name(id)return type(id)=='table' and (id.displayName or id.name) or type(id)=='string' and id or GetSpellInfo(id) or ('Spell '..id)end
  local function paint()
   current()
   for slot,b in ipairs(slots) do
-   local id=draft.utility[slot];local label=id and name(id) or 'Empty';if #label>22 then label=label:sub(1,19)..'...' end;b:SetText(slot..'\n'..label)
-   b.icon:SetTexture(id and (type(id)=='table' and (id.icon or 'Interface/Icons/INV_Misc_QuestionMark') or type(id)=='number' and texture(id) or 'Interface/Icons/Spell_Arcane_PortalStormWind') or nil)
+   local id=draft.utility[slot];local label=id and name(id) or 'Empty'
+   local icon
+   if liveUI then
+    local live=ReboundGuide:ReadWorkspaceAction(12+slot)
+    id=nil;label='Empty'
+    if live.kind then
+     label=live.name or live.kind
+     if ReboundGuide:UtilityOwned(slot,live) and draft.utility[slot] then label=name(draft.utility[slot]) end
+     icon=GetActionTexture(12+slot)
+    elseif GetBindingKey('ELVUIBAR6BUTTON'..slot) then label='Reserved' end
+   end
+   if #label>22 then label=label:sub(1,19)..'...' end;b:SetText(((destination==slot or source==slot) and '> ' or '')..slot..'\n'..label)
+   b.icon:SetTexture(icon or (id and (type(id)=='table' and (id.icon or 'Interface/Icons/INV_Misc_QuestionMark') or type(id)=='number' and texture(id) or 'Interface/Icons/Spell_Arcane_PortalStormWind') or nil))
   end
   local candidates={}
+  if liveUI then
+   for i=1,12 do
+    local v=draft.utility[i]
+    if type(v)=='table' and name(v):lower():find(query,1,true) then
+     candidates[#candidates+1]={id=v,name='Saved / '..name(v)}
+    end
+   end
+  end
   for _,a in ipairs(api:Actions(draft)) do if a.id>0 and a.name:lower():find(query,1,true) then candidates[#candidates+1]=a end end
   utilityPage=math.max(1,math.min(utilityPage,math.max(1,math.ceil(#candidates/12))))
   for i,b in ipairs(list) do
@@ -560,11 +582,42 @@ function api:ShowUtility(onDone)
    if a then b:SetText((chosen==a.id and '> ' or '')..a.name);b:Show() else b:Hide() end
   end
  end
+ local function place(slot,value,from)
+  current()
+  liveUI:PlaceUtility(slot,value,from)
+  chosen,destination,source=nil,nil,nil
+  paint()
+  hint:SetText(value and ('Bar 6 / '..slot..'  -  '..name(value)) or ('Cleared button '..slot..'.'))
+ end
+ local function selectAction(value)
+  current()
+  if liveUI and destination then place(destination,value);return end
+  chosen=value;source=nil
+  hint:SetText(name(value)..' selected. Click an empty button.')
+  paint()
+ end
  local search=CreateFrame('EditBox',nil,w,'InputBoxTemplate');search:SetSize(320,26);search:SetPoint('TOPLEFT',420,-65);search:SetAutoFocus(false);ReboundUI:Input(search)
  search:SetScript('OnTextChanged',function(self)query=self:GetText():lower();utilityPage=1;if #slots==12 then paint()end end)
  for slot=1,12 do
   local b=button(w,'',18+((slot-1)%4)*94,-105-math.floor((slot-1)/4)*96,88,88,function(_,mouse)
    current()
+   if liveUI then
+    if mouse=='RightButton' then place(slot,nil);return end
+    if destination==slot or source==slot then
+     chosen,destination,source=nil,nil,nil;hint:SetText('Selection cleared.');paint();return
+    end
+    if chosen then place(slot,chosen,source);return end
+    local live=ReboundGuide:ReadWorkspaceAction(12+slot)
+    if live.kind then
+     if not ReboundGuide:UtilityOwned(slot,live) or not draft.utility[slot] then error('Occupied. Choose an empty button.') end
+     source,chosen,destination=slot,draft.utility[slot],nil
+     hint:SetText('Click an empty button to move '..name(chosen)..'.')
+    else
+     if ReboundGuide:UtilityBound(slot) then error('Reserved shortcut. Choose an empty button.') end
+     destination=slot;hint:SetText('Button '..slot..' selected. Choose a spell, mount or macro.')
+    end
+    paint();return
+   end
    if mouse=='RightButton' then draft.utility[slot]=nil
    else
     if not chosen and draft.utility[slot] then chosen=draft.utility[slot];hint:SetText('Selected '..name(chosen)..'. Click an empty slot to move it; Macro draft opens its text.');paint();return end
@@ -576,21 +629,28 @@ function api:ShowUtility(onDone)
   b:RegisterForClicks('LeftButtonUp','RightButtonUp')
   local text=b:GetFontString();if text then text:SetWordWrap(true);text:SetHeight(64) end
   b.icon=b:CreateTexture(nil,'ARTWORK');b.icon:SetPoint('TOPLEFT',4,-4);b.icon:SetPoint('BOTTOMRIGHT',-4,4);b.icon:SetAlpha(.35)
-  b:SetScript('OnReceiveDrag',function()run(function()local kind,_,_,id=GetCursorInfo();if kind~='spell' or not id then error('Drag a learned player spell.')end;current();api:PlaceUtility(draft,slot,id);ClearCursor();paint();refresh()end)end)
+  b:SetScript('OnReceiveDrag',function()run(function()
+   local kind,_,_,id=GetCursorInfo()
+   if kind~='spell' or not id then error('Drag a learned player spell.')end
+   current()
+   if liveUI then ClearCursor();place(slot,id);return end
+   api:PlaceUtility(draft,slot,id);ClearCursor();paint();refresh()
+  end)end)
   slots[slot]=b
  end
  for i=1,12 do
-  list[i]=button(w,'',420,-112-(i-1)*36,320,32,function(b)if b.action then chosen=b.action.id;paint()end end)
+  list[i]=button(w,'',420,-112-(i-1)*36,320,32,function(b)if b.action then selectAction(b.action.id) end end)
  end
  button(w,'Previous spells',420,-552,156,32,function()utilityPage=utilityPage-1;paint()end)
  button(w,'Next spells',584,-552,156,32,function()utilityPage=utilityPage+1;paint()end)
  if draft.spec==62 or draft.spec==63 or draft.spec==64 then
-  button(w,'Teleport menu',18,-412,182,32,function()chosen='TELEPORT';hint:SetText('Teleport selected. Click a Utility slot. Learned destinations are checked at Apply.')end)
-  button(w,'Portal menu',208,-412,182,32,function()chosen='PORTAL';hint:SetText('Portal selected. Click a Utility slot. Learned destinations are checked at Apply.')end)
+  button(w,'Teleport menu',18,-412,182,32,function()selectAction('TELEPORT')end)
+  button(w,'Portal menu',208,-412,182,32,function()selectAction('PORTAL')end)
  end
  local function add(row)
+  if liveUI then selectAction(row);return end
   current();local slot=api:AddUtility(draft,row);chosen=row;paint();refresh()
-  hint:SetText('Added to Utility '..slot..': '..name(row)..'. Included in your plan; no separate Utility apply needed.')
+  hint:SetText('Draft '..slot..': '..name(row)..'. Included in your plan.')
  end
  button(w,'Mounts',18,-456,182,32,function()
   api:ShowMountPicker(add,w)
@@ -604,7 +664,7 @@ end
 
 function api:ShowMacroDraft(onSelected,parent,initial)
  local w=dialog(parent,660,492)
- local title=w:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',24,-20);title:SetText('Macro draft — reviewed before creation')
+ local title=w:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',24,-20);title:SetText('Utility macro')
  local info=w:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');info:SetPoint('TOPLEFT',24,-52);info:SetSize(612,44);info:SetJustifyH('LEFT');info:SetText('Name: max 16 bytes. Body: max 255 bytes. Existing personal macros are never overwritten; use a new name for a changed body.')
  local name=CreateFrame('EditBox',nil,w,'InputBoxTemplate');name:SetPoint('TOPLEFT',24,-104);name:SetSize(612,28);name:SetAutoFocus(false);name:SetText(initial and initial.name or 'RB_Utility');ReboundUI:Input(name)
  local scroll=CreateFrame('ScrollFrame',nil,w,'UIPanelScrollFrameTemplate');scroll:SetPoint('TOPLEFT',24,-144);scroll:SetSize(588,180)

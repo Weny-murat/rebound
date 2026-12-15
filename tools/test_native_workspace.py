@@ -55,8 +55,58 @@ for i=1,4 do
  row.buttonsize=32;row.buttonspacing=3;row.buttonsPerRow=12
 end
 g:RepairWorkspaceBar();g:RepairWorkspaceBar()
-assert(updates==2 and legacy.movers.ElvAB_3==anchor..92 and legacy.actionbar.bar3.buttonsize==29)
+assert(updates==2 and legacy.movers.ElvAB_1==anchor..92 and legacy.movers.ElvAB_2==anchor..60)
+assert(legacy.movers.ElvAB_3==anchor..28 and legacy.actionbar.bar3.buttonsize==29)
 assert(legacy.movers.ElvAB_4=='CUSTOM 4' and legacy.actionbar.bar4.buttonsize==32)
+legacy.movers.ElvAB_4=anchor..124;legacy.actionbar.bar4.buttonsize=29;legacy.actionbar.bar4.buttonspacing=2
+g:RepairWorkspaceBar();assert(legacy.movers.ElvAB_1==anchor..124 and legacy.movers.ElvAB_4==anchor..28)
+legacy.movers.ElvAB_1=anchor..152;g:RepairWorkspaceBar();assert(legacy.movers.ElvAB_1==anchor..152)
+-- Two occupied flyouts, two mount choices and a racial already on the main bar.
+local utilityDB=reset()
+profiles.Rebound=utilityDB
+E.data:SetProfile('Rebound')
+sid=253
+local draft=ReboundPlanner:Draft()
+local function mount(id,name)
+ return {kind='macro',name='RBM_'..id,displayName=name,body='#showtooltip '..name..'\n/cast [nomounted,nocombat] '..name}
+end
+draft.utility={mount(32245,'Green Wind Rider'),mount(23242,'Swift Olive Raptor'),26297}
+slots[13]={kind='flyout',id=9};slots[14]={kind='flyout',id=103}
+slots[3]={kind='spell',id=26297};bindings['3']='ACTIONBUTTON3'
+utilityDB.actionbar.bar6.buttons=2;utilityDB.actionbar.bar6.mouseover=true
+local rider,raptor=draft.utility[1],draft.utility[2]
+assert(not pcall(ui.PlaceUtility,ui,1,rider))
+assert(not slots[15] and slots[13].id==9 and GetMacroIndexByName(rider.name)==0)
+ui:PlaceUtility(4,rider)
+assert(GetMacroInfo(slots[16].id)=='RBM_32245' and not slots[15] and not slots[17])
+assert(draft.utility[2]==raptor and draft.utility[3]==26297)
+ui:PlaceUtility(5,raptor)
+ui:PlaceUtility(3,26297)
+assert(slots[13].id==9 and slots[14].id==103 and slots[15].id==26297)
+assert(GetMacroInfo(slots[17].id)=='RBM_23242')
+assert(slots[3].id==26297 and bindings['3']=='ACTIONBUTTON3' and not slots[49])
+assert(utilityDB.actionbar.bar6.buttons==12 and not utilityDB.actionbar.bar6.mouseover)
+assert(not draft.utility[1] and draft.utility[4].name=='RBM_32245' and draft.utility[5].name=='RBM_23242')
+bindings.E='ELVUIBAR6BUTTON6'
+assert(not pcall(ui.PlaceUtility,ui,6,29722) and not slots[18] and not slots[19])
+assert(not pcall(ui.PlaceUtility,ui,1,nil) and slots[13].id==9)
+local update=E.UpdateAll
+local call=0
+E.UpdateAll=function()call=call+1;if call==1 then error('Simulated refresh failure')end end
+assert(not pcall(ui.PlaceUtility,ui,7,rider,4))
+assert(slots[16] and not slots[19] and draft.utility[4] and not draft.utility[7])
+assert(bindings['3']=='ACTIONBUTTON3' and slots[3].id==26297 and not g:GetState().recovery)
+E.UpdateAll=update
+ui:PlaceUtility(7,rider,4)
+assert(not slots[16] and GetMacroInfo(slots[19].id)==rider.name and not draft.utility[4])
+ui:PlaceUtility(7,nil)
+assert(not slots[19] and not draft.utility[7] and GetMacroIndexByName(rider.name)>0)
+slots[17]={kind='spell',id=999}
+assert(not pcall(ui.PlaceUtility,ui,5,nil) and slots[17].id==999)
+assert(not pcall(ui.PlaceUtility,ui,8,raptor,5) and not slots[20])
+combat=true;assert(not pcall(ui.PlaceUtility,ui,8,29722));combat=false
+assert(not g.utilityEdit and not ui.busy)
+sid=267
 E.UpdateAll=oldUpdate;E.data.GetCurrentProfile=oldProfile
 reset()
 slots[49]={kind='spell',id=29722};slots[50]={kind='spell',id=29722} -- preserve duplicate and position

@@ -72,6 +72,44 @@ buttons.Save.OnClick();local save=buttons['Save current set'].plannerParent
 assert(save:IsShown() and not ReboundCompactPlanner:IsShown());snapshot('save',save)
 buttons.Close.OnClick();assert(ReboundCompactPlanner:IsShown())
 """)
+lua.execute((ROOT/'addon/ReboundBridge/ActionSlots.lua').read_text(encoding='utf-8'))
+lua.execute((ROOT/'addon/ReboundBridge/NativeWorkspace.lua').read_text(encoding='utf-8'))
+lua.execute(r"""
+fresh();slots={};bindings={};macros={};ReboundPlannerDB=nil
+-- The draft fixture forbids macro creation. Live mode permits only that
+-- write in addition to action placement, leaving binding/talent guards on.
+function CreateMacro(name,icon,body)
+ local i=#macros+1;macros[i]={name=name,icon=icon,body=body};return i
+end
+function GetActionTexture() return 'icon' end
+function GetNumBindings()return 0 end
+function GetBinding()end
+local db=ElvUI[1].data.profile
+db.actionbar.bar6={enabled=true,buttons=12}
+local p=ReboundPlanner
+local closed=false
+p:ShowEditor();p:ShowUtility(function()closed=true end)
+local panel=buttons.Mounts.plannerParent
+local function click(text,mouse)
+ for _,o in ipairs(plannerObjects) do
+  if o.plannerParent==panel and rawget(o,'text')==text then o.OnClick(o,mouse or 'LeftButton');return end
+ end
+ error('Missing Utility button '..text)
+end
+click('7\nEmpty')
+buttons.Mounts.OnClick()
+buttons['Mount 42'].OnClick(buttons['Mount 42'],'RightButton')
+buttons['Use as flying mount'].OnClick()
+assert(slots[19] and GetMacroInfo(slots[19].id)=='RBM_4200' and not closed and panel:IsShown())
+click('7\nMount 42');click('9\nEmpty')
+assert(not slots[19] and slots[21] and not closed)
+click('9\nMount 42','RightButton');assert(not slots[21])
+buttons['Macro draft'].OnClick();buttons['Trinket 1'].OnClick();buttons['Use draft'].OnClick()
+assert(not slots[13]);click('12\nEmpty')
+assert(slots[24] and GetMacroInfo(slots[24].id)=='RB_Use13' and not closed)
+click('Done');assert(closed and slots[24])
+""")
+print('PASS: live Utility slot-first and action-first selection, move, clear and Done (Lua mocks).')
 # Render the actual recorded Lua frame coordinates for local visual inspection.
 import json
 out=ROOT/'build/ui-previews';out.mkdir(parents=True,exist_ok=True)

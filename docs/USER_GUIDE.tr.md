@@ -1,21 +1,33 @@
-## 0.50.0 — Yerleşim ve görünürlük
+## 0.53.0 — Utility ve ana bar
 
-0.47.x–0.49.x sürümlerinden güncellerken `/reload` yeterli.
+0.47.x–0.52.x sürümlerinden güncellerken `/reload` yeterli.
+**/rb → Mounts / Utility** ekranında boş düğmeyi ve eylemi istediğin sırayla seç.
+Bar 6 anında güncellenir. Dolu veya tuşa bağlı düğme korunur. Taşımak için
+Rebound ile eklediğin eyleme, ardından boş düğmeye tıkla. Sağ tık yalnız
+Rebound ile eklenmiş ve değiştirilmemiş eylemleri bardan kaldırır.
+**Done** pencereyi kapatır. Önceden kayıtlı makrolar **Saved** altında görünür.
+Binekler savaş dışında görünür. Standart Rebound düzeninde 1–2–3 ile
+başlayan Bar 1, ortadaki aksiyon sıralarının en üstünde yer alır.
+
+## Yerleşim ve görünürlük
+
 Savaş dışında `/rb move` veya **/rb → Boss mods → Move / Size** ile düzenle.
 
 - Boss timers ve Dungeon advice alanlarını sürükle. Tekerlekle %65–150 arasında
   boyutlandır. X ve Y değerleri alanın üst ortasını ekranın sol altına göre gösterir.
 - Her satırda **On / Off** görünürlüğü, **− / +** boyutu değiştirir.
   Kapatılan boss ve zindan uyarıları ses de çalmaz. **Reset** yalnız o satırı sıfırlar.
+- **Player** veya **Target** seçip turkuaz çerçeveyi sürükle. Hedefin yoksa
+  örnek bir Target çubuğu görünür. Standart castbar genişliği çerçeveyi izler.
 - **Party**, **Raid** veya **Raid 40** seçip turkuaz çerçeveli örnek grubu
   sürükle. Bırakınca konum ElvUI Rebound profiline kaydolur ve profili kullanan
   karakterlerde geçerli olur. ElvUI'dan taşıdığında da CD ve debuff ikonları
   çerçeveyi takip eder. Group tools ve ilgili ElvUI çerçevesi açık olmalı.
   Diğer profillerde yalnızca önizleme sunulur.
-- Grup seçince açılan **Width**, **Height** ve **Opacity** ayarları her
-  üyenin çerçevesini değiştirir. Boyutlar 2 birim, opaklık 5 puan değişir.
+- **Width**, **Height** ve **Opacity** seçilen çerçeveyi veya grup üyelerinin
+  çerçevelerini değiştirir. Boyutlar 2 birim, opaklık 5 puan değişir.
   %100 tam opak, %20 en saydam ayardır. Bu bölümdeki **Reset** yalnızca
-  seçilen grubun boyutunu ve opaklığını sıfırlar. Konum değişmez.
+  seçilen çerçevenin boyutunu ve opaklığını sıfırlar. Konum değişmez.
   Bu ayarlar da ElvUI Rebound profilini kullanan karakterler arasında ortaktır.
 - İkon boyutları ve görünürlük karakter ve spec başına kaydolur. **Done**, tekrar
   `/rb move` veya savaş başlangıcı düzenlemeyi kapatır.
@@ -36,7 +48,9 @@ içinde oyuncuda solda, oyuncu hedeflerinde sağda görünür. NPC hedeflerinde
 bu alan seviyeyi gösterir. Seviye bilinmiyorsa `??` görünür.
 Can çubuğunda kısa isim ve yüzde, altında
 kaynak çubuğu bulunur. WA ile izlenen sınıf kaynağı ayrıca açılmaz.
-Standart oyuncu ve hedef çerçeveleri 170×34 boyutundadır. Açık can renkleri
+Standart oyuncu ve hedef çerçeveleri 170×34 boyutundadır. Varsayılan yazı
+boyutu oyuncu ve hedefte 12, 26 birim yüksekliğindeki Pet'te 10 olur.
+Yazılar çerçeve yüksekliğine göre ölçeklenir. Açık can renkleri
 koyu renklerden daha fazla kısılır. Metinler bu katmandan etkilenmez. Alt aksiyon
 satırlarında 29 birimlik ikonlar kullanılır. Elle taşınmış barlar ve
 Utility konumu korunur. Tuşları yeniden atamak gerekmez.
@@ -754,12 +768,12 @@ kopyalanmaz ve üçüncü parti addonlar skinlenmez. Yeni texture dosyası için
 sürümü kurduktan sonra WoW'u tamamen kapatıp açın. Tema değişimi tuş atamalarını
 ve kayıtlı setleri değiştirmez. Canlı görsel kabul henüz yapılmadı.
 
-## Binek ve macro Utility (0.26.0)
+## Binek ve macro Utility
 
-1. `/reload → /rb → Utility → Mounts`.
-2. Rebound listesindeki sahip olduğunuz bineğe sağ tıklayın: **Use as ground / flying / aquatic mount**.
-3. Binek ilk boş Utility slotuna otomatik eklenir; aynı binek zaten varsa mevcut slotunda kalır. Dolu bar üzerine yazılmaz. Yerini değiştirmek için dolu slotu seçip boş slota tıklayabilirsiniz.
-4. **Done → ana panelde Preview → Apply**: macro oluşturulur ve native Bar 6'ya tuşsuz konur. Listeden seçim/kaydetme kendiliğinden macro çalıştırmaz veya bind değiştirmez.
+1. **/rb → Mounts / Utility** içinde boş bir düğme seç.
+2. **Mounts** listesindeki bineğe sağ tıkla. Ground, Flying veya Aquatic seç.
+3. Makro seçtiğin düğmeye hemen yerleşir. Bineği önce seçtiysen boş düğmeye tıkla.
+   Seçim makroyu çalıştırmaz ve kısayol değiştirmez.
 
 Rol seçimleri açık Raid/M+ taslağında saklanır. Bunlar kullanıcı tercihleridir;
 uçuş yeteneğini veya bölge koşullarını değiştirmez. “Unavailable here” bineği
@@ -768,10 +782,10 @@ kara rollerinden koşullu macro üretir; kara seçimi gereklidir. Macro255byte s
 aşarsa ayrı binek düğmeleri kullanın. Gerçek uçuş/zone koşulları canlı test bekler.
 
 **Macro draft** kendi metninizi veya Belt/Cloak/Trinket1/2 şablonlarını hazırlar.
-Use draft otomatik boş slota ekler. Done ile ana plana dönün; ana planın Preview → Apply işlemi tuşları, macroları ve Utility barını birlikte uygular. Utility için ayrı uygulama yoktur. Done ile ana panele dönünce Utility ikonları tuş atamalarının altında görünür; bunlar taslak önizlemesidir, canlı bar için Apply gerekir.
+**Use draft** seçili boş düğmeye makroyu yerleştirir. Düğme seçmediysen
+boş bir düğmeye tıklayarak yerleştirmeyi tamamla.
 İsim1-16byte, gövde1-255byte. Önce atanmış macro slotuna tıklayarak seçip Macro draft
-ile metnini açabilirsiniz. Aynı isimde farklı kişisel macro varsa Apply durur;
-yeni isim kullanın. Kullanıcının mevcut macrosu sessizce güncellenmez.
+ile metnini açabilirsiniz. Aynı isimde farklı kişisel makro varsa yeni isim kullanın.
 
 Binek macrosunun adı spellID'den, Smart mount adı gövdesinden deterministik üretilir;
 aynı seçim tekrar macro çoğaltmaz. Farklı binek veya farklı smart kombinasyonu

@@ -345,10 +345,10 @@ local function restoreBackup(backup)
   for key,command in pairs(backup.keys) do
     if not SetBinding(key,command~='' and command or nil) then error('Could not restore key '..key) end
   end
-  if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
+  if next(backup.keys) and SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
 end
 local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured','reboundResourceOriginal'}
-local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions','roleLayout','roleSlots','preparationButtons','emptyKeys','workspace','workspaceUtilityOverflow'}
+local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions','roleLayout','roleSlots','preparationButtons','emptyKeys','workspace','workspaceUtilityOverflow','workspaceSideChoices'}
 local function captureProfile()
   local E=engine()
   local current=E.data:GetCurrentProfile()
@@ -412,7 +412,9 @@ function api:Plan(rows)
   if InCombatLockdown() then error('Leave combat first.') end
   if GetCursorInfo() then error('Finish dragging the current item/spell first.') end
   if self.requestedWorkspace and UnitHasVehicleUI and UnitHasVehicleUI('player') then error('Leave the vehicle before arranging action bars.') end
-  rows=self.requestedWorkspace and self:WorkspaceRows() or rows or self:Collect()
+  local edit=self.requestedWorkspace and self.utilityEdit
+  if edit then rows=self:UtilityRows(edit)
+  else rows=self.requestedWorkspace and self:WorkspaceRows() or rows or self:Collect() end
   local utility=self.requestedWorkspace and {} or self.requestedUtility or state().utilitySpells or {}
   for button=1,12 do
     local id=utility[button]
@@ -440,6 +442,10 @@ function api:Plan(rows)
   plan.roleLayout=self.requestedRoleLayout
   if plan.roleLayout==nil then plan.roleLayout=ReboundActionSlots~=nil end
   plan.workspace=self.requestedWorkspace==true
+  if edit then
+    plan.utilityOnly=true;plan.utilitySource=edit.source
+    if edit.value then plan.bars[6]=12 end
+  end
   if plan.workspace then plan.fixedPositions=false;plan.roleLayout=false end
   plan.roleSlots={};plan.preparationButtons={}
   plan.utilitySpells=copy(utility)
@@ -562,6 +568,16 @@ function api:Plan(rows)
   end
   local function same(a,b)
     return a and b and a.kind==b.kind and (a.kind=='macro' and a.name==b.name and (norm(a.body)==norm(b.body) or adaptiveBody(a.name,a.body) and adaptiveBody(b.name,b.body)) or a.kind~='macro' and a.id==b.id)
+  end
+  -- Live Utility never changes bindings or other bars. Limit recovery to the
+  -- selected destination and, when moving, its verified source.
+  if plan.utilityOnly then
+    for _,row in ipairs(rows) do plan.backup.slots[row.slot]=action(row.slot) end
+    if plan.utilitySource then
+      local slot=12+plan.utilitySource
+      plan.backup.slots[slot]=action(slot)
+    end
+    return plan
   end
   local owned=state().managedSlots or {}
   -- Migration from versions that did not record ownership: actual native bindings.
@@ -704,7 +720,8 @@ local function unitFrames(db)
         unit.power.text_format=''
       end
       if unit.castbar then
-        unit.castbar.width=size[1]; unit.castbar.height=18
+        if not (custom and custom.resized) then unit.castbar.width=size[1] end
+        unit.castbar.height=18
       end
       if name=='party' or name=='raid' or name=='raid40' then
         unit.growthDirection='UP_RIGHT'; unit.groupsPerRowCol=1
@@ -819,6 +836,8 @@ local function profile(plan,preservePresentation)
         db.movers['ElvAB_'..bar]=ReboundGuide:CompactRow(bar)
       end
     end
+    db.reboundRowPositions=nil
+    if ReboundGuide.MainRowOnTop then ReboundGuide:MainRowOnTop(db) end
     if plan.utilityOverflow then
       local extra=db.actionbar.bar5;extra.buttonsPerRow=4;extra.alpha=.9
       db.movers.ElvAB_5='BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,340'
@@ -833,8 +852,13 @@ local function profile(plan,preservePresentation)
         or 'BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380'
     end
   end
-  db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-250,280'
-  db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,250,280'
+  local styles=db.reboundFrameStyle or {}
+  if not exists or not db.movers.ElvUF_PlayerMover or not (styles.player and styles.player.moved) then
+    db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-250,280'
+  end
+  if not exists or not db.movers.ElvUF_TargetMover or not (styles.target and styles.target.moved) then
+    db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,250,280'
+  end
   db.movers.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-250,242'
   db.movers.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,250,218'
   db.movers.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,250,410'
@@ -989,7 +1013,7 @@ function api:Setup(onPrepared,review)
   for _,key in ipairs(stateFields) do plan.backup.metadata[key]=copy(state()[key]) end
   plan.backup.firstBackup=copy(state().nativeBackup)
   plan.backup.labels=ReboundSettings and ReboundSettings.showBindingLabels
-  plan.backup.keys.F8=GetBindingAction('F8') or ''
+  if not plan.utilityOnly then plan.backup.keys.F8=GetBindingAction('F8') or '' end
   if onPrepared then onPrepared(copy(plan.backup)) end
   -- Preflight completes before creating any macro or replacing any action.
   for _,macro in ipairs(plan.macros) do
@@ -1012,6 +1036,11 @@ function api:Setup(onPrepared,review)
   if plan.workspace then
     local ok,err=pcall(function()
       for _,row in ipairs(plan.rows)do put(row.slot,row) end
+      if plan.utilitySource then
+        local slot=12+plan.utilitySource
+        put(slot,{})
+        if GetActionInfo(slot) then error('Could not clear Utility button '..plan.utilitySource) end
+      end
       self:WorkspacePresentation(plan)
       if plan.freshKeys and (next(plan.clearKeys) or #plan.restoreNumbers>0) then
         for key in pairs(plan.clearKeys)do
@@ -1034,10 +1063,27 @@ function api:Setup(onPrepared,review)
     -- Retain ownership/presentation metadata; do not claim existing personal slots.
     saved.managedSlots=saved.managedSlots or {}
     for _,row in ipairs(plan.rows)do saved.managedSlots[row.slot]=action(row.slot) end
+    if plan.utilityOnly then
+      saved.nativeBars=saved.nativeBars or {};saved.nativeBars[6]=12
+      saved.preparationButtons=saved.preparationButtons or {}
+      saved.workspaceSideChoices=saved.workspaceSideChoices or {}
+      if plan.utilitySource then
+        saved.managedSlots[12+plan.utilitySource]=nil
+        saved.workspaceSideChoices[plan.utilitySource]=nil
+        saved.preparationButtons[plan.utilitySource]=nil
+      end
+      for _,row in ipairs(plan.rows) do
+        local actual=self:ReadWorkspaceAction(row.slot)
+        saved.workspaceSideChoices[row.workspaceButton]=self:WorkspaceActionKey(actual)
+        saved.preparationButtons[row.workspaceButton]=ReboundActionSlots:Role(ReboundActionSlots:Spec(),actual)=='preparation' or nil
+      end
+      self:Refresh()
+    end
     local original=saved.nativeBackup
     if original and original.owner==plan.backup.owner and original.spec==plan.backup.spec and original.set==plan.backup.set then
       for slot,row in pairs(plan.backup.slots)do if original.slots[slot]==nil then original.slots[slot]=row end end
     else saved.nativeBackup=plan.backup end
+    if plan.utilityOnly then return end
     if plan.freshKeys then print('Rebound: action keys reset. Use Bind on bars to assign new keys.');return end
     print('Rebound: '..#plan.rows..' additions / same-slot talent upgrades. Existing keys and layout preserved.')
     return

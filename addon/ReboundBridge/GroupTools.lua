@@ -174,10 +174,12 @@ local function build()
  end
  local foot=CreateFrame('Frame',nil,p)
  foot:SetSize(370,36);foot:SetPoint('BOTTOM',p,'BOTTOM',0,0)
- button(foot,12,0,82,'Party',function()preview(5)end)
- button(foot,100,0,82,'Raid',function()preview(20)end)
- button(foot,188,0,82,'Raid 40',function()preview(40)end)
- button(foot,276,0,82,'Done',function()L:Close()end)
+ button(foot,10,0,55,'Player',function()preview('player')end)
+ button(foot,69,0,55,'Target',function()preview('target')end)
+ button(foot,128,0,55,'Party',function()preview(5)end)
+ button(foot,187,0,55,'Raid',function()preview(20)end)
+ button(foot,246,0,55,'Raid 40',function()preview(40)end)
+ button(foot,305,0,55,'Done',function()L:Close()end)
 end
 function L:Close()
  if not self.open then return end
@@ -197,7 +199,7 @@ function L:Toggle()
  if ReboundNativeWorkspaceFrame then ReboundNativeWorkspaceFrame:Hide() end
  if not self.panel then build() end
  self.open=true;self.panel:Show();self:Refresh()
- self.note:SetText('Select a group to move, resize or change opacity.')
+ self.note:SetText('Select a frame to move, resize or change opacity.')
 end
 function L:Event(event,unit)
  if event=='PLAYER_SPECIALIZATION_CHANGED' and unit and unit~='player' then return end
@@ -217,6 +219,8 @@ local function profile()
  if E and E.initialized and E.data and E.data:GetCurrentProfile()=='Rebound' then return E.data.profile,E end
 end
 local frameTypes={
+ player={key='player',name='Player',width=170,height=34,minW=140,maxW=320,minH=30,maxH=72},
+ target={key='target',name='Target',width=170,height=34,minW=140,maxW=320,minH=30,maxH=72},
  [5]={key='party',name='Party',width=170,height=46,minW=110,maxW=300,minH=34,maxH=84},
  [20]={key='raid',name='Raid',width=82,height=32,minW=70,maxW=170,minH=26,maxH=64},
  [40]={key='raid40',name='Raid 40',width=82,height=26,minW=70,maxW=150,minH=26,maxH=54},
@@ -227,6 +231,9 @@ end
 local function opacity(db,key)
  local style=frameStyle(db,key)
  return style and style.opacity or 100
+end
+local function insetWidth(height)
+ return math.min(48,math.max(24,(height or 34)-2))
 end
 local function playerSpec()
  local index=GetSpecialization()
@@ -280,18 +287,21 @@ function G:Style(db,r,on)
     set(path..'name.text_format',main and '[name:medium]' or '[name:short]')
    end
    if main then
-    if unit.width==180 or unit.width==204 then
+    local style=frameStyle(db,name)
+    local edited=style and style.resized
+    if not edited and (unit.width==180 or unit.width==204) then
      set(path..'width',170)
      if unit.castbar and (unit.castbar.width==180 or unit.castbar.width==204) then set(path..'castbar.width',170) end
     end
-    if unit.height==44 or unit.height==40 or unit.height==56 or unit.height==38 then set(path..'height',34) end
-    if unit.portrait and unit.width==170 then
+    if not edited and (unit.height==44 or unit.height==40 or unit.height==56 or unit.height==38) then set(path..'height',34) end
+    if unit.portrait and (unit.width==170 or edited) then
      -- Use ElvUI's own inset geometry. Health and power both stop at its edge.
      set(path..'orientation',name=='player' and 'LEFT' or 'RIGHT')
      set(path..'portrait.style','2D')
      set(path..'portrait.overlay',false)
-     set(path..'portrait.width',32)
-     if unit.portrait.style=='2D' and not unit.portrait.overlay and unit.portrait.width==32 then
+     local inset=edited and insetWidth(unit.height) or 32
+     set(path..'portrait.width',inset)
+     if unit.portrait.style=='2D' and not unit.portrait.overlay and unit.portrait.width==inset then
       set(path..'portrait.enable',true)
      end
     end
@@ -782,7 +792,7 @@ local function classIcon(f,unit,db)
  local config=db and db.unitframe and db.unitframe.units and db.unitframe.units[unit]
  local slot=config and config.portrait
  local icon=f.reboundClassIcon
- if not (slot and slot.enable and slot.style=='2D' and not slot.overlay and slot.width==32
+ if not (slot and slot.enable and slot.style=='2D' and not slot.overlay and (slot.width==32 or slot.width==insetWidth(config.height))
   and f.Portrait2D and f.Portrait==f.Portrait2D and not f.USE_PORTRAIT_OVERLAY) then
   if icon then icon:Hide();f.reboundInset:Hide();f.reboundLevel:Hide() end
   return
@@ -835,16 +845,21 @@ local function shade(bar,on,power)
  tint:SetAlpha(power and .18 or .12+.29*light)
  tint:Show()
 end
-local function compactText(label,on)
+local function textSize(height)
+ return math.max(11,math.min(15,math.floor((height or 34)*.35+.5)))
+end
+local function compactText(label,on,wanted)
  if not label then return end
  local face,size,flags=label:GetFont()
  if not face or not size then return end
- if on and math.abs(size-14)<.1 then
-  label.reboundOriginalSize=size
-  label:SetFont(face,12,flags)
- elseif not on and label.reboundOriginalSize then
-  if math.abs(size-12)<.1 then label:SetFont(face,label.reboundOriginalSize,flags) end
-  label.reboundOriginalSize=nil
+ local managed=label.reboundAppliedSize and math.abs(size-label.reboundAppliedSize)<.1
+ if on and (managed or math.abs(size-14)<.1) then
+  if not managed then label.reboundOriginalSize=size end
+  if size~=wanted then label:SetFont(face,wanted,flags) end
+  label.reboundAppliedSize=wanted
+ elseif label.reboundOriginalSize then
+  if managed then label:SetFont(face,label.reboundOriginalSize,flags) end
+  label.reboundOriginalSize=nil;label.reboundAppliedSize=nil
  end
 end
 local function mainFrame(f,unit,db)
@@ -852,9 +867,22 @@ local function mainFrame(f,unit,db)
  classIcon(f,unit,db)
  shade(f.Health,db)
  shade(f.Power,db,true)
- compactText(f.Name,db)
- compactText(f.Health and f.Health.value,db)
+ local cfg=db and db.unitframe and db.unitframe.units[unit]
+ local font=textSize(cfg and cfg.height)
+ compactText(f.Name,db,font)
+ compactText(f.Health and f.Health.value,db,font)
+ compactText(f.Power and f.Power.value,db,font)
  if db then soften(f) end
+end
+local function petText(f,db)
+ if not f then return end
+ local units=db and db.unitframe and db.unitframe.units or {}
+ local main=textSize(units.player and units.player.height)
+ local height=units.pet and units.pet.height or 26
+ local font=math.max(9,math.min(main-1,12,math.floor(height*.38+.5)))
+ compactText(f.Name,db,font)
+ compactText(f.Health and f.Health.value,db,font)
+ compactText(f.Power and f.Power.value,db,font)
 end
 -- Move an unprotected preview only. Commit once on release to the very
 -- same mover ElvUI edits, preserving its anchor, orientation and UI scale.
@@ -889,7 +917,13 @@ function G:AdjustFrame(field,delta)
   else return end
   -- Explicit edits supersede the legacy automatic height migration.
   style.resized=true
-  if db.reboundGroupDefaults then db.reboundGroupDefaults['unitframe.units.'..def.key..'.height']=nil end
+  local backup=db.reboundGroupDefaults
+  local path='unitframe.units.'..def.key..'.'
+  if backup then backup[path..'height']=nil;backup[path..'width']=nil end
+  if self.preview.single and cfg.castbar and cfg.castbar.width==cfg.width then
+   cfg.castbar.width=w
+   if backup then backup[path..'castbar.width']=nil end
+  end
   cfg.width=w;cfg.height=h
   pendingResize=db
  end
@@ -901,7 +935,7 @@ local function frameValues(demo,db,cfg,w,h,percent)
   controls.box:Hide();layout.panel:SetHeight(266)
   return
  end
- controls.title:SetText(frameTypes[demo.count].name..' frames  /  ElvUI profile')
+ controls.title:SetText(frameTypes[demo.count].name..'  /  ElvUI profile')
  controls.width.value:SetText(w..' px')
  controls.height.value:SetText(h..' px')
  controls.opacity.value:SetText(percent..'%')
@@ -935,6 +969,13 @@ local function groupHandle()
     mover:ClearAllPoints()
     mover:SetPoint(point,anchor,relative,x+dx,y+dy)
     E:SaveMoverPosition(f.key)
+    local demo=G.preview
+    if demo and demo.single then
+     local styles=E.db.reboundFrameStyle or {}
+     E.db.reboundFrameStyle=styles
+     styles[demo.count]=styles[demo.count] or {}
+     styles[demo.count].moved=true
+    end
    end
   end
   G:Draw()
@@ -956,8 +997,49 @@ local function editPosition(kind,x,y,width,height)
  f.key=key;f.source=mover
  f:ClearAllPoints();f:SetSize(width,height)
  f:SetPoint('BOTTOMLEFT',UIParent,'BOTTOMLEFT',x,y);f:Show()
- layout.note:SetText('Drag the outlined group. Saved to the ElvUI profile.')
+ layout.note:SetText('Drag the outlined frame. Saved to the ElvUI profile.')
  return x,y
+end
+-- A movable stand-in keeps the target editable even without a selected unit.
+local function previewUnit(demo,db)
+ local key=demo.count
+ local def=frameTypes[key]
+ local cfg=db and db.unitframe and db.unitframe.units[key] or {}
+ local w,h=cfg.width or def.width,cfg.height or def.height
+ local percent=opacity(db,key)
+ local x,y=UIParent:GetWidth()/2+(key=='player' and -250 or 250)-w/2,280
+ local mover=db and _G['ElvUF_'..def.name..'Mover']
+ if mover and mover:GetLeft() and mover:GetBottom() then
+  local scale=mover:GetEffectiveScale()/UIParent:GetEffectiveScale()
+  x,y=mover:GetLeft()*scale,mover:GetBottom()*scale
+  w,h=w*scale,h*scale
+ end
+ frameValues(demo,db,cfg,cfg.width or def.width,cfg.height or def.height,percent)
+ x,y=editPosition(def.name,x,y,w,h)
+ local f=demo.frames[1]
+ local live=_G['ElvUF_'..def.name]
+ if mover and live and live:IsVisible() and not layout.drag then
+  if f then f:Hide() end
+  return
+ end
+ if not f then
+  f=CreateFrame('Frame',nil,UIParent);f:SetFrameStrata('HIGH');f:EnableMouse(false)
+  local bg=f:CreateTexture(nil,'BACKGROUND');bg:SetAllPoints();bg:SetColorTexture(.025,.035,.05,.98)
+  f.fill=f:CreateTexture(nil,'ARTWORK');f.fill:SetPoint('TOPLEFT',1,-1)
+  f.power=f:CreateTexture(nil,'ARTWORK');f.power:SetPoint('BOTTOMLEFT',1,1)
+  f.power:SetColorTexture(.13,.34,.58,.96)
+  f.text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');f.text:SetAllPoints()
+  demo.frames[1]=f
+ end
+ local player=key=='player'
+ f:ClearAllPoints();f:SetPoint('BOTTOMLEFT',UIParent,'BOTTOMLEFT',x,y)
+ f:SetSize(w,h);f:SetAlpha(percent/100)
+ f.fill:SetSize((w-2)*.85,h-8)
+ f.fill:SetColorTexture(player and .12 or .55,player and .41 or .18,player and .45 or .19,.9)
+ f.power:SetSize((w-2)*.62,5)
+ f.text:SetFont(STANDARD_TEXT_FONT,textSize(h),'OUTLINE')
+ f.text:SetText(def.name..'   85%')
+ f:Show()
 end
 -- Unprotected sample rows use the same cooldown rendering as real members.
 -- Do not enter ElvUI HeaderConfig or inject fake units into the live roster.
@@ -1045,9 +1127,12 @@ function G:PreviewGroup(count)
   for _,bar in ipairs(self.preview.frames) do bar:Hide() end
   self.preview=nil
  end
- if count then
+ if count and frameTypes[count] then
+  local single=type(count)=='string'
+  if single and not layout.open then return end
   self.previewFrames=self.previewFrames or {}
-  self.preview={count=count,started=GetTime(),frames=self.previewFrames}
+  self.unitPreviewFrames=self.unitPreviewFrames or {}
+  self.preview={count=count,started=GetTime(),single=single,frames=single and self.unitPreviewFrames or self.previewFrames}
  end
  self:Draw()
 end
@@ -1056,13 +1141,15 @@ function G:Draw()
  local applied=enabled() and profile()
  mainFrame(ElvUF_Player,'player',applied)
  mainFrame(ElvUF_Target,'target',applied)
+ petText(ElvUF_Pet,applied)
  if applied then
   soften(ElvUF_Focus)
   soften(ElvUF_Pet);soften(ElvUF_TargetTarget)
  elseif next(alpha) then resetAlpha() end
  if self.preview or (applied and self.mode and self.mode~='Solo') then
   local rows={}
-  if self.preview then rows=previewRows(self.preview,applied)
+  if self.preview and self.preview.single then previewUnit(self.preview,applied)
+  elseif self.preview then rows=previewRows(self.preview,applied)
   else collect(ElvUF_Party,rows);collect(ElvUF_Raid,rows);collect(ElvUF_Raid40,rows) end
   if #rows>0 then
    local right,left,top=0,UIParent:GetWidth(),0
@@ -1103,6 +1190,7 @@ local function syncStyle()
    if holder and (percent~=100 or alpha[holder]) then fade(holder,percent/100) end
   end
   apply(ElvUF_Party,'party');apply(ElvUF_Raid,'raid');apply(ElvUF_Raid40,'raid40')
+  apply(ElvUF_Player,'player');apply(ElvUF_Target,'target')
  end
  dirty=false
 end

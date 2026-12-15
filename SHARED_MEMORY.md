@@ -1,7 +1,7 @@
 # Rebound — ortak ajan hafızası
 
 Son güncelleme: **15 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.50.0 / oyun içi Plan + korunan Flutter web**.
+Güncel çalışma: **Bridge 0.53.0 / oyun içi Plan + korunan Flutter web**.
 Dal `main`. Güncel commit ve uzak dalı Git üzerinden doğrula.
 Kişisel `.vscode/` ve `tools/vmware-*` yardımcıları
 commit dışıdır. Kurulu WA 2.16.3/schema26; schema86 ev kaydı burada canlı kabul değildir.
@@ -52,6 +52,35 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
   uygulama/hata/menü değişimi/kapatma sonrası Learning UI adına döner.
 
 ## Güncel uygulanmış durum
+
+## 0.53.0 — Doğrudan Utility yerleştirme ve ana sıra
+
+NativeWorkspace.lua, PlannerUI.lua ve LearningGuide.lua ile /rb → Mounts / Utility
+seçili boş ve tuşsuz düğmeye hemen yazar. Eylem veya düğme önce seçilebilir.
+Review/Apply kaldırıldı. Done kapatır. Yalnız Rebound'un yerleştirdiği ve
+değişmemiş eylem taşınır veya sağ tıkla bardan kaldırılır. Ana kısayollar ve
+diğer taslaklar korunur. Eski plan düzenleyicisi taslak olarak kaldı.
+Standart Rebound kompakt satırları Bar 1 en üstte olacak şekilde sıralanır.
+TOC, ZIP, README, STATUS, USER_GUIDE, test_dialog_layout.py ve test_native_workspace.py güncel.
+34 test geçti (harici modern WA hariç). Lua mock'larında iki seçim sırası,
+taşıma, temizleme, koruma ve hata geri alma geçti. ZIP ve kurulum doğrulandı.
+Yedek build/before-direct-utility-20261215-150705. 0.53.0 gönderimi öncesi
+34 betik yeniden geçti ve ZIP içindeki 31 dosya kaynakla birebir eşleşti.
+Canlı kabul için /reload ardından Utility seçimlerinde Bar 6'yı kontrol et.
+
+## 0.51.0 — Player, Target ve Pet
+
+GroupTools.lua içindeki /rb move paneli Player ve Target için bağımsız
+sürükleme, ölçü, opaklık ve reset sunar. Hedef yoksa örnek çerçeve çıkar.
+LearningGuide.lua açık sıfırlamada /rb move ile işaretlenmiş konumları
+korur. Diğer manuel konumlar için eski sıfırlama davranışı sürer.
+Varsayılan Pet isim/can/kaynak yazısı 10, Player ve Target 12 birimdir.
+TOC, ZIP, README, STATUS, USER_GUIDE, test_group_tools.py ve
+test_learning_guide.py güncel. 34 test betiği geçti (modern WA hariç).
+Kurulu Legion dosyaları ve ZIP kaynakla eşleşti. Yedek
+build/before-player-target-20261215-144024. Bu değişiklikler 0.53.0 paketinde.
+Canlı kabul bekliyor. /reload ve /rb move ile hedef yokken taşıma,
+hedef seçildiğinde opaklık ve pet yazılarını kontrol et.
 
 ## 0.50.0 — Grup çerçevesi ölçüleri ve opaklık
 

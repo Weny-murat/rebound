@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.50.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.53.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
 
 ## Use
 
@@ -21,7 +21,7 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups. Bridge 0.50.0 offers **all 36 Legion specs**
+templates and spec-specific groups. Bridge 0.53.0 offers **all 36 Legion specs**
 through `/rb → WeakAuras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
 Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
 use native aura/resource triggers. Custom Lua filters short cooldowns and provides compact
@@ -138,11 +138,10 @@ The checked-in evidence contains spell facts from the reviewed Legion WA templat
 not an executable copy of the third-party addon. New aura IDs need evidence and
 live acceptance, not just a matching name.
 
-## Mounts and Utility macros (0.26.0)
+## Mounts and Utility macros
 
-`/rb → Utility → Mounts`: right click a collected mount, choose Ground/Flying/Aquatic,
-and it appears in the first free Utility slot immediately. Preview & Apply creates the macro and places it
-on Bar 6 without a key. Role choices are preferences; riding/zone restrictions
+Open `/rb → Mounts / Utility`, select a free button, then choose a mount and its role.
+Rebound places the macro on that Bar 6 button immediately. Role choices are preferences; riding/zone restrictions
 still apply. Smart mount builds swimming/flyable/ground conditions from these
 choices. The picker is Rebound's own list, not a Blizzard Mount Journal hook.
 Macro draft accepts a reviewed name/body and belt/cloak/trinket templates. Existing
@@ -166,7 +165,7 @@ countdowns and dungeon alerts for 12 seconds. Repeat to stop. Voice cues and
 the two-second chime use bundled Ogg files on the SFX channel. Toggle them
 with **Sound on/off**. The Destruction results command is `/rb test results`.
 
-Use /reload when upgrading from 0.47.x through 0.49.x to 0.50.0. No menu or imports are required.
+Use /reload when upgrading from 0.47.x through 0.52.x to 0.53.0. No menu or imports are required.
 Rebound observes boss casts and learns timings per character, realm, encounter,
 difficulty, phase and occurrence. Three consistent measurements enable an
 estimate. Il'gynoth has selected initial timers and phase rules. Other encounters
@@ -174,9 +173,13 @@ learn from boss-unit cast starts. This does not replace the full DBM catalog.
 **/rb → Boss mods** opens automatic observations and **Test bars**. Optional
 DBM comparison logs and manual corrections remain under **DBM logs**.
 
+### Utility and main bar
+
+Choose an action and a free button in either order. Changes take effect immediately. Right-click to remove an unchanged Rebound Utility action. Done closes the window. Existing central shortcuts stay intact. The compact Rebound preset places Bar 1 at the top of the central rows.
+
 ### Group tools
 
-Use /rb move or Boss mods > Move / Size outside combat. Drag timers and dungeon advice separately and scroll to scale. Each row has visibility, size and reset controls. Select Party, Raid or Raid 40 and drag the outlined group to move the corresponding ElvUI frame. Adjust Width, Height and Opacity (20-100%) for the selected group. Reset restores just those three values. Frame dimensions, opacity and positions are shared by the Rebound profile. Cooldowns and debuffs follow the frames. Icon sizes and visibility are saved per character and specialization.
+Use /rb move or Boss mods > Move / Size outside combat. Drag timers and dungeon advice separately and scroll to scale. Each row has visibility, size and reset controls. Select Player, Target, Party, Raid or Raid 40 and drag the outline to move the corresponding ElvUI frame. Adjust Width, Height and Opacity (20-100%) for the selected frame. A sample target appears when no target is selected. Reset restores just those three values. Frame dimensions, opacity and positions are shared by the Rebound profile. Cooldowns and debuffs follow the frames. Icon sizes and visibility are saved per character and specialization.
 
 Party cooldown icons sit to the left of each health bar with interrupts closest to the bar. Debuffs sit on the right. The default 40-player raid layout uses four columns of ten.
 

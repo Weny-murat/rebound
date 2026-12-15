@@ -172,7 +172,15 @@ ReboundGuide:Refresh(); assert(ElvUI_Bar2.shown)
 -- Obsolete unbound slots are backed up; occupied destinations still stop safely.
 slots[63]={kind='spell',id=99}
 profiles.Rebound.movers.ElvUF_PartyMover='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,285,310'
+profiles.Rebound.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-300,270'
+profiles.Rebound.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,300,270'
+profiles.Rebound.reboundFrameStyle={player={resized=true,moved=true},target={moved=true}}
+profiles.Rebound.unitframe.units.player.width=204
+profiles.Rebound.unitframe.units.player.castbar.width=204
 ReboundGuide:Setup(); assert(slots[63]==nil)
+assert(profiles.Rebound.movers.ElvUF_PlayerMover=='BOTTOM,ElvUIParent,BOTTOM,-300,270')
+assert(profiles.Rebound.movers.ElvUF_TargetMover=='BOTTOM,ElvUIParent,BOTTOM,300,270')
+assert(profiles.Rebound.unitframe.units.player.width==204 and profiles.Rebound.unitframe.units.player.castbar.width==204)
 assert(profiles.Rebound.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,285,310')
 assert(ReboundGuide:GetState().nativeBackup.slots[63].id==99)
 slots[63]={kind='spell',id=99}
