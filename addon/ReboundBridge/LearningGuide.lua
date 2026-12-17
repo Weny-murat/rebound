@@ -79,6 +79,43 @@ local api=ReboundGuide
 local order={2,3,4,5,1} -- Bar 6 is reserved for manually placed utility actions.
 local pages={1,5,6,4,3,2}
 local commands={'ACTIONBUTTON','MULTIACTIONBAR2BUTTON','MULTIACTIONBAR1BUTTON','MULTIACTIONBAR4BUTTON','MULTIACTIONBAR3BUTTON','ELVUIBAR6BUTTON'}
+-- Resolve the active bar page, including the displayed spell of a talent macro.
+local function activeKey(command)
+ for _,key in ipairs({GetBindingKey(command)}) do
+  if GetBindingAction(key,true)==command then
+   return (key:gsub('CTRL%-','C-'):gsub('SHIFT%-','S-'):gsub('ALT%-','A-'):gsub('BUTTON','M'):gsub('NUMPAD','N'))
+  end
+ end
+end
+function api:AdviceKey(spell)
+ local name=GetSpellInfo(spell)
+ local direct=name and activeKey('SPELL '..name)
+ if direct then return direct end
+ for bar=1,6 do
+  for i=1,12 do
+   local buttonName='ElvUI_Bar'..bar..'Button'..i
+   local button=_G[buttonName]
+   local kind,id
+   if button and button.GetAction then kind,id=button:GetAction()
+   else
+    local page=bar==1 and GetActionBarPage and GetActionBarPage() or pages[bar]
+    kind,id='action',(page-1)*12+i
+   end
+   if kind=='action' and id then kind,id=GetActionInfo(id) end
+   local macro
+   if kind=='macro' and id and GetMacroSpell then
+    macro=GetMacroInfo(id)
+    local first,_,displayed=GetMacroSpell(id)
+    id=displayed or tonumber(first)
+   end
+   if (kind=='spell' or macro) and id==spell then
+    local key=activeKey(commands[bar]..i) or activeKey('CLICK '..buttonName..':LeftButton')
+     or (macro and activeKey('MACRO '..macro))
+    if key then return key end
+   end
+  end
+ end
+end
 local bases={'1','2','3','4','5','Q','E','R','T','F','G','S','Z','X','C','V','B','W','A','D','UP','DOWN','LEFT','RIGHT','BUTTON4','BUTTON5'}
 local primary={'1','2','3','4','5','Q','E','R','T','F','G','S'}
 local fixedBars={['']=2,['SHIFT-']=3,['ALT-']=4,['CTRL-']=5}
@@ -164,7 +201,7 @@ function api:SpellMacroBody(id,forceMouseover,displayID)
     or mode=='soulstone' and '[@mouseover,help][help][@player] ' or ''
   return '#showtooltip '..name..'\n/cast '..condition..name
 end
-local function adaptiveBody(name,body)
+local function healingBody(name,body)
   if name~='RB_M186263' and name~='RB_S186263' then return false end
   for _,id in ipairs({186263,2061}) do
     for _,mouseover in ipairs({true,false}) do
@@ -176,9 +213,20 @@ local function adaptiveBody(name,body)
   end
   return false
 end
+local function warlockTier(sid)
+  if ReboundActionSlots and (sid==265 or sid==266 or sid==267) then
+    return ReboundActionSlots:Macro(sid,108416,function(id)return api:SpellMacroBody(id)end)
+  end
+end
+local function adaptiveBody(name,body)
+  local sid=tonumber((name or ''):match('^RB_T(%d+)R5$'))
+  if not sid then return healingBody(name,body) end
+  local macro=warlockTier(sid)
+  return macro and macro.previous and (norm(body)==macro.previous or norm(body)==macro.body)
+end
 local function generatedSpell(row)
   if row.kind~='macro' or not row.name then return end
-  if adaptiveBody(row.name,row.body) then return 186263 end
+  if healingBody(row.name,row.body) then return 186263 end
   if ReboundActionSlots then
     local id=ReboundActionSlots:Identify(row.name,row.body,function(id)return api:SpellMacroBody(id)end)
     if id then return id end
@@ -385,6 +433,7 @@ local function restoreProfile(snapshot)
   end
   E.data:SetProfile(snapshot.current)
   E:UpdateAll(true)
+  api:SyncElvAuras()
 end
 function api:ClearPreparationDrivers()
  for _,button in pairs(self.preparationDrivers or {}) do
@@ -743,7 +792,7 @@ local function auraPresentation(db)
       if icons then
         icons.size=28; icons.wrapAfter=10; icons.maxWraps=kind=='buffs' and 4 or 2
         icons.horizontalSpacing=4; icons.verticalSpacing=16
-        icons.durationFontSize=12; icons.countFontsize=12
+        icons.durationFontSize=12; icons.countFontSize=12
         icons.growthDirection='LEFT_DOWN'
       end
     end
@@ -843,34 +892,36 @@ local function profile(plan,preservePresentation)
       db.movers.ElvAB_5='BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,340'
     end
   end
-  -- Reserve the bottom centre for all five learning rows, including empty
-  -- fixed rows. Group frames belong to the left, never on top of key labels.
-  for _,name in ipairs({'Party','Raid','Raid40'}) do
-    local key='ElvUF_'..name..'Mover'
-    if not exists or not db.movers[key] then
-      db.movers[key]=name=='Party' and 'BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380'
-        or 'BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380'
+  -- GroupTools owns the responsive movers whenever its preset is active.
+  local managed=ReboundGroupTools and (not ReboundSettings or ReboundSettings.groupTools~=false)
+  if not managed then
+    for _,name in ipairs({'Party','Raid','Raid40'}) do
+      local key='ElvUF_'..name..'Mover'
+      if not exists or not db.movers[key] then
+        db.movers[key]=name=='Party' and 'BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380'
+          or 'BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380'
+      end
     end
+    local styles=db.reboundFrameStyle or {}
+    if not exists or not db.movers.ElvUF_PlayerMover or not (styles.player and styles.player.moved) then
+      db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-250,280'
+    end
+    if not exists or not db.movers.ElvUF_TargetMover or not (styles.target and styles.target.moved) then
+      db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,250,280'
+    end
+    db.movers.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-250,242'
+    db.movers.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,250,218'
+    db.movers.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,250,410'
+    -- Cast bars follow their owning frame instead of retaining old centre movers.
+    for _,unit in ipairs({'Player','Target','Focus'}) do
+      db.movers['ElvUF_'..unit..'CastbarMover']='BOTTOMLEFT,ElvUF_'..unit..',TOPLEFT,0,8'
+    end
+    for _,unit in ipairs({'Target','Focus'}) do
+      db.movers['ElvUF_'..unit..'CastbarMover']='TOPLEFT,ElvUF_'..unit..',BOTTOMLEFT,0,-6'
+    end
+    db.movers.ElvUF_PlayerCastbarMover='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28'
+    db.movers.ElvUF_PetCastbarMover='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-8'
   end
-  local styles=db.reboundFrameStyle or {}
-  if not exists or not db.movers.ElvUF_PlayerMover or not (styles.player and styles.player.moved) then
-    db.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-250,280'
-  end
-  if not exists or not db.movers.ElvUF_TargetMover or not (styles.target and styles.target.moved) then
-    db.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,250,280'
-  end
-  db.movers.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-250,242'
-  db.movers.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,250,218'
-  db.movers.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,250,410'
-  -- Cast bars follow their owning frame instead of retaining old centre movers.
-  for _,unit in ipairs({'Player','Target','Focus'}) do
-    db.movers['ElvUF_'..unit..'CastbarMover']='BOTTOMLEFT,ElvUF_'..unit..',TOPLEFT,0,8'
-  end
-  for _,unit in ipairs({'Target','Focus'}) do
-    db.movers['ElvUF_'..unit..'CastbarMover']='TOPLEFT,ElvUF_'..unit..',BOTTOMLEFT,0,-6'
-  end
-  db.movers.ElvUF_PlayerCastbarMover='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28'
-  db.movers.ElvUF_PetCastbarMover='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-8'
   local player=db.unitframe and db.unitframe.units and db.unitframe.units.player
   if player and player.classbar then
     if not db.reboundResourceOriginal then db.reboundResourceOriginal=copy(player.classbar) end
@@ -925,12 +976,13 @@ local function profile(plan,preservePresentation)
       if not key:match('^ElvAB_') then db.movers[key]=value end
     end
   end
-  if ReboundGroupTools and (not ReboundSettings or ReboundSettings.groupTools~=false) then
+  if managed then
     local spec=GetSpecialization()
     local role=spec and select(5,GetSpecializationInfo(spec)) or 'DAMAGER'
     ReboundGroupTools:Style(db,role,true)
   end
   E:UpdateAll(true)
+  api:SyncElvAuras()
 end
 local function encode(value)
   if type(value)~='table' then return string.format('%q',tostring(value)) end
@@ -1138,6 +1190,10 @@ function api:IsUnlearned(slot)
   local kind,id=GetActionInfo(slot)
   if kind=='macro' then
     local name,_,body=GetMacroInfo(id)
+    if name and name:match('^RB_T%d+R5$') and adaptiveBody(name,body) then
+      local macro=warlockTier(ReboundActionSlots:Spec())
+      if macro and macro.name==name and not ReboundActionSlots:Representative(macro.group) then return false end
+    end
     id=generatedSpell({kind='macro',name=name,body=body})
     if not id then return false end
     local spell=GetSpellInfo(id)
@@ -1149,9 +1205,22 @@ function api:RefreshAdaptiveMacros()
   if self.refreshingAdaptive or InCombatLockdown() then return end
   local spec=GetSpecialization and GetSpecialization()
   local specID=spec and GetSpecializationInfo and GetSpecializationInfo(spec)
-  if specID~=256 and specID~=258 then return end
+  local warlock=specID==265 or specID==266 or specID==267
+  if not warlock and specID~=256 and specID~=258 then return end
   self.refreshingAdaptive=true
   local ok,err=pcall(function()
+    if warlock then
+      if not state().native or not ReboundActionSlots then return end
+      local name='RB_T'..specID..'R5'
+      local index=GetMacroIndexByName(name)
+      if not index or index<=0 then return end
+      local _,_,old=GetMacroInfo(index)
+      local macro=warlockTier(specID)
+      if macro and macro.previous and norm(old)==macro.previous then
+        EditMacro(index,nil,nil,macro.body)
+      end
+      return
+    end
     for _,name in ipairs({'RB_M186263','RB_S186263'}) do
       local index=GetMacroIndexByName(name)
       if index and index>0 then
@@ -1167,7 +1236,7 @@ function api:RefreshAdaptiveMacros()
     end
   end)
   self.refreshingAdaptive=false
-  if not ok then print('Rebound: healing macro refresh deferred: '..tostring(err)) end
+  if not ok then print('Rebound: macro refresh deferred: '..tostring(err)) end
 end
 local markers={}
 function api:RefreshAvailability()
@@ -1306,7 +1375,7 @@ function api:Restore()
   local previousProfile,previousF8=saved.previousProfile,saved.previousF8
   self:RestoreSnapshot(backup)
   if not backup.profile then -- migrate old recoverable snapshots without discarding them
-    if previousProfile then engine().data:SetProfile(previousProfile) end
+    if previousProfile then engine().data:SetProfile(previousProfile);self:SyncElvAuras() end
     if previousF8 and GetBindingAction('F8')=='REBOUND_TOGGLE_GUIDE' then
       if not SetBinding('F8',previousF8~='' and previousF8 or nil) then error('Could not restore F8.') end
       if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
@@ -1326,15 +1395,64 @@ SlashCmdList.REBOUNDUI=function(message)
 end
 SLASH_REBOUNDGUIDE1='/rbguide'
 SlashCmdList.REBOUNDGUIDE=function() api:Toggle() end
+-- ElvUI stores its Auras switches in the character's private DB, outside
+-- the copied presentation profile. Keep the prior switches across spec swaps.
+local auraPending=false
+local auraDatabase
+function api:SyncElvAuras()
+  if InCombatLockdown() then auraPending=true;return end
+  local E=ElvUI and ElvUI[1]
+  local options=E and E.private and E.private.auras
+  if not E or not E.initialized or not E.data or not options then return end
+  auraPending=false
+  if auraDatabase~=E.data and E.data.RegisterCallback then
+    auraDatabase=E.data
+    E.data.RegisterCallback(self,'OnProfileChanged',function() auraPending=true end)
+  end
+  local prior=ReboundGuideState and ReboundGuideState.elvAuraBackup
+  if E.data:GetCurrentProfile()~='Rebound' then
+    if not prior then return end
+    local changed=false
+    for key,original in pairs(prior) do
+      if options[key]==true then options[key]=original;changed=true end
+    end
+    ReboundGuideState.elvAuraBackup=nil
+    if changed and E.StaticPopup_Show then E:StaticPopup_Show('PRIVATE_RL') end
+    return
+  end
+  if options.enable and options.disableBlizzard then return end
+  local start=not options.enable
+  state() -- finish legacy migration before writing account-independent metadata
+  prior=prior or {}
+  ReboundGuideState.elvAuraBackup=prior
+  for _,key in ipairs({'enable','disableBlizzard'}) do
+    if options[key]==false then prior[key]=false;options[key]=true end
+  end
+  -- The installed Legion module exits early when disabled at login. Run
+  -- its own initializer once, never recreate its secure headers or movers.
+  if start and not ElvUIPlayerBuffs and not ElvUIPlayerDebuffs and not BuffsMover and not DebuffsMover then
+    local module=E.GetModule and E:GetModule('Auras',true)
+    if module and module.Initialize then
+      local ok,err=pcall(module.Initialize,module)
+      if not ok then print('Rebound: ElvUI Auras initialization failed: '..tostring(err)) end
+      if ok and ElvUIPlayerBuffs and ElvUIPlayerDebuffs then return end
+    end
+  end
+  if E.StaticPopup_Show then E:StaticPopup_Show('PRIVATE_RL') end
+end
 local events=CreateFrame('Frame')
 events:RegisterEvent('UPDATE_BINDINGS');events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
 for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
-events:SetScript('OnEvent',function() api:Refresh(); api:RefreshResources() end)
+events:SetScript('OnEvent',function(_,event)
+  if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' and auraPending then api:SyncElvAuras() end
+  api:Refresh();api:RefreshResources()
+end)
 local resourceElapsed,hotkeyElapsed=0,0
 -- Imports/deletions in WA do not emit a standard WoW event.
 events:SetScript('OnUpdate',function(_,elapsed)
   hotkeyElapsed=hotkeyElapsed+elapsed
   if hotkeyElapsed>=.25 then hotkeyElapsed=0;api:RefreshEmptyHotkeys() end
+  if auraPending and not InCombatLockdown() and ElvUI and ElvUI[1].initialized then api:SyncElvAuras() end
   resourceElapsed=resourceElapsed+elapsed
   if resourceElapsed>=2 then resourceElapsed=0; api:RefreshResources() end
 end)

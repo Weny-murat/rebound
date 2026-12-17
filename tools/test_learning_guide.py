@@ -364,3 +364,19 @@ ReboundSettings.nativeMouseover=false
 assert(ReboundGuide:SpellMacroBody(186263)=='#showtooltip Flash Heal\n/cast Flash Heal')
 """)
 print('PASS: Disc Flash Heal/Shadow Mend learned-state macro, mouseover/direct, icon, combat deferral, stable identity and edited/off-spec preservation (mock).')
+
+if __name__ == '__main__':
+    lua.execute('''
+function GetSpellInfo(id)return 'Spell'..id end
+function GetBindingKey(cmd)return ({['SPELL Spell1']='E',ACTIONBUTTON1='3',MULTIACTIONBAR2BUTTON1='SHIFT-F'})[cmd] end
+function GetBindingAction(key)return ({E='SPELL Spell1',['3']='TOGGLEBAG1',['SHIFT-F']='MULTIACTIONBAR2BUTTON1'})[key] end
+function GetActionInfo(slot)if slot==1 then return 'spell',2 end end
+ElvUI_Bar2Button1={GetAction=function()return 'action',88 end}
+function GetMacroInfo()return 'Talent' end
+function GetMacroSpell()return 'Spell3',nil,3 end
+local action=GetActionInfo
+function GetActionInfo(slot)if slot==88 then return 'macro',7 end return action(slot) end
+assert(ReboundGuide:AdviceKey(1)=='E')
+assert(not ReboundGuide:AdviceKey(2))
+assert(ReboundGuide:AdviceKey(3)=='S-F')
+''')

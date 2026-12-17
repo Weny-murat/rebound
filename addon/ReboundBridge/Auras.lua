@@ -193,21 +193,21 @@ To use a newer template, export a backup if needed, then delete only this group 
   end
   if defs.specId~=267 then
     if defs.class=='HUNTER' then
-      return true,defs.summary..'\n\nCyan = available / maximum charges. Gold = buff stacks. White = seconds remaining. Custom Lua only arranges the rows. Finish the import in WeakAuras.'
+      return true,defs.summary..'\n\nCyan = available / maximum charges. Gold = buff stacks. White = seconds remaining. Custom Lua arranges the rows and combines effect and cooldown triggers. Finish the import in WeakAuras.'
     end
     return true,defs.summary..[[
 
-Import includes only this spec. Custom Lua handles layout and the 45-second cooldown filter; WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
+Import includes only this spec. Custom Lua handles layout, effect priority and the 45-second cooldown filter. WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
 
 Source-reviewed prototype; live acceptance and complete gear/set coverage are pending. Finish or cancel in the WeakAuras import window.]]
   end
   return true,[[DESTRUCTION - SELF-CONTAINED TRACKERS
 
-Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and Eradication; Havoc activity/CD, Rift, active talent cooldowns and Demonfire channel.
+Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and Eradication; one Havoc icon for active time then remaining cooldown, Rift, active talent cooldowns and Demonfire channel.
 
-Life Tap buff Missing appears in combat only with Empowered Life Tap selected. Low mana is a separate neutral warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included. No personal aura pack is assumed.
+With Empowered Life Tap selected, the icon shows remaining time or Missing even between pulls without a target. Low mana is a separate combat warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included.
 
-Talent/spec gates update in game. Missing/ready checks do not cast anything. Native aura/resource triggers; custom Lua handles layout and the 45-second cooldown filter. No new bindings.
+Talent/spec gates update in game. Missing/ready checks do not cast anything. Native aura/resource triggers; custom Lua handles layout, effect priority and the 45-second cooldown filter. No new bindings.
 
 Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/legendary coverage and server-specific aura behavior. This is not an all-class or fully live-certified package.
 

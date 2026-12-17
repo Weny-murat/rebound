@@ -1,4 +1,26 @@
 ReboundAuraTemplates = {}
+-- Resolve pairs before both import and installed-group validation. Keep the
+-- effect's identity. Cast bars and maintenance warnings have separate jobs.
+for _,defs in pairs(ReboundAuraPackages) do
+  local effects={}
+  for _,d in ipairs(defs.trackers) do
+    if d.castId and not d.missing and not d.missingOnly and
+       (d.kind=='buff' or d.kind=='debuff' or d.kind=='multi_aura' or d.kind=='group_aura') then
+      effects[d.castId]=d
+    end
+  end
+  local keep={}
+  for _,d in ipairs(defs.trackers) do
+    local effect=effects[d.castId]
+    if effect and (d.kind=='cooldown' or d.kind=='charges') and effect.talent==d.talent
+       and not d.talents and not effect.talents then
+      effect.recharge=d
+    else
+      keep[#keep+1]=d
+    end
+  end
+  defs.trackers=keep
+end
 local function text(value,point,size)
   return {type='subtext',text_text=value,text_anchorPoint=point or 'CENTER',
     text_selfPoint='AUTO',text_font='Friz Quadrata TT',text_fontSize=size or 14,
@@ -19,6 +41,61 @@ local function base(def,regionType,all)
 end
 local function trigger(data,t)
   data.triggers[#data.triggers+1]={trigger=t,untrigger={}}
+end
+local function durationGate(data,checks)
+  trigger(data,{type='custom',custom_type='status',check='event',
+    events='SPELL_UPDATE_COOLDOWN SPELL_UPDATE_CHARGES SPELLS_CHANGED PLAYER_TALENT_UPDATE',
+    custom=ReboundAuraTemplates.longCooldownGate..' return '..table.concat(checks,' or ')..' end',
+    custom_hide='timed'})
+end
+local function combineEffect(data,def,defs,hunter)
+  local cd=def.recharge
+  local ts=data.triggers
+  -- WA 2.16 first_active (-10) takes progress, texture and %p from the
+  -- lowest active index. Put both time sources before all boolean guards.
+  local charges=cd.showCharges or cd.kind=='charges'
+  table.insert(ts,2,{trigger={type='status',event='Cooldown Progress (Spell)',unevent='auto',
+    spellName=cd.castId,use_exact_spellName=true,use_genericShowOn=true,
+    genericShowOn=hunter and 'showAlways' or 'showOnCooldown',
+    track=charges and 'charges' or 'auto',use_showgcd=false,
+    use_ignoreSpellKnown=false,use_matchedRune=defs.class=='DEATHKNIGHT'},untrigger={}})
+  local alive=#ts
+  local active={'t[1]'}
+  for i=3,alive-1 do active[#active+1]='t['..i..']' end
+  if hunter then
+    trigger(data,{type='status',event='Conditions',unevent='auto',use_incombat=true})
+  elseif def.kind~='multi_aura' then
+    durationGate(data,{'long('..cd.castId..')'})
+  end
+  ts.activeTriggerMode=-10
+  ts.disjunctive='custom'
+  -- Havoc can have a shorter real cooldown with Wreak Havoc. The native
+  -- spell trigger already ignores GCD and stops exactly when ready.
+  local gate=#ts>alive and (' and t['..#ts..']') or ''
+  ts.customTriggerLogic='function(t) return t['..alive..'] and (('..table.concat(active,' and ')..
+    ') or (not t[1] and t[2]'..gate..')) end'
+  local check={trigger=1,variable='show',value=0}
+  if hunter then
+    local exhausted=charges and {trigger=2,variable='charges',op='==',value=0}
+      or {trigger=2,variable='onCooldown',value=1}
+    check={trigger=-2,variable='AND',checks={check,exhausted}}
+  end
+  data.conditions={{check=check,changes={{property='desaturate',value=true}}}}
+  if #data.subRegions>1 then
+    data.conditions[2]={check={trigger=1,variable='show',value=0},
+      changes={{property='sub.1.text_visible',value=false}}}
+  end
+  if charges then
+    local time=data.subRegions[#data.subRegions]
+    time.text_anchorPoint='CENTER';time.text_fontSize=10
+    local count=text('%{2.charges}/%{2.maxCharges}','INNER_BOTTOMLEFT',9)
+    count.text_color={.25,.9,1,1}
+    data.subRegions[#data.subRegions+1]=count
+    if not hunter then
+      data.conditions[#data.conditions+1]={check={trigger=2,variable='show',value=0},
+        changes={{property='sub.'..#data.subRegions..'.text_visible',value=false}}}
+    end
+  end
 end
 local function shardVisual(data)
   -- Keep the native fractional Power trigger. The four boundaries mark whole
@@ -43,7 +120,7 @@ function ReboundAuraTemplates:Build(defs)
   group.controlledChildren={}; group.scale=1
   group.anchorPoint='BOTTOM'; group.selfPoint='BOTTOM'; group.yOffset=280
   local hunter=defs.class=='HUNTER'
-  group.grow='CUSTOM'; group.customGrow=hunter and ReboundAuraTemplates.hunterGrow or ReboundAuraTemplates.compactGrow
+  group.grow='CUSTOM'; group.customGrow=ReboundAuraTemplates.fixedGrow
   group.sort='none'; group.animate=false; group.useLimit=false
   group.space=4; group.rowSpace=4; group.columnSpace=4
   group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Built-in triggers only; live acceptance pending.'
@@ -113,13 +190,15 @@ function ReboundAuraTemplates:Build(defs)
           ownOnly=unit~='pet',useExactSpellId=true,auraspellids={tostring(def.auraId)},useName=false,
           matchesShowOn=def.missing and 'showAlways' or def.missingOnly and 'showOnMissing' or 'showOnActive',
           unitExists=false,showClones=false,combineMode='showLowest',
+          -- WA 2.16 classifies multi as a group. matchesShowOn alone lets
+          -- zero matches emit a visible fallback with infinite expiration.
+          useMatch_count=unit=='multi' or nil,match_countOperator='>',match_count='0',
           useGroup_count=def.kind=='group_aura' or nil,group_countOperator='>',group_count='0'})
         if def.stacks then
           data.subRegions[1]=text(def.maxStacks and ('%stacks/'..def.maxStacks) or hunter and '%stacks' or '%s','INNER_TOPRIGHT',11)
           if hunter then data.subRegions[1].text_color={1,.82,.22,1} end
           data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOMLEFT',10)
         end
-        if def.kind=='multi_aura' then data.subRegions[#data.subRegions+1]=text('%unitName','OUTER_TOP',10) end
         if def.kind=='group_aura' then
           data.subRegions[1]=text('%unitCount','INNER_TOPRIGHT',11)
           data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOMLEFT',10)
@@ -190,7 +269,7 @@ function ReboundAuraTemplates:Build(defs)
       error('Unsupported Rebound aura template: '..tostring(def.kind))
     end
     -- Shared visual policy for every spec: icons communicate spells; only
-    -- state (time, stacks, counts, target identity and warnings) uses text.
+    -- state (time, stacks, counts and warnings) uses text.
     if data.regionType=='icon' then
       local kept={}
       for _,sub in ipairs(data.subRegions) do
@@ -204,10 +283,6 @@ function ReboundAuraTemplates:Build(defs)
       for _,sub in ipairs(kept) do
         if sub.type=='subtext' and sub.text_anchorPoint=='OUTER_TOP' then
           sub.text_anchorPoint='INNER_TOP'; sub.text_fontSize=8
-        end
-        if sub.type=='subtext' and sub.text_text=='%unitName' then
-          sub.text_automaticWidth='Fixed'; sub.text_fixedWidth=data.width-2
-          sub.text_wordWrap='Elide'
         end
       end
       local labels={}
@@ -240,21 +315,21 @@ function ReboundAuraTemplates:Build(defs)
       for _,entry in ipairs(data.triggers) do
         if entry.trigger.event=='Cooldown Progress (Spell)' then entry.trigger.genericShowOn='showOnCooldown' end
       end
-      trigger(data,{type='custom',custom_type='status',check='event',
-        events='SPELL_UPDATE_COOLDOWN SPELL_UPDATE_CHARGES SPELLS_CHANGED PLAYER_TALENT_UPDATE',
-        custom=ReboundAuraTemplates.longCooldownGate..' return '..table.concat(checks,' or ')..' end',
-        custom_hide='timed'})
+      durationGate(data,checks)
       if def.kind=='service_cd' then
         local terms={}; for i=1,count do terms[#terms+1]='t['..i..']' end
         data.triggers.disjunctive='custom'
         data.triggers.customTriggerLogic='function(t) return ('..table.concat(terms,' or ')..') and t['..(count+1)..'] end'
       end
     end
+    if def.recharge then combineEffect(data,def,defs,hunter) end
     data.reboundAura.lane=secondary and 'cooldown' or 'mechanic'
-    if def.combatAnchor then data.reboundAura.lane='core' end
+    if def.combatAnchor or (def.recharge and def.recharge.combatAnchor) then data.reboundAura.lane='core' end
     if secondary then
       data.width=24; data.height=24
-      data.load.use_combat=true
+      -- Native showOnCooldown hides ready icons on its own. Unloading at
+      -- combat end loses the countdown. Hunter ready references stay combat-only.
+      data.load.use_combat=hunter and def.kind=='cooldown' or nil
       for _,sub in ipairs(data.subRegions or {}) do
         if sub.type=='subtext' then sub.text_fontSize=def.kind=='charges' and 9 or 10 end
       end
@@ -263,6 +338,7 @@ function ReboundAuraTemplates:Build(defs)
     data.reboundAura.layout=def.kind=='rune' and 'rune' or data.regionType=='aurabar' and 'bar' or 'icon'
     children[#children+1]=data
   end
+  self:AssignSlots(children,hunter)
   return {d=group,c=children}
 end
 
@@ -307,65 +383,41 @@ ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
   return true
 end]]
 
--- A proc coming or going must never move the Hunter's cooldown rows.
-ReboundAuraTemplates.hunterGrow = [[function(positions, active)
-  local lanes={bar={},core={},cooldown={},mechanic={}}
-  for i,region in ipairs(active) do
-    local meta=region.data.reboundAura or {}
-    local row=meta.layout=='bar' and lanes.bar or lanes[meta.lane] or lanes.mechanic
-    row[#row+1]=i
+-- Allocate from the complete spec manifest once, never from the visible
+-- subset. Hidden effects leave an empty location, not a placeholder icon.
+function ReboundAuraTemplates:AssignSlots(children,hunter)
+  local lanes={bar={},rune={},core={},mechanic={},cooldown={}}
+  for _,d in ipairs(children) do
+    local meta=d.reboundAura
+    local lane=lanes[meta.layout] or lanes[meta.lane]
+    lane[#lane+1]=d
   end
   local y=0
-  local function pack(row,columns,step)
-    for start=1,#row,columns do
-      local count=math.min(columns,#row-start+1)
+  for _,bar in ipairs(lanes.bar) do
+    bar.reboundAura.slotX=0;bar.reboundAura.slotY=y
+    y=y+bar.height+4
+  end
+  local function row(items,columns,step)
+    for start=1,#items,columns do
+      local count=math.min(columns,#items-start+1)
       for n=1,count do
-        local index=row[start+n-1]
-        positions[index]={(n-(count+1)/2)*step,y,true}
+        local meta=items[start+n-1].reboundAura
+        meta.slotX=(n-(count+1)/2)*step
+        meta.slotY=y
       end
       y=y+step
     end
   end
-  pack(lanes.bar,1,22)
-  pack(lanes.core,8,36)
-  pack(lanes.cooldown,10,28)
-  pack(lanes.mechanic,8,36)
-end]]
+  row(lanes.rune,6,36)
+  row(lanes.core,8,36)
+  if hunter then row(lanes.cooldown,10,28) end
+  row(lanes.mechanic,8,36)
+  if not hunter then row(lanes.cooldown,10,28) end
+end
 
--- Presentation only: pack visible trackers without holes or spell-specific rules.
--- BOTTOM anchoring keeps resources fixed above the five learning bar rows.
-ReboundAuraTemplates.compactGrow = [[function(positions, active)
-  local bars,runes,icons,cooldowns={},{},{},{}
+ReboundAuraTemplates.fixedGrow = [[function(positions, active)
   for i,region in ipairs(active) do
-    local layout=region.data.reboundAura and region.data.reboundAura.layout
-    local bucket=layout=='bar' and bars or layout=='rune' and runes
-      or region.data.reboundAura.lane=='cooldown' and cooldowns or icons
-    bucket[#bucket+1]=i
-  end
-  local y=0
-  for _,i in ipairs(bars) do
-    positions[i]={0,y,true}
-    y=y+(active[i].data.height or 18)+4
-  end
-  if #runes>0 then
-    for n,i in ipairs(runes) do positions[i]={(n-(#runes+1)/2)*36,y,true} end
-    y=y+36
-  end
-  for start=1,#icons,8 do
-    local count=math.min(8,#icons-start+1)
-    for n=1,count do
-      local i=icons[start+n-1]
-      positions[i]={(n-(count+1)/2)*36,y,true}
-    end
-    y=y+36
-  end
-  if #cooldowns>0 and #icons>0 then y=y+4 end
-  for start=1,#cooldowns,10 do
-    local count=math.min(10,#cooldowns-start+1)
-    for n=1,count do
-      local i=cooldowns[start+n-1]
-      positions[i]={(n-(count+1)/2)*28,y,true}
-    end
-    y=y+28
+    local meta=region.data.reboundAura
+    positions[i]={meta.slotX,meta.slotY,true}
   end
 end]]

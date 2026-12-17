@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.53.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.59.3** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
 
 ## Use
 
@@ -21,15 +21,15 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups. Bridge 0.53.0 offers **all 36 Legion specs**
+templates and spec-specific groups. Bridge 0.59.3 offers **all 36 Legion specs**
 through `/rb → WeakAuras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
 Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
 use native aura/resource triggers. Custom Lua filters short cooldowns and provides compact
-dynamic placement (32px mechanics, separate 24px recharge icons, 4px gaps). See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)
+fixed positions across target and proc changes (32px mechanics, separate 24px recharge icons, 4px gaps). See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)
 for the 756-talent inventory and explicit mechanic gaps. Package availability does
 not imply exhaustive mechanic or live-client certification. Installation finishes in WeakAuras.
 
-Hunter v11 keeps Focus independent and shows tracked combat cooldowns even
+Hunter v13 keeps Focus independent and shows tracked combat cooldowns even
 when ready. Cyan counts charges, gold counts stacks, and white shows time left.
 Back up any customizations and reimport only the relevant Rebound
 Hunter group. On WA 2.16.3 the panel reports current visibility and a sample
@@ -161,11 +161,16 @@ full client restart on installation. Live acceptance remains pending.
 ### Boss mods
 
 Use `/rb test` outside combat or **Boss mods → Test bars** to preview three
-countdowns and dungeon alerts for 12 seconds. Repeat to stop. Voice cues and
+countdowns and dungeon alerts for 20 seconds. Repeat to stop. Voice cues and
 the two-second chime use bundled Ogg files on the SFX channel. Toggle them
 with **Sound on/off**. The Destruction results command is `/rb test results`.
 
-Use /reload when upgrading from 0.47.x through 0.52.x to 0.53.0. No menu or imports are required.
+Use /reload after upgrading from 0.47.x through 0.59.2. To update existing
+WeakAuras, back up and remove only the relevant Rebound spec group and its
+children, then import again from /rb > Auras. Non-Hunter cooldowns remain
+visible while recharging after combat. Havoc uses one icon for the effect and remaining cooldown, without the NPC name.
+The Warlock tier 5 macro shows Demon Skin as a passive tooltip and casts only
+Burning Rush or Dark Pact when selected.
 Rebound observes boss casts and learns timings per character, realm, encounter,
 difficulty, phase and occurrence. Three consistent measurements enable an
 estimate. Il'gynoth has selected initial timers and phase rules. Other encounters
@@ -179,6 +184,20 @@ Choose an action and a free button in either order. Changes take effect immediat
 
 ### Group tools
 
+The Rebound profile enables ElvUI's own buff and debuff bars and hides
+Blizzard's duplicate icons. Switching profiles restores the previous character
+settings. Accept ElvUI's reload prompt if shown. This requires no WeakAuras import.
+Reimport the v14 spec package for out-of-combat
+Empowered Life Tap (Destruction and Affliction), Bone Shield (Blood) or
+Flametongue (Enhancement). Other v13 packages remain current.
+
+The Rebound ElvUI profile uses a shared unit frame preset. Frame sizes and
+anchors adapt to the logical ElvUI viewport using 1920 × 1080 as a reference.
+Party and raid headers default to 90% opacity with no per-member range fade.
+Explicit Rebound edits on each computer stay local. The preset never changes
+global UI scale. The test command draws sample bars and cannot verify live
+ElvUI visibility, threat or range events.
+
 Use /rb move or Boss mods > Move / Size outside combat. Drag timers and dungeon advice separately and scroll to scale. Each row has visibility, size and reset controls. Select Player, Target, Party, Raid or Raid 40 and drag the outline to move the corresponding ElvUI frame. Adjust Width, Height and Opacity (20-100%) for the selected frame. A sample target appears when no target is selected. Reset restores just those three values. Frame dimensions, opacity and positions are shared by the Rebound profile. Cooldowns and debuffs follow the frames. Icon sizes and visibility are saved per character and specialization.
 
 Party cooldown icons sit to the left of each health bar with interrupts closest to the bar. Debuffs sit on the right. The default 40-player raid layout uses four columns of ten.
@@ -188,11 +207,14 @@ Use /rb test pt, /rb test raid or /rb test raid40 to add 5, 20 or 40 sample unit
 The Rebound profile places class icons or NPC levels inside the player and target frames and softens bright health colors. Compact boss timers sit right of center. Dungeon alerts show remaining time above the character. Default action rows use 29-pixel buttons. Expired rows collapse and new entries join below the remaining ones.
 
 Dungeon alerts cover visible hostile trash casts and channels on all
-party-instance difficulties, including solo. Two alerts can appear together.
-35 priority casts and 4 positioning warnings come from Legion DBM and LittleWigs.
+party-instance difficulties, including solo. One card shows the highest-priority
+local response and its active shortcut when known. Enemy nameplate badges
+identify concurrent casts. Only critical live recommendations trigger audio.
+The Legion DBM and LittleWigs lists include interrupts, movement warnings
+and a small set of targeted damage spells eligible for defensive advice.
 The [Legion MDT snapshot](https://github.com/Nnoggie/MythicDungeonTools/tree/b49fde222f325f6c421c585c39985b920383ef68/Legion)
-supplies 267 NPC IDs and boss exclusions. Combat-log-only casts use estimated
-durations when available. Channels require a unit. Stuns and breakable controls
+supplies 267 NPC IDs and boss exclusions. Advice requires a live unit.
+Stuns and breakable controls
 are tracked per NPC type and ability. Neither MDT, DBM nor WA is required.
 No automatic casting or group messages. Live testing is pending.
 
@@ -200,6 +222,9 @@ No automatic casting or group messages. Live testing is pending.
 a sample party while solo. Its timers never enter the dungeon report.
 The Rebound ElvUI profile adds class-colored group health bars, role-based aura
 priorities and party cooldown columns. Raid groups get a compact cooldown list.
+Party icons track individual cooldowns including Anti-Magic Shell and Dark Pact.
+Your own spells use client cooldowns and charges. Other members use class defaults,
+available inspection data and observed casts. Rebound never requests an inspection.
 Remote timers marked `~` are estimates from observed casts. A question mark means
 the cooldown is unknown. Battle rez charges and personal lust lockout use client data.
 Open **/rb → Group tools** for local dungeon reports, the off switch and ExRT.

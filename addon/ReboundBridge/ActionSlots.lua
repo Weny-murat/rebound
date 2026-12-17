@@ -78,8 +78,21 @@ function api:Macro(sid,id,plain)
   branches[#branches+1]='['..table.concat(exclusions,',')..'] '..name
  end
  local body='#showtooltip\n/cast '..table.concat(branches,'; ')
+ local previous
+ -- Keep a visible reminder on the same button when the passive is selected.
+ -- The tooltip has three branches, but only active abilities may be cast.
+ if g.ids[111400] and g.ids[108416] then
+  local tips={}
+  for col,t in ipairs(ReboundPlannerData[sid].talents[g.row]) do
+   local name=GetSpellInfo(t.id) or t.name
+   if not name then return end
+   tips[#tips+1]='[talent:'..g.row..'/'..col..'] '..name
+  end
+  previous=body
+  body='#showtooltip '..table.concat(tips,'; ')..'\n/cast '..table.concat(branches,'; ')
+ end
  if #body>255 then return nil,'Talent macro exceeds 255 bytes; use individual assignments for this row.' end
- return {name='RB_T'..sid..'R'..g.row,body=body,group=g}
+ return {name='RB_T'..sid..'R'..g.row,body=body,previous=previous,group=g}
 end
 function api:Identify(name,body,plain)
  local sid,row=tostring(name):match('^RB_T(%d+)R(%d+)$');sid,row=tonumber(sid),tonumber(row)
@@ -87,7 +100,8 @@ function api:Identify(name,body,plain)
  local groups=self:Groups(sid)
  for _,g in ipairs(groups) do if g.row==row then
   local m=self:Macro(sid,g.choices[1].id,plain)
-  if m and ReboundCustomMacros:Normalize(body)==m.body then return self:Representative(g) or g.choices[1].id,g end
+  local normalized=ReboundCustomMacros:Normalize(body)
+  if m and normalized and (normalized==m.body or normalized==m.previous) then return self:Representative(g) or g.choices[1].id,g end
  end end
 end
 -- Only known preparation actions are hidden in combat. Unknown/custom actions

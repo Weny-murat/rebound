@@ -26,10 +26,12 @@ for _,defs in pairs(ReboundAuraPackages) do
   assert(p.d.regionType=='dynamicgroup' and p.d.scale==1 and p.d.yOffset==280)
   assert(p.d.anchorPoint=='BOTTOM' and p.d.selfPoint=='BOTTOM')
   local grow=WeakAuras and WeakAuras.GrowFunctions.CUSTOM(p.d) or assert(loadstring('return '..p.d.customGrow))()
-  for mode=1,4 do
+  local baseline={}
+  for mode=1,5 do
     local active={}
     for i,d in ipairs(p.c) do
-      if mode==1 or mode==2 and i%2==0 or mode==3 and (i==1 or i==#p.c) then
+      if mode==5 then table.insert(active,1,{data=d})
+      elseif mode==1 or mode==2 and i%2==0 or mode==3 and (i==1 or i==#p.c) then
         active[#active+1]={data=d}
       end
     end
@@ -38,6 +40,9 @@ for _,defs in pairs(ReboundAuraPackages) do
     local rectangles={}
     for i,r in ipairs(active) do
       local x,y=pos[i][1],pos[i][2]
+      if mode==1 then baseline[r.data.id]={x,y} end
+      local expected=baseline[r.data.id]
+      assert(expected[1]==x and expected[2]==y,r.data.id..' moved')
       assert(y>=0 and y+r.data.height+280<=736,defs.group.id..' exceeds 768px baseline')
       local box={x-r.data.width/2,x+r.data.width/2,y,y+r.data.height}
       for _,b in ipairs(rectangles) do
@@ -46,12 +51,10 @@ for _,defs in pairs(ReboundAuraPackages) do
       rectangles[#rectangles+1]=box
     end
   end
-  -- Even widely separated hidden slots must pack adjacent visible icons.
-  local icons={}
-  for _,d in ipairs(p.c) do if d.reboundAura.layout=='icon' and d.reboundAura.lane=='mechanic' then icons[#icons+1]={data=d} end end
-  if #icons>=2 then
-    local active={icons[1],icons[#icons]}; local pos={}; grow(pos,active)
-    assert(pos[1][2]==pos[2][2] and pos[2][1]-pos[1][1]==36)
+  -- Changing target, procs or a channel may leave just one child visible.
+  for _,d in ipairs(p.c) do
+    local pos={};grow(pos,{{data=d}})
+    assert(pos[1][1]==baseline[d.id][1] and pos[1][2]==baseline[d.id][2],d.id)
   end
   -- Core mechanics must be closer to resources than any secondary cooldown.
   local active={}; for _,d in ipairs(p.c) do active[#active+1]={data=d} end
@@ -76,5 +79,5 @@ for _,defs in pairs(ReboundAuraPackages) do
 end
 assert(count==36)
 """)
-print('PASS: all 36 layouts, full/sparse/empty active sets, no overlaps, compact gaps, common anchor and 768px bounds (mock geometry).')
+print('PASS: all 36 layouts, stable full/sparse/empty/reversed/single slots, no overlaps, common anchor and 768px bounds (mock geometry).')
 

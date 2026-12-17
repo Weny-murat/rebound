@@ -96,7 +96,9 @@ def render():
             if sid==253 and spell==217200:
                 t.update(evidenceSource='SimC 735-02 build 25901, spell 217200 effect 2',maxStacks=3)
             if spell in MAINTENANCE_AURAS:
-                t.update(missing=True,combat=True)
+                t['missing']=True
+                if kind!='buff' or t.get('unit','player')!='player':
+                    t['combat']=True
         actions=record.get('abilities')
         if actions is None:
             snapshot=read('assets/data/'+next(k for k,v in CLASSES.items() if v[0]==record['classId'])+'_source.json')
@@ -115,16 +117,18 @@ def render():
             t=add(f'cd_{spell}',action['name']+' CD','cooldown',spell,cooldownOnly=True,combat=True)
             if spell in talent_actions:
                 gate=talent_actions[spell];t.update(talent=gate[0],talentId=gate[1])
-        # Runtime custom grow packs visible trackers; definitions carry no icon grid.
+        # The importer assigns a stable slot to every display in the spec.
         assert len({t['uid'] for t in trackers})==len(trackers),label
         group=f'Rebound / {cls} / {name}'
-        p=dict(templateVersion=9,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
+        p=dict(templateVersion=13,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
                group=dict(id=group,uid=f'RB{sid:03d}Group1',key=f'{token}.{sid}'),trackers=trackers,
                summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
+        if any(t.get('missing') and 'combat' not in t for t in trackers):
+            p['templateVersion']=14
+            p['summary']+='\n\nPersonal maintenance buffs show remaining time or Missing between pulls without a target.'
         # Keep the Hunter combat reference small. These spells are not long-CD alerts.
         anchors={253:{34026,120679,217200},254:{204147,214579},255:{190928,202800,200163,212436}}
         if sid in anchors:
-            p['templateVersion']=11
             for t in trackers:
                 if t['kind']!='cooldown':continue
                 t.update(cooldownOnly=False,combatAnchor=t['castId'] in anchors[sid],
@@ -180,12 +184,13 @@ def render():
           've [WW/Frost](WEAKAURAS_SPEC_AUDIT.tr.md) denetimlerindedir.','',
           'Healer grup auraları yalnız oyuncunun uyguladıklarını sayar: etkilenen kişi sayısı ve',
           'ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.',
-          'Hunter v11 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.',
+          'Hunter v13 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.',
           'Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.',
-          'Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.','',
-          'Kaynaklar altta; 32px mekanik ikonları ayrı, 24px cooldown ikonları ayrı satırlardadır.',
+          'Her göstergenin sabit yeri vardır. Hedef veya proc değişince diğer ikonlar kaymaz.','',
+          'Aynı becerinin aktif etkisi ve bekleme süresi tek ikonda sırayla görünür.',
+          'Tablodaki sayılar birleştirmeden önceki tanımlardır. Bağımsız CD ikonları 24px boyutundadır.',
           'Hunter paketlerinde kullanım hakları ve sonraki hak süresi ayrı gösterilir.',
-          'Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.','',
+          'Custom Lua görünür ikonları yerleştirir ve aktif etkiye öncelik verir.','',
           '## Paketler','', '| Spec | Tanım | Açık mekanikler |','| --- | --- | --- |']
     for a in audits:
         docs.append(f'| {a["label"]} ({a["specId"]}) | '+('Özel paket' if a['handAuthored'] else str(len(a['trackers'])))+' | '+a.get('gaps','Özel denetim dosyasına bakınız.')+' |')

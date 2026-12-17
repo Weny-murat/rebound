@@ -88,7 +88,7 @@ function time()return now end
 function GetTime()return now end
 function GetSpellTexture(id)return id end
 function GetSpellInfo(id)return 'spell'..id end
-function GetSpellCharges(id)assert(id==20484);if not unknown then return 1,3,90,120 end end
+function GetSpellCharges(id)if id==20484 and not unknown then return 1,3,90,120 end end
 function UnitDebuff(unit,i)if i==1 and not unknown then return 'Sated',nil,nil,nil,nil,nil,200,nil,nil,nil,57724 end end
 function IsPlayerSpell(id)return id==147362 or id==186265 end
 function IsSpellKnown()return false end
@@ -125,7 +125,7 @@ local g=ReboundGroupTools
 fire('PLAYER_ENTERING_WORLD');tick()
 assert(g.mode=='Dungeon' and updates==1)
 for _,name in ipairs({'party','raid','raid40'})do
- local v=units[name];assert(v.colorOverride=='FORCE_ON' and v.rangeCheck and not v.healPrediction)
+ local v=units[name];assert(v.colorOverride=='FORCE_ON' and not v.rangeCheck and v.threatStyle=='HEALTHBORDER' and not v.healPrediction)
 end
 assert(units.player.width==170 and units.target.castbar.width==170 and units.target.height==34)
 assert(units.player.portrait.enable and units.player.orientation=='LEFT' and units.player.portrait.style=='2D')
@@ -143,7 +143,7 @@ assert(units.player.classbar.height==6 and not units.player.classbar.enable)
 assert(units.player.name.position=='LEFT' and units.player.health.position=='RIGHT')
 assert(units.raid40.groupsPerRowCol==2 and units.raid40.height==26 and units.raid40.verticalSpacing==2)
 assert(db.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380')
-assert(db.movers.ElvUF_RaidMover=='custom' and db.movers.ElvUF_Raid40Mover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380')
+assert(db.movers.ElvUF_RaidMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380' and db.movers.ElvUF_Raid40Mover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380')
 assert(not g:Style(db,role,true))
 local old={unitframe={units={player=original()}}}
 local p=old.unitframe.units.player
@@ -155,7 +155,7 @@ p.portrait.width=60;g:Style(old,role,true);assert(p.portrait.width==60)
 g:Style(old,role,false);assert(p.height==44 and not p.portrait.enable and p.portrait.width==60)
 assert(units.focus.name.text_format=='Personal' and units.focus.colorOverride=='FORCE_OFF')
 assert(units.party.debuffs.enable and units.raid40.rdebuffs.enable and units.raid.rdebuffs.enable)
-assert(a.Health.bar.alpha==.87 and a.Health.bg.alpha==.72)
+assert(a.Health.bar.alpha==1 and a.Health.bg.alpha==1)
 assert(find(147362).text.value=='OK' and find(57994).text.value=='?')
 assert(find(57994).y==450 and find(57994).x==b:GetLeft()-26)
 b.y=510;tick();assert(find(57994).y==510)
@@ -168,6 +168,48 @@ assert(units.party.debuffs.priority:find('Blacklist,Dispellable') and units.raid
 assert(units.party.healPrediction and updates==2)
 local function log(event,source,id)
  fire('COMBAT_LOG_EVENT_UNFILTERED',now,event,false,source,nil,0,0,'target',nil,0,0,id)
+end
+do
+ local icon=find(57994)
+ local hide,clear,texture=icon.icon.Hide,icon.ClearAllPoints,icon.icon.SetTexture
+ local function fail()error('unchanged badge was rebuilt')end
+ icon.icon.Hide=fail;icon.ClearAllPoints=fail;icon.icon.SetTexture=fail
+ a.Health.bar.alpha=.63
+ for i=1,8 do fire('GROUP_ROSTER_UPDATE');tick() end
+ assert(updates==2 and a.Health.bar.alpha==.63)
+ a.Health.bar.alpha=1
+ icon.icon.Hide=hide;icon.ClearAllPoints=clear;icon.icon.SetTexture=texture
+ local oldClass,oldInspect,oldKnown,oldCD=UnitClass,GetInspectSpecialization,IsPlayerSpell,GetSpellCooldown
+ function UnitClass(u)
+  if u=='party1' then return '','DEATHKNIGHT',6 end
+  if u=='party2' or u=='player' then return '','WARLOCK',9 end
+  return oldClass(u)
+ end
+ function GetInspectSpecialization(u)if u=='party1' then return 251 end return 267 end
+ function GetNumSpecializationsForClassID()return 3 end
+ function GetSpecializationInfoForClassID(_,i)return 264+i end
+ local pact=true
+ function GetTalentInfo(r,c,index,inspect,u)
+  if inspect then assert(u=='party2' and index==3) end
+  return 1,nil,nil,r==5 and c==3 and pact,nil,108416
+ end
+ function IsPlayerSpell(id)return id==104773 end
+ function GetSpellCooldown(id)if id==108416 then return 90,55 end return 0,0 end
+ spec=267;fire('PLAYER_SPECIALIZATION_CHANGED','player');tick()
+ assert(find(108416).text.value=='45' and find(104773) and find(48707).text.value=='?')
+ pact=false;fire('PLAYER_TALENT_UPDATE');tick();assert(not find(108416))
+ pact=true;fire('INSPECT_READY','C');tick();assert(find(108416).text.value=='?')
+ log('SPELL_CAST_SUCCESS','C',108416)
+ log('SPELL_CAST_SUCCESS','B',48707)
+ log('SPELL_CAST_SUCCESS','B',48792)
+ log('SPELL_CAST_SUCCESS','B',47528)
+ now=108;log('SPELL_INTERRUPT','B',47528);tick()
+ assert(find(48707).text.value=='~52' and find(47528).text.value=='~7')
+ assert(find(48792) and find(108416).text.value=='~52')
+ pact=false;fire('INSPECT_READY','C');tick();assert(not find(108416))
+ UnitClass,GetInspectSpecialization,IsPlayerSpell,GetSpellCooldown=oldClass,oldInspect,oldKnown,oldCD
+ GetTalentInfo=nil;spec=253;now=100;fire('PLAYER_SPECIALIZATION_CHANGED','player');tick()
+ assert(not find(48707))
 end
 fire('CHALLENGE_MODE_START')
 log('SPELL_CAST_SUCCESS','B',57994)
@@ -226,6 +268,7 @@ L.execute((ROOT/'addon/ReboundBridge/ServerData.lua').read_text(encoding='utf-8'
 stops=(ROOT/'addon/ReboundBridge/DungeonStops.lua').read_text(encoding='utf-8')
 assert all(api not in stops for api in ('SendChatMessage','SendAddonMessage','CastSpell','TargetUnit'))
 L.execute(stops)
+L.execute((ROOT/'addon/ReboundBridge/PlannerData.lua').read_text(encoding='utf-8'))
 L.execute("""
 local g=ReboundGroupTools
 local s=g.Stops
@@ -238,6 +281,8 @@ local enemy=mob
 function UnitGUID(u)
  if u=='target' then return enemy end
  if u=='nameplate1' and multi then return mob2 end
+ if u=='nameplate2' then return enemy end
+ if u=='targettarget' and incoming then return 'ME' end
  return old(u)
 end
 function UnitClass(u)return '',u=='party1' and 'MONK' or 'HUNTER' end
@@ -261,14 +306,21 @@ kind='party';count=3;raid=false;combat=false;now=500;spec=253
 ReboundSettings.groupTools=true
 fire('CHALLENGE_MODE_START');tick()
 local f=assert(s.frame)
-local function hint(str)tick();assert(f.visible and f.hint.value:find(str,1,true),f.hint.value)end
-hint('spell147362')
-locked=true;hint('if talented')
-stun=119381;hint('If stunnable')
-range=0;hint('if talented');range=1
-locked=false;cd=true;hint('If stunnable')
-multi=true;hint('If stunnable');assert(f.icon.spell==192563 and s.second.visible and s.second.title.value:find('Channel'))
-enemy=nil;tick();assert(f.visible and not s.second.visible and f.icon.spell==199726)
+local plates={nameplate1={},nameplate2={}}
+C_NamePlate={GetNamePlateForUnit=function(unit)return plates[unit] end}
+local function expect(action)
+ tick()
+ assert(f.visible==(action~=nil) and (not action or f.title.value==action),tostring(f.title.value)..' expected '..tostring(action))
+end
+expect('INTERRUPT')
+local badge=s.plates[plates.nameplate2]
+assert(badge.visible and f.icon.spell==147362 and badge.icon.spell==147362 and f.hint.value:find('192563'))
+locked=true;expect(nil)
+stun=119381;expect(nil)
+range=0;expect(nil);range=1
+locked=false;cd=true;expect(nil)
+multi=true;expect(nil);assert(s.plates[plates.nameplate1].visible and not s.second)
+enemy=nil;tick();assert(not badge.visible)
 enemy=mob;tick()
 local lines={}
 local originalPrint=print
@@ -281,35 +333,61 @@ assert(#lines==0)
 log('SPELL_AURA_APPLIED','B',mob,119381)
 log('SPELL_AURA_APPLIED','B',mob2,119381)
 assert(#lines==1 and lines[1]:find('B stunned'))
+expect('STUN')
+assert(f.hint.value:find('199726') and f.icon.spell==119381 and s.plates[plates.nameplate1].width==26)
 multi=false;log('SPELL_MISSED','ME',mob,119381,'IMMUNE')
-locked=true;hint('no confirmed stun')
+locked=true;expect(nil)
+locked=false;cd=false;expect('INTERRUPT')
 log('SPELL_INTERRUPT','PET',mob,19647,192563)
+expect(nil);assert(not badge.visible)
 assert(#lines==2 and lines[2]:find('C interrupted'))
 print=originalPrint
+now=now+1
 enemy='Creature-0-1-2-3-94960-1';tick();assert(not f.visible)
-enemy=mob;spell=1;hint('no confirmed stun')
-stun=853;hint('If stunnable')
+enemy=mob;spell=1;expect(nil);assert(badge.visible)
+locked=true;expect(nil);assert(not badge.visible)
+spell=192563
 local another='Creature-0-1-2-3-97087-555'
 log('SPELL_MISSED','ME',another,119381,'IMMUNE')
-enemy='Creature-0-1-2-3-97087-666';stun=119381;hint('no confirmed stun')
-log('SPELL_AURA_APPLIED','ME',enemy,119381);hint('Stun seen here')
-stun=115078;hint('no confirmed stun')
-log('SPELL_AURA_APPLIED','ME',enemy,115078);hint('CC seen here')
-spell=183088;hint('positioning')
-fire('CHALLENGE_MODE_COMPLETED');tick();assert(not s.run and not f.visible)
+enemy='Creature-0-1-2-3-97087-666';stun=119381;expect(nil)
+log('SPELL_AURA_APPLIED','ME',enemy,119381);expect('STUN')
+range=0;expect(nil);range=1
+stun=115078;expect(nil)
+log('SPELL_AURA_APPLIED','ME',enemy,115078);expect('CC')
+spell=214003;stun=186265;expect(nil)
+incoming=true;expect('DEFENSIVE');assert(f.icon.spell==186265)
+incoming=false;spell=183088;expect('MOVE')
+fire('CHALLENGE_MODE_COMPLETED');tick();assert(not s.run and not f.visible and not badge.visible)
 function GetInstanceInfo()return 'Normal',kind,1,nil,nil,nil,nil,99 end
 count=0;fire('PLAYER_ENTERING_WORLD');tick();assert(s.run and f.visible)
-enemy=nil;multi=true;tick();assert(f.title.value:find('Channel'))
+enemy=nil;multi=true;expect(nil);assert(s.plates[plates.nameplate1].visible)
 multi=false;function GetSpellInfo(id)return 'spell'..id,nil,id,3000 end
-log('SPELL_CAST_START',mob,nil,999);hint('status unknown')
+log('SPELL_CAST_START',mob,nil,999);expect(nil)
 log('SPELL_CAST_SUCCESS',mob,nil,999);tick();assert(not f.visible)
 enemy=mob;spell=nil
 for i=1,4 do
  now=now+10;s:Track(mob,97087,999,now*1000,'spell999',999,now)
 end
-now=now+8;hint('Estimated repeat')
+assert(s.history[mob][999].due==now+10)
+now=now+8;expect(nil)
 spell=183088
-fire('CHALLENGE_MODE_START');hint('positioning')
+fire('CHALLENGE_MODE_START');expect('MOVE')
+local n=0
+local kicks={[6552]=true,[96231]=true,[147362]=true,[187707]=true,[1766]=true,[15487]=true,
+ [47528]=true,[57994]=true,[2139]=true,[116705]=true,[106839]=true,[78675]=true,[183752]=true,[19647]=true}
+function GetSpellInfo(id)return 'spell'..id,nil,id,0 end
+for sid,data in pairs(ReboundPlannerData) do
+ spec=sid;n=n+1
+ function IsPlayerSpell(id)return kicks[id] and data.actions[id]~=nil end
+ fire('PLAYER_SPECIALIZATION_CHANGED')
+ spell=183088;expect('MOVE')
+ locked=false;spell=192563
+ local has=false
+ for id in pairs(kicks) do if IsPlayerSpell(id) then has=true end end
+ expect(has and 'INTERRUPT' or nil)
+ if has then assert(IsPlayerSpell(f.icon.spell)) end
+end
+assert(n==36)
 g:Toggle();tick();assert(not s.run and not f.visible)
 """)
 print('PASS: private M+ cast advice, cooldowns, channel priority, immunity, confirmed effects, exclusions and shutdown (Lua 5.1 mocks).')
@@ -353,7 +431,7 @@ assert(find(97462).x==frames[1].x-110 and frames[40].x+82<1280/2-132 and frames[
 cmd('test raid40');assert(shown()==0 and not t.demo)
 cmd('test party');assert(shown()==5)
 cmd('test');assert(shown()==0 and not t.demo)
-cmd('test raid');now=now+13;hud:OnUpdate(.1)
+cmd('test raid');now=now+21;hud:OnUpdate(.1)
 assert(shown()==0 and not g.preview and not find(97462))
 cmd('test pt');combat=true;hud:OnUpdate(.1)
 assert(shown()==0 and not t.demo and not t.sample.visible)
@@ -459,24 +537,24 @@ for _,t in ipairs({{5,'party',ElvUF_Party},{20,'raid',ElvUF_Raid},{40,'raid40',E
  local updatesBefore=updates
  controls.width.more:OnClick();controls.height.more:OnClick();controls.opacity.less:OnClick()
  local first=g.preview.frames[1]
- assert(first.width==w+2 and first.height==h+2 and first.alpha==.95)
+ assert(first.width==w+2 and first.height==h+2 and first.alpha==.85)
  tick()
  assert(updates==updatesBefore+1 and cfg.width==w+2 and cfg.height==h+2)
- assert(t[3].alpha==.95 and controls.opacity.value.value=='95%')
+ assert(t[3].alpha==.85 and controls.opacity.value.value=='85%')
 end
 assert(units.raid40.groupsPerRowCol==2 and units.raid40.rdebuffs.xOffset>0)
 for i=1,7 do controls.height.more:OnClick() end
 tick();assert(units.raid40.height==42)
 for i=1,20 do controls.opacity.less:OnClick() end
-tick();assert(ElvUF_Raid40.alpha==.2 and ElvUF_Raid.alpha==.95)
+tick();assert(ElvUF_Raid40.alpha==.2 and ElvUF_Raid.alpha==.85)
 controls.reset:OnClick();tick()
-assert(units.raid40.width==82 and units.raid40.height==26 and ElvUF_Raid40.alpha==1)
-assert(units.party.width==172 and units.raid.height==34 and ElvUF_Party.alpha==.95)
+assert(units.raid40.width==82 and units.raid40.height==26 and ElvUF_Raid40.alpha==.9)
+assert(units.party.width==172 and units.raid.height==34 and ElvUF_Party.alpha==.85)
 g:PreviewGroup(5);combat=true;controls.width.more:OnClick();assert(units.party.width==172)
 combat=false;cmd('move');profileName='Original';tick();assert(ElvUF_Party.alpha==1)
 cmd('move');g:PreviewGroup(5);assert(not controls.box.visible)
 controls.width.more:OnClick();assert(units.party.width==172)
-cmd('move');profileName='Rebound';tick();assert(ElvUF_Party.alpha==.95)
+cmd('move');profileName='Rebound';tick();assert(ElvUF_Party.alpha==.85)
 """)
 print('PASS: group dimensions, opacity, per-group reset and isolation (Lua mocks).')
 L.execute("""
@@ -519,3 +597,46 @@ g:PreviewGroup(5);assert(not g.preview.single and g.preview.frames[5].visible)
 SlashCmdList.REBOUNDBRIDGE('move')
 """)
 print('PASS: player, hidden target, drag, resize, opacity, pet typography and reset (Lua mocks).')
+L.execute("""
+local g,E=ReboundGroupTools,ElvUI[1]
+local height=1080
+E.UIParent={GetWidth=function()return height*16/9 end,GetHeight=function()return height end}
+local function inherited(n)
+ local units={player=original(),target=original()}
+ for _,name in ipairs({'party','raid','raid40'}) do
+  units[name]={width=n,height=65,rangeCheck=true,infoPanel={enable=true},portrait={enable=true},
+   visibility='hide',health={},name={},power={enable=true},showPlayer=false}
+ end
+ return {unitframe={units=units,colors={transparentHealth=n==200},fontSize=n,smartRaidFilter=true},
+  movers={ElvUF_PartyMover='old'..n},reboundGroupDefaults={
+   ['movers.ElvUF_PartyMover']={original='previous',applied='different'}}}
+end
+local a,b=inherited(200),inherited(300)
+for _,p in ipairs({a,b}) do
+ assert(g:Style(p,'HEALER',true) and not g:Style(p,'HEALER',true))
+ assert(not p.unitframe.colors.transparentHealth and not p.unitframe.smartRaidFilter)
+ for _,name in ipairs({'party','raid','raid40'}) do
+  local u=p.unitframe.units[name]
+  assert(not u.rangeCheck and not u.infoPanel.enable and not u.portrait.enable)
+  assert(u.enable and u.showPlayer and not u.power.enable and u.visibility~='hide')
+ end
+ assert(p.unitframe.units.party.width==170 and p.unitframe.units.raid40.height==26)
+ assert(p.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380')
+end
+for k,v in pairs(a.movers) do assert(b.movers[k]==v) end
+for _,h in ipairs({900,1080,1200,1440}) do
+ height=h
+ g:Style(a,'DAMAGER',true)
+ assert(math.abs(a.unitframe.units.party.width/h-170/1080)<.001)
+ assert(not g:Style(a,'DAMAGER',true))
+end
+b.reboundFrameStyle={party={moved=true,resized=true,opacity=75}}
+b.movers.ElvUF_PartyMover='custom';b.unitframe.units.party.width=177
+g:Style(b,'TANK',true)
+assert(b.movers.ElvUF_PartyMover=='custom' and b.unitframe.units.party.width==177)
+g:Style(a,'DAMAGER',false)
+assert(a.movers.ElvUF_PartyMover=='old200' and a.unitframe.units.party.width==200)
+assert(a.unitframe.colors.transparentHealth and a.unitframe.units.party.rangeCheck)
+E.UIParent=nil
+""")
+print('PASS: two inherited profiles, viewport scaling, fixed group alpha, manual overrides and rollback (Lua mocks).')

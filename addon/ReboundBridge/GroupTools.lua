@@ -4,8 +4,8 @@ ReboundLayout={targets={},handles={},rows={}}
 local L=ReboundLayout
 local order={'timers','advice','partyCD','raidCD','partyDebuff','raidDebuff'}
 local modules={
- timers={label='Boss timers',base=100,min=65,max=150,step=5,w=210,h=86,x=284,y=164},
- advice={label='Dungeon advice',base=100,min=65,max=150,step=5,w=264,h=76,x=-86,y=178},
+ timers={label='Boss timers',base=100,min=65,max=150,step=5,w=231,h=95,x=284,y=164},
+ advice={label='Dungeon advice',base=100,min=65,max=150,step=5,w=220,h=42,x=-86,y=178},
  partyCD={label='Party cooldowns',base=22,min=16,max=32},
  raidCD={label='Raid cooldowns',base=22,min=16,max=30},
  partyDebuff={label='Party debuffs',base=18,min=12,max=32},
@@ -230,7 +230,7 @@ local function frameStyle(db,key)
 end
 local function opacity(db,key)
  local style=frameStyle(db,key)
- return style and style.opacity or 100
+ return style and style.opacity or ((key=='party' or key=='raid' or key=='raid40') and 90 or 100)
 end
 local function insetWidth(height)
  return math.min(48,math.max(24,(height or 34)-2))
@@ -251,8 +251,26 @@ local function field(db,path)
  end
  return t,key
 end
--- Only touch fields owned by the group preset. Preserve unrelated custom
--- layout, global aura filters, and the user's own per-class buff watch list.
+-- Rebound owns these fields only. ElvUI's source profile, other profiles,
+-- global UI scale, bindings and spec-specific aura filters stay untouched.
+local revision=1
+local function canvas()
+ local root=ElvUI and ElvUI[1] and ElvUI[1].UIParent
+ local height=root and root:GetHeight() or 1080
+ local width=root and root:GetWidth() or 1920
+ if height<=0 or width<=0 then return 1 end
+ return math.max(.75,math.min(1.6,height/1080,width/1920))
+end
+local function px(n,scale) return math.floor(n*scale+.5) end
+local function dimensions(def)
+ local k=canvas()
+ return math.max(def.minW,px(def.width,k)),math.max(def.minH,px(def.height,k))
+end
+local groupVisibility={
+ party='[@raid6,exists][nogroup] hide;show',
+ raid='[@raid6,noexists][@raid26,exists] hide;show',
+ raid40='[@raid26,noexists] hide;show'
+}
 function G:Style(db,r,on)
  local backup=db.reboundGroupDefaults or {}
  local dirty=false
@@ -266,97 +284,115 @@ function G:Style(db,r,on)
  end
  if not db.unitframe or not db.unitframe.units then return false end
  db.reboundGroupDefaults=backup
+ local migrate=db.reboundLayoutRevision~=revision
  local function set(path,value)
   local t,k=field(db,path)
   if not t then return end
   local old=backup[path]
-  if old and old.applied~=t[k] then return end -- subsequent manual edits win
+  if old and old.applied~=t[k] then
+   if not migrate then return end
+   old=nil;backup[path]=nil
+  end
   if t[k]==value then return end
   if not old then old={original=t[k]};backup[path]=old end
   old.applied=value;t[k]=value;dirty=true
  end
- -- These are the frames people actually see when testing outside a party.
- -- Keep the user's anchors, alternate layouts and personal text tags intact.
- for _,name in ipairs({'player','target','focus','pet','targettarget'}) do
+ local scale=canvas()
+ local function scaled(n) return px(n,scale) end
+ local baseY=math.max(280,scaled(280))
+ local function anchor(name,value)
+  name=name:gsub(' ','')
+  local style=frameStyle(db,name:lower())
+  if not (style and style.moved) then set('movers.ElvUF_'..name..'Mover',value) end
+ end
+ set('unitframe.font','Expressway');set('unitframe.fontSize',14);set('unitframe.fontOutline','OUTLINE')
+ set('unitframe.statusbar','ElvUI Norm');set('unitframe.smoothbars',false)
+ set('unitframe.smartRaidFilter',false)
+ for _,k in ipairs({'transparentHealth','transparentPower','transparentCastbar','classbackdrop','colorhealthbyvalue','customhealthbackdrop'}) do
+  set('unitframe.colors.'..k,false)
+ end
+ for key,def in pairs(frameTypes) do
+  local name=def.key
   local unit=db.unitframe.units[name]
   if unit then
-   local main=name=='player' or name=='target'
    local path='unitframe.units.'..name..'.'
+   local function put(k,v) set(path..k,v) end
+   local style=frameStyle(db,name)
+   local w,h=dimensions(def)
+   if style and style.resized then w,h=unit.width,unit.height end
+   put('width',w);put('height',h);put('infoPanel.enable',false)
+   put('colorOverride','FORCE_ON');put('name.attachTextTo','Health')
+   put('health.attachTextTo','Health');put('power.detachFromFrame',false)
+   put('power.text_format','')
+   if type(key)=='string' then
+    local left=name=='player'
+    local x=(left and -1 or 1)*scaled(250)
+    anchor(def.name,'BOTTOM,ElvUIParent,BOTTOM,'..x..','..baseY)
+    put('orientation',left and 'LEFT' or 'RIGHT')
+    put('portrait.style','2D');put('portrait.overlay',false)
+    put('portrait.width',insetWidth(h));put('portrait.enable',true)
+    put('power.enable',true);put('power.width','fill');put('power.offset',0);put('power.height',6)
+    put('castbar.width',w);put('castbar.height',18)
+    put('name.text_format','[name:short]');put('name.position','LEFT')
+    put('name.xOffset',4);put('name.yOffset',0)
+    put('health.text_format','[health:percent]');put('health.position','RIGHT')
+    put('health.xOffset',-4);put('health.yOffset',0)
+    if left and unit.classbar and not unit.classbar.detachFromFrame then
+     put('classbar.height',6);put('classbar.spacing',2)
+    end
+   else
+    local large=name=='raid40'
+    local party=name=='party'
+    local gap=large and 2 or 4
+    local rows=large and 10 or 5
+    local root=ElvUI and ElvUI[1] and ElvUI[1].UIParent
+    local y=math.min(scaled(380),(root and root:GetHeight() or 1080)-rows*(h+gap)-28)
+    local offset=party and 'BOTTOM,'..scaled(-392) or 'BOTTOMLEFT,'..math.max(132,scaled(132))
+    anchor(def.name,'BOTTOMLEFT,ElvUIParent,'..offset..','..math.max(0,math.floor(y)))
+    put('enable',true);put('showPlayer',true);put('visibility',groupVisibility[name])
+    put('growthDirection','UP_RIGHT');put('startFromCenter',false)
+    put('numGroups',party and 1 or large and 8 or 5)
+    put('groupsPerRowCol',large and 2 or 1);put('groupSpacing',4)
+    put('horizontalSpacing',gap);put('verticalSpacing',gap)
+    put('groupBy','GROUP');put('sortDir','ASC');put('raidWideSorting',false)
+    put('orientation',party and 'LEFT' or 'MIDDLE')
+    put('portrait.enable',false);put('power.enable',false);put('targetGlow',false)
+   end
+  end
+ end
+ for name,cast in pairs({Player='BOTTOMLEFT,ElvUF_Player,TOPLEFT,0,28',
+  Target='TOPLEFT,ElvUF_Target,BOTTOMLEFT,0,-6',Focus='TOPLEFT,ElvUF_Focus,BOTTOMLEFT,0,-6',
+  Pet='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-8'}) do
+  set('movers.ElvUF_'..name..'CastbarMover',cast)
+ end
+ local companions={focus={'Focus',180,36,250,130},pet={'Pet',140,26,-250,-38},
+  targettarget={'TargetTarget',140,26,250,-62}}
+ for name,def in pairs(companions) do
+  local unit=db.unitframe.units[name]
+  if unit then
+   local path='unitframe.units.'..name..'.'
+   local x=math.max(230,scaled(250))*(def[4]<0 and -1 or 1)
+   anchor(def[1],'BOTTOM,ElvUIParent,BOTTOM,'..x..','..(baseY+scaled(def[5])))
+   set(path..'width',scaled(def[2]));set(path..'height',scaled(def[3]))
+   set(path..'castbar.width',scaled(def[2]))
    if unit.colorOverride~='FORCE_OFF' then set(path..'colorOverride','FORCE_ON') end
-   if unit.name and unit.name.text_format=='[namecolor][name:short]' then
-    set(path..'name.text_format',main and '[name:medium]' or '[name:short]')
-   end
-   if main then
-    local style=frameStyle(db,name)
-    local edited=style and style.resized
-    if not edited and (unit.width==180 or unit.width==204) then
-     set(path..'width',170)
-     if unit.castbar and (unit.castbar.width==180 or unit.castbar.width==204) then set(path..'castbar.width',170) end
-    end
-    if not edited and (unit.height==44 or unit.height==40 or unit.height==56 or unit.height==38) then set(path..'height',34) end
-    if unit.portrait and (unit.width==170 or edited) then
-     -- Use ElvUI's own inset geometry. Health and power both stop at its edge.
-     set(path..'orientation',name=='player' and 'LEFT' or 'RIGHT')
-     set(path..'portrait.style','2D')
-     set(path..'portrait.overlay',false)
-     local inset=edited and insetWidth(unit.height) or 32
-     set(path..'portrait.width',inset)
-     if unit.portrait.style=='2D' and not unit.portrait.overlay and unit.portrait.width==inset then
-      set(path..'portrait.enable',true)
-     end
-    end
-    if unit.power and not unit.power.detachFromFrame and (unit.power.height==7 or unit.power.height==5 or unit.power.height==10) then
-     set(path..'power.enable',true)
-     set(path..'power.width','fill')
-     set(path..'power.offset',0)
-     set(path..'power.height',6)
-    end
-    if name=='player' and unit.classbar and not unit.classbar.detachFromFrame then
-     set(path..'classbar.height',6)
-     set(path..'classbar.spacing',2)
-    end
-    if unit.name and unit.name.text_format=='[name:medium]' then
-     set(path..'name.text_format','[name:short]')
-     set(path..'name.position','LEFT')
-     set(path..'name.yOffset',0)
-    end
-    if unit.health and (unit.health.text_format=='[health:percent]' or unit.health.text_format=='[health:current-percent]') then
-     set(path..'health.text_format','[health:percent]')
-     set(path..'health.position','RIGHT')
-     set(path..'health.yOffset',0)
-    end
-   end
+   if unit.name and unit.name.text_format=='[namecolor][name:short]' then set(path..'name.text_format','[name:short]') end
   end
  end
- if db.movers and db.movers.ElvUF_PartyMover=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380' then
-  set('movers.ElvUF_PartyMover','BOTTOMLEFT,ElvUIParent,BOTTOM,-392,380')
- end
- for _,key in ipairs({'ElvUF_RaidMover','ElvUF_Raid40Mover'}) do
-  if db.movers and db.movers[key]=='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,380' then
-   set('movers.'..key,'BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,132,380')
-  end
- end
+ db.reboundLayoutRevision=revision
  for _,name in ipairs({'party','raid','raid40'}) do
   local party=name=='party'
   local healer=r=='HEALER'
   local cfg=db.unitframe.units[name]
-  local style=frameStyle(db,name)
-  local compact=name=='raid40' and cfg and cfg.growthDirection=='UP_RIGHT'
-   and ((style and style.resized) or ((cfg.height==42 or cfg.height==32 or cfg.height==26) and cfg.width==82))
-  local side=not party and cfg and (cfg.width==82 or (style and style.resized))
+  local compact=name=='raid40'
+  local side=not party and cfg and cfg.width
   local key=party and 'partyDebuff' or 'raidDebuff'
   local visible=layout:Enabled(key)
   local size=layout:Size(key,compact and 16 or not party and healer and 20 or 18)
   local function option(key,value) set('unitframe.units.'..name..'.'..key,value) end
-  if compact then
-   if not (style and style.resized) then option('height',26) end
-   if cfg.groupsPerRowCol==1 then option('groupsPerRowCol',2) end
-   if cfg.verticalSpacing==4 then option('verticalSpacing',2) end
-   if cfg.horizontalSpacing==4 then option('horizontalSpacing',2) end
-  elseif not party and cfg and cfg.height==42 and not (style and style.resized) then option('height',32) end
-  option('colorOverride','FORCE_ON')
-  option('rangeCheck',true)
-  option('threatStyle','GLOW')
+  -- ElvUI Range repeatedly writes per-member alpha, unlike our preview.
+  option('rangeCheck',false)
+  option('threatStyle','HEALTHBORDER')
   option('healPrediction',r~='DAMAGER')
   option('name.text_format','[name:short]')
   option('name.position','TOPLEFT');option('name.yOffset',compact and -1 or -3)
@@ -394,7 +430,9 @@ local durations={
  defensive={[871]=240,[118038]=180,[184364]=120,[642]=300,[498]=60,[31850]=120,
   [186265]=180,[31224]=90,[5277]=120,[47585]=120,[19236]=90,[48792]=180,
   [55233]=90,[108271]=90,[45438]=240,[104773]=180,[122278]=120,[115203]=420,
-  [122470]=90,[22812]=60,[196555]=120,[198589]=60,[187827]=180},
+  [122470]=90,[22812]=60,[196555]=120,[198589]=60,[187827]=180,
+  [48707]=60,[108416]=60,[115176]=300,[122783]=90,[12975]=180,
+  [86659]=300,[108238]=90,[109304]=120,[184662]=120},
  external={[102342]=90,[47788]=240,[33206]=240,[6940]=150,[633]=600,
   [116849]=180,[1022]=300,[204018]=180},
  raid={[31821]=180,[204150]=180,[62618]=180,[98008]=180,[97462]=180,
@@ -402,10 +440,48 @@ local durations={
  dispel={[4987]=8,[32375]=15,[527]=8,[51886]=8,[115450]=8,[2782]=8,
   [89808]=10,[88423]=8,[77130]=8,[218164]=8,[213634]=8,[213644]=8},
  cc={[119381]=45,[30283]=30,[192058]=45,[108199]=120,[46968]=40,
-  [179057]=60,[20549]=90,[132469]=30,[853]=60,[5211]=50,[19577]=60}
+  [179057]=60,[20549]=90,[132469]=30,[853]=60,[5211]=50,[19577]=60,
+  [108194]=45,[221562]=45}
 }
 local categories={}
-for category,list in pairs(durations) do for spell in pairs(list) do categories[spell]=category end end
+local ordered={}
+for category,list in pairs(durations) do
+ local ids={}
+ for spell in pairs(list) do categories[spell]=category;ids[#ids+1]=spell end
+ table.sort(ids);ordered[category]=ids
+end
+-- Consume available inspect data without starting or clearing someone else's inspection.
+local function talents(m)
+ if not GetTalentInfo then return end
+ local group,inspect,unit=1,not m.me
+ if m.me then group=GetActiveSpecGroup and GetActiveSpecGroup() or 1
+ else
+  unit=m.unit
+  local _,_,classID=UnitClass(unit)
+  if not classID or not m.spec or not GetNumSpecializationsForClassID then return end
+  group=nil
+  for i=1,GetNumSpecializationsForClassID(classID) do
+   if GetSpecializationInfoForClassID(classID,i)==m.spec then group=i;break end
+  end
+  if not group then return end
+ end
+ local selected,valid={},false
+ for row=1,7 do
+  for col=1,3 do
+   local talent,_,_,active,_,spell=GetTalentInfo(row,col,group,inspect,unit)
+   if talent then valid=true end
+   if active and categories[spell] then selected[spell]=true end
+  end
+ end
+ if not valid then return end
+ for id in pairs(m.talents or {}) do
+  if not selected[id] then
+   m.ends[id]=nil
+   if m.last[categories[id]]==id then m.last[categories[id]]=nil end
+  end
+ end
+ m.talents=selected
+end
 local kicks={WARRIOR=6552,ROGUE=1766,DEATHKNIGHT=47528,SHAMAN=57994,MAGE=2139,
  DEMONHUNTER=183752,[66]=96231,[70]=96231,[253]=147362,[254]=147362,[255]=187707,
  [258]=15487,[268]=116705,[269]=116705,[102]=78675,[103]=106839,[104]=106839}
@@ -451,9 +527,10 @@ local function member(unit,pet,old)
  if m.me then spec=playerSpec()
  elseif GetInspectSpecialization and UnitIsConnected(unit) then spec=GetInspectSpecialization(unit) end
  if spec and spec>0 then
-  if m.spec and m.spec~=spec then m.last={};m.ends={} end
+  if m.spec and m.spec~=spec then m.last={};m.ends={};m.talents=nil end
   m.spec=spec
  end
+ if m.me and not m.talents then talents(m) end
  members[guid]=m;owners[guid]=m
  local petID=UnitGUID(pet)
  if m.petID~=petID and m.class=='WARLOCK' then
@@ -505,6 +582,8 @@ function G:Observe(event,source,spell,now)
  if not category or (event~='SPELL_CAST_SUCCESS' and event~='SPELL_INTERRUPT' and event~='SPELL_DISPEL') then return end
  local seconds=durations[category][spell]
  if spell==104773 and m.spec==267 then seconds=90 end
+ -- Interrupt/dispel results can arrive later or once per affected target.
+ if event~='SPELL_CAST_SUCCESS' and (m.ends[spell] or 0)>now then return end
  m.ends[spell]=now+seconds;m.last[category]=spell
  if event=='SPELL_CAST_SUCCESS' and row and row[category] then row[category]=row[category]+1 end
 end
@@ -527,7 +606,8 @@ local function clock(seconds)
  return tostring(seconds)
 end
 local function learned(id)
- return IsPlayerSpell(id) or IsSpellKnown(id) or IsSpellKnown(id,true)
+ local me=members[UnitGUID('player')]
+ return (me and me.talents and me.talents[id]) or IsPlayerSpell(id) or IsSpellKnown(id) or IsSpellKnown(id,true)
 end
 local function guess(m,category)
  if category=='kick' then
@@ -555,8 +635,16 @@ local function guess(m,category)
 end
 local function remaining(m,id,now)
  if m.me and learned(id) then
-  local start,duration=GetSpellCooldown(id)
-  if start and duration then return duration>1.6 and math.max(0,start+duration-now) or 0,false end
+  local charges,cap,start,duration=GetSpellCharges(id)
+  if charges and cap and cap>0 then
+   if charges>0 then return 0,false end
+   if start and duration then return math.max(0,start+duration-now),false end
+  end
+  local start,duration,enabled=GetSpellCooldown(id)
+  if start and duration and enabled~=0 then
+   if duration>1.6 then return math.max(0,start+duration-now),false end
+   return 0,false
+  end
  end
  if m.ends[id] then return math.max(0,m.ends[id]-now),true end
 end
@@ -572,7 +660,7 @@ function G:Status(guid,category,now)
  if m.me and (not id or not learned(id)) then
   local preferred=guess(m,category)
   if preferred and learned(preferred) then id=preferred
-  elseif not id or not m.ends[id] then
+  else
    id=nil
    for candidate in pairs(durations[category]) do
     if learned(candidate) and (not id or candidate<id) then id=candidate end
@@ -580,22 +668,7 @@ function G:Status(guid,category,now)
   end
  end
  if not id then return end
- local text,left=timer(m,id,now)
- -- Keep the most recent use in the main cell and show a second active
- -- cooldown beneath it. A completed short timer must not mask a long one.
- local other,otherText,otherLeft
- if category~='kick' and self.mode~='Raid' then
-  for candidate in pairs(m.ends) do
-   if candidate~=id and categories[candidate]==category then
-    local value,remainingTime=timer(m,candidate,now)
-    if remainingTime and remainingTime>(otherLeft or 0) then
-     other,otherText,otherLeft=candidate,value,remainingTime
-    end
-   end
-  end
- end
- if other and (not left or left==0) then return other,otherText,otherLeft end
- return id,text,left,other,otherText,otherLeft
+ return id,timer(m,id,now)
 end
 local lockouts={[57723]=true,[57724]=true,[80354]=true,[95809]=true,[160455]=true,[264689]=true}
 function G:Shared(now)
@@ -618,7 +691,7 @@ end
 -- positions so role sorting, movable headers and roster changes stay aligned.
 local pool,alpha={},{}
 local used=0
-local function label(x,y,width,height)
+local function label(x,y,width,height,texture)
  used=used+1
  local f=pool[used]
  if not f then
@@ -629,18 +702,28 @@ local function label(x,y,width,height)
   f.text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');f.text:SetAllPoints()
   pool[used]=f
  end
- f:ClearAllPoints();f:SetPoint('LEFT',UIParent,'BOTTOMLEFT',x,y);f:SetSize(width,height)
+ if f.lastX~=x or f.lastY~=y then
+  f:ClearAllPoints();f:SetPoint('LEFT',UIParent,'BOTTOMLEFT',x,y)
+  f.lastX=x;f.lastY=y
+ end
+ if f.lastW~=width or f.lastH~=height then
+  f:SetSize(width,height);f.lastW=width;f.lastH=height
+ end
  local font=width==height and math.max(8,math.floor(height/2)) or 11
  if f.fontSize~=font then f.text:SetFont(STANDARD_TEXT_FONT,font,'OUTLINE');f.fontSize=font end
- f.icon:Hide();f.text:SetTextColor(.85,.9,.95);f:Show()
+ if texture~=f.lastTexture or not f.initialized then
+  if texture then f.icon:SetTexture(texture);f.icon:Show() else f.icon:Hide() end
+  f.lastTexture=texture;f.initialized=true
+ end
+ f.text:SetTextColor(.85,.9,.95)
+ if not f:IsShown() then f:Show() end
  return f
 end
 local function badge(x,y,id,text,left,size)
- local f=label(x,y,size,size)
+ local f=label(x,y,size,size,id and GetSpellTexture(id))
  if id then
-  local texture=GetSpellTexture(id)
-  f.icon:SetTexture(texture);f.icon:SetDesaturated(left==nil or left>0)
-  f.icon:SetAlpha(left==0 and .85 or .46);f.icon:Show()
+  f.icon:SetDesaturated(left==nil or left>0)
+  f.icon:SetAlpha(left==0 and .85 or .46)
  end
  if left==0 then
   f.text:SetTextColor(.45,1,.65)
@@ -695,7 +778,7 @@ local function collect(holder,rows)
       if holder==ElvUF_Raid40 and f:GetTop()-y<=13.5 then
        raidText(f.Name);raidText(f.Health.value)
       end
-      soften(f)
+      -- ElvUI owns per-unit health, range and threat transitions.
      end
     end
    end
@@ -736,9 +819,23 @@ local function drawParty(rows,now)
   if m.sample or (UnitIsConnected(m.unit) and not UnitIsDeadOrGhost(m.unit)) then
    local icons={}
    for _,category in ipairs(columns) do
-    local id,text,left,other,value,seconds=statusForRow(m,category,now)
-    if id then icons[#icons+1]={id,text,left} end
-    if other then icons[#icons+1]={other,value,seconds} end
+    if m.sample or category=='kick' then
+     local id,text,left=statusForRow(m,category,now)
+     if id then icons[#icons+1]={id,text,left} end
+    else
+     local baseline=guess(m,category)
+     for _,id in ipairs(ordered[category]) do
+      local show
+      if m.me then show=learned(id)
+      else
+       show=id==baseline or (m.class=='DEATHKNIGHT' and id==48707)
+        or (m.talents and m.talents[id]) or (m.ends[id] or 0)>now
+        or (category=='defensive' and m.ends[id])
+        or (m.last[category]==id and not baseline and category~='cc')
+      end
+      if show then icons[#icons+1]={id,timer(m,id,now)} end
+     end
+    end
    end
    -- Grow away from the mouseover target. The kick stays next to health.
    local perRow=math.max(1,math.floor((row.left-2)/stride))
@@ -764,7 +861,7 @@ local function drawRaid(rows,now,x,top)
     local id,text,left=statusForRow(m,category,now)
     if id then list[#list+1]={m=m,id=id,text=text,left=left,rank=rank[category]} end
     for other,expires in pairs(m.ends) do
-     if other~=id and categories[other]==category and expires>now then
+     if other~=id and categories[other]==category and expires>now and (not m.me or learned(other)) then
       local value,rem=timer(m,other,now)
       list[#list+1]={m=m,id=other,text=value,left=rem,rank=rank[category]}
      end
@@ -909,14 +1006,14 @@ function G:AdjustFrame(field,delta)
  else
   local w,h=cfg.width or def.width,cfg.height or def.height
   if field=='reset' then
-   w,h=def.width,def.height;style.opacity=nil
+   w,h=dimensions(def);style.opacity=nil
   elseif field=='width' then
    w=math.max(def.minW,math.min(def.maxW,w+delta*2))
   elseif field=='height' then
    h=math.max(def.minH,math.min(def.maxH,h+delta*2))
   else return end
   -- Explicit edits supersede the legacy automatic height migration.
-  style.resized=true
+  style.resized=field~='reset'
   local backup=db.reboundGroupDefaults
   local path='unitframe.units.'..def.key..'.'
   if backup then backup[path..'height']=nil;backup[path..'width']=nil end
@@ -970,11 +1067,12 @@ local function groupHandle()
     mover:SetPoint(point,anchor,relative,x+dx,y+dy)
     E:SaveMoverPosition(f.key)
     local demo=G.preview
-    if demo and demo.single then
+    if demo and frameTypes[demo.count] then
      local styles=E.db.reboundFrameStyle or {}
      E.db.reboundFrameStyle=styles
-     styles[demo.count]=styles[demo.count] or {}
-     styles[demo.count].moved=true
+     local key=frameTypes[demo.count].key
+     styles[key]=styles[key] or {}
+     styles[key].moved=true
     end
    end
   end
@@ -1169,7 +1267,7 @@ function G:Draw()
    label(sx,math.min(top+14,UIParent:GetHeight()-12),236,20).text:SetText(caption)
   end
  end
- for i=used+1,#pool do pool[i]:Hide() end
+ for i=used+1,#pool do if pool[i]:IsShown() then pool[i]:Hide() end end
 end
 
 local events=CreateFrame('Frame')
@@ -1178,12 +1276,8 @@ function G:LayoutChanged()
  dirty=true
  self:Draw()
 end
-local function syncStyle()
- if InCombatLockdown() then return end
- local db,E=profile()
- if db and (G:Style(db,role(),enabled()) or pendingResize==db) then E:UpdateAll(true) end
- pendingResize=nil
- -- Fade the parent so ElvUI's per-member range and offline alpha still work.
+local function syncOpacity(db)
+ -- One opacity writer on the header. Never touch individual group members.
  if db and enabled() then
   local function apply(holder,key)
    local percent=opacity(db,key)
@@ -1192,6 +1286,13 @@ local function syncStyle()
   apply(ElvUF_Party,'party');apply(ElvUF_Raid,'raid');apply(ElvUF_Raid40,'raid40')
   apply(ElvUF_Player,'player');apply(ElvUF_Target,'target')
  end
+end
+local function syncStyle()
+ if InCombatLockdown() then return end
+ local db,E=profile()
+ if db and (G:Style(db,role(),enabled()) or pendingResize==db) then E:UpdateAll(true) end
+ pendingResize=nil
+ syncOpacity(db)
  dirty=false
 end
 function G:Toggle()
@@ -1295,7 +1396,7 @@ function G:Show()
 end
 for _,name in ipairs({'PLAYER_ENTERING_WORLD','GROUP_ROSTER_UPDATE','PLAYER_SPECIALIZATION_CHANGED',
  'ZONE_CHANGED_NEW_AREA','CHALLENGE_MODE_START','CHALLENGE_MODE_RESET','CHALLENGE_MODE_COMPLETED',
- 'PLAYER_REGEN_ENABLED','UNIT_PET','INSPECT_READY','PLAYER_TARGET_CHANGED'}) do events:RegisterEvent(name) end
+ 'UI_SCALE_CHANGED','DISPLAY_SIZE_CHANGED','PLAYER_REGEN_ENABLED','UNIT_PET','INSPECT_READY','PLAYER_TARGET_CHANGED','PLAYER_TALENT_UPDATE'}) do events:RegisterEvent(name) end
 events:SetScript('OnEvent',function(_,event,...)
  if event=='PLAYER_TARGET_CHANGED' then
   classIcon(ElvUF_Target,'target',enabled() and profile())
@@ -1310,8 +1411,21 @@ events:SetScript('OnEvent',function(_,event,...)
   return
  end
  if event=='PLAYER_REGEN_ENABLED' then return end
- if enabled() then G:Roster(event) end
- dirty=true
+ if event=='UI_SCALE_CHANGED' or event=='DISPLAY_SIZE_CHANGED' then dirty=true;return end
+ if not enabled() then return end
+ if event=='PLAYER_TALENT_UPDATE' then
+  local me=members[UnitGUID('player')]
+  if me then talents(me) end
+  return
+ end
+ G:Roster(event)
+ if event=='INSPECT_READY' then
+  local guid=...
+  local m=members[guid]
+  if m and not m.me and UnitGUID(m.unit)==guid then talents(m) end
+ elseif event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_SPECIALIZATION_CHANGED' then
+  dirty=true
+ end
 end)
 local elapsed,check,active,previous=0,0,false,nil
 events:SetScript('OnUpdate',function(_,dt)
@@ -1322,7 +1436,14 @@ events:SetScript('OnUpdate',function(_,dt)
  local db=profile()
  local changed=db~=previous
  if changed then resetAlpha();previous=db;dirty=true end
- if dirty then syncStyle() end
+ if dirty then syncStyle()
+ elseif db and enabled() and not InCombatLockdown() and
+  ((ElvUF_Party and not alpha[ElvUF_Party] and opacity(db,'party')~=100) or
+   (ElvUF_Raid and not alpha[ElvUF_Raid] and opacity(db,'raid')~=100) or
+   (ElvUF_Raid40 and not alpha[ElvUF_Raid40] and opacity(db,'raid40')~=100)) then
+  -- ElvUI may construct a header after initial profile activation.
+  syncOpacity(db)
+ end
  local inDungeon=G.Stops and G.Stops.run
  local listen=enabled() and G.mode~=nil and (G.mode~='Solo' or not not inDungeon)
  if listen~=active then

@@ -1,6 +1,14 @@
 # Rebound durum raporu
 
-15 Aralık 2026 · **Bridge 0.53.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+17 Aralık 2026 · **Bridge 0.59.3 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+
+Rebound profilinde grup çerçeveleri ortak bir düzen kullanır. Varsayılan opaklık
+%90. ElvUI menzil solukluğu ve otomatik instance filtresi kapalıdır.
+İki kaynak profille ve dört mantıksal ekran boyutuyla Lua testleri geçti.
+
+Parti takibi Dark Pact ve Anti-Magic Shell dahil 94 büyü kimliğini kapsıyor.
+SimC 735-02 ile 92 temel süre eşleşti. 119910 ve 171140 doğrulanamadı.
+Gerçek parti ve raid içinde görünüm, talent değişimi ve sunucu süreleri henüz test edilmedi.
 
 **Mounts / Utility** seçilen eylemi doğrudan Bar 6'daki seçili boş ve
 tuşsuz düğmeye yerleştirir. Standart kompakt ElvUI
@@ -9,7 +17,7 @@ Bu belge güncel durumu özetler; tarihli kanıtlar [deneme günlüğündedir](L
 Kullanıcı yeni denemelerden geri bildirim verdikçe düzeltme yapılacak. Canlı testler
 kendiliğinden başlatılmaz; yayınlama yapılmadı.
 
-Hunter WA v11 için ilgili grubun yeniden aktarılması gerekir. Focus ve savaş
+Hunter WA v13 için ilgili grubun yeniden aktarılması gerekir. Focus ve savaş
 ikonları ile son savaş örneğinin canlı doğrulaması bekliyor.
 
 ## Boss mods
@@ -102,12 +110,13 @@ kesinleştirilmedi. Orijinal talent/pet durumu geri yüklendi ve kayıttan doğr
 | Kaynak çakışması | Rebound WA class resource varsa ElvUI classbar gizlenir, yoksa geri gelir | Kişisel WA ve keyfi load koşulları otomatik tanınmaz |
 | Utility | Oyun içi mount seçimi, Smart mount, özel macro/equipment şablonları, 12 düğmeli Bar 6, doğrudan yerleştirme ve V5 import | Çantadan item seçici ve ortak Utility profili yok; gerçek mount/Bar6 kabulü açık |
 | Practice | Webde hız/doğruluk; addonda Destruction cast/stat/kaynak/pet/çokhedef kaydı, son5 sonuç ve anonim JSON export | Kukla reseti ayrıştırıldı; Havoc kopyası, mana iadesi, charge sınırları ve çokhedef kontrolleri yapıldı. Tam hasar/proc/trait doğrulaması açık. [Güncel kapsam](DESTRUCTION_COVERAGE.tr.md) |
-| WeakAuras | 36 spec / 1021 takip tanımı, dinamik yerleşim, mekanik ve CD ayrımı, native import | Her tanım aynı anda görünmez. Canlı kabul bekliyor. |
+| WeakAuras | 36 spec / 1021 takip tanımı, sabit yerleşim, mekanik ve CD ayrımı, native import | Her tanım aynı anda görünmez. Canlı kabul bekliyor. |
 | Dağıtım | Lokal web ve addon ZIP; git üzerinden ortak çalışma | Public hosting, hesap, cloud sync ve CI yok |
 
 ## WeakAuras kapsamı
 
-32px mekanik ikonları ve 24px cooldownlar ayrı satırlarda. Hunter v11 savaşta
+1021 tanımdan 153 etki ve CD çifti birleştirilerek 868 gösterge üretilir.
+32px mekanik ikonları ve bağımsız 24px cooldownlar ayrı satırlarda. Hunter v13 savaşta
 hazır ve bekleyen becerileri gösterir. Diğer paketlerde 45 saniye filtresi sürer.
 Tüm paketlerde yerleşim için custom Lua, WW'de ayrıca başarılı saldırı
 takibi vardır. 28spec'e35 native aura eklendi; pet/grup alıcısı hataları düzeltildi.
@@ -122,7 +131,7 @@ Auras menüsünden yeniden import edilir.
 
 ## Doğrulama
 
-- Son WA kontrolleri: 36spec/1021tracker,756talent, unit/caster, talent gates,
+- Son WA kontrolleri: 36spec/868tracker,756talent, unit/caster, talent gates,
   dolu/seyrek/boş layout ve gerçek kurulu WA import/grow kodu mock ortamda geçti.
 - Önceki kapsamlı web denetiminde99 Flutter testi/analyze geçti. Son Generate değişikliğinde37 model/öneri testi,4536 hareket/talent/mouse senaryosu ve900 Lua–Dart eşleşmesi geçti. Bunlar tüm talent kombinasyonları veya DPS optimumu kanıtı değil.
 - 0.26.4 web build başarılı; 0.26.5 addon/ZIP hash kontrolü ve Clear/input feedback içeren mock test zinciri geçti. Bu rapor incelemesinde testler yeniden çalıştırılmadı.

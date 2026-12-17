@@ -9908,7 +9908,6 @@
           "evidenceLine": 3892,
           "unit": "player",
           "missing": true,
-          "combat": true,
           "id": "Rebound / Death Knight / Blood / Bone Shield (buff)"
         },
         {
@@ -12367,7 +12366,6 @@
           "evidenceLine": 1943,
           "unit": "player",
           "missing": true,
-          "combat": true,
           "id": "Rebound / Shaman / Enhancement / Flametongue (buff)"
         },
         {
@@ -15435,7 +15433,6 @@
           "talent": 6,
           "talentId": 235157,
           "missing": true,
-          "combat": true,
           "id": "Rebound / Warlock / Affliction / Empowered Life Tap (buff)"
         },
         {

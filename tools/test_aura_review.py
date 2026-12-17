@@ -59,7 +59,7 @@ function GetSpecializationInfo()return 253 end
 combatStart();sample();assert(not ReboundPlannerDB)
 function InCombatLockdown()return true end
 combatStart();sample()
-assert(ReboundPlannerDB.auraCombat[253].status==report and ReboundPlannerDB.auraCombat[253].version==11)
+assert(ReboundPlannerDB.auraCombat[253].status==report and ReboundPlannerDB.auraCombat[253].version==13)
 UIParent={GetEffectiveScale=function()return 1 end,GetWidth=function()return 1024 end,GetHeight=function()return 768 end}
 region.GetEffectiveScale=UIParent.GetEffectiveScale
 region.GetLeft=function()return 1025 end

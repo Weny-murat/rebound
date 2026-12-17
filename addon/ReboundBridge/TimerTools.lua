@@ -23,7 +23,7 @@ local function button(parent,label,x,y,w,fn)
 end
 local function bar(parent,x,y)
  local b=CreateFrame('Frame',nil,parent)
- b:SetSize(210,20);b:SetPoint('TOPLEFT',x,-y);b:EnableMouse(false)
+ b:SetScale(1.1);b:SetSize(210,20);b:SetPoint('TOPLEFT',x,-y);b:EnableMouse(false)
  local bg=b:CreateTexture(nil,'BACKGROUND');bg:SetAllPoints();bg:SetColorTexture(.02,.035,.05,.78)
  b.fill=b:CreateTexture(nil,'ARTWORK');b.fill:SetPoint('LEFT',20,0);b.fill:SetHeight(18)
  b.icon=b:CreateTexture(nil,'ARTWORK');b.icon:SetPoint('LEFT',1,0);b.icon:SetSize(18,18)
@@ -46,7 +46,7 @@ local function paint(b,t,now)
  b:Show()
 end
 local hud=CreateFrame('Frame',nil,UIParent)
-hud:SetSize(210,86);ReboundLayout:Attach(hud,'timers')
+hud:SetSize(231,95);ReboundLayout:Attach(hud,'timers')
 for _,event in ipairs({'UI_SCALE_CHANGED','DISPLAY_SIZE_CHANGED','PLAYER_ENTERING_WORLD',
  'PLAYER_REGEN_DISABLED','ENCOUNTER_START','PLAYER_SPECIALIZATION_CHANGED'}) do
  hud:RegisterEvent(event)
@@ -70,7 +70,7 @@ hud:SetScript('OnUpdate',function(_,dt)
   T:EndTest()
  end
  if T.demo then
-  local step=math.min(3,1+math.floor((now-T.demoStart)/4))
+  local step=math.min(#T.examples,1+math.floor((now-T.demoStart)/4))
   ReboundGroupTools.Stops:Render(T.sample,T.examples[step],now)
  end
  if not T.demo and not B.encounter and not T.visible then return end
@@ -124,18 +124,20 @@ function T:Test(direct,groupSize)
  self.returnMenu=not direct
  if self.frame then self.frame:Hide() end
  if ReboundNativeWorkspaceFrame then ReboundNativeWorkspaceFrame:Hide() end
- self.demoStart=now;self.demoEnd=now+12;self.demo={}
+ self.demoStart=now;self.demoEnd=now+20;self.demo={}
  for i,id in ipairs({208689,218415,215128}) do
   local duration=i*4
   self.demo[i]={duration=duration,due=now+duration,label='Sample / '..(GetSpellInfo(id) or id),spell=id}
  end
- local function example(i,id,hint,cue)
-  return {sample=hint,cue=cue,channel=i==2,id=id,name=GetSpellInfo(id),source='SAMPLE',
+ local function example(i,id,action,ability,key)
+  return {sample=true,action=action,ability=ability,sampleKey=key,id=id,name=GetSpellInfo(id),
    guid='demo'..i,start=now,duration=4,finish=now+4*i}
  end
- self.examples={example(1,192563,'Interrupt  /  Spear Hand Strike','Interrupt'),
-  example(2,208697,'Stun seen here  /  Leg Sweep','Stun'),
-  example(3,183088,'Danger  /  check positioning','Watch')}
+ self.examples={example(1,192563,'INTERRUPT',116705,'E'),
+  example(2,199726,'STUN',119381,'S-F'),
+  example(3,183088,'MOVE'),
+  example(4,214003,'DEFENSIVE',104773,'Q'),
+  example(5,225573,'CC',115078,'M4')}
  self.sample=self.sample or ReboundGroupTools.Stops:Preview()
  self.groupSize=groupSize
  if groupSize then ReboundGroupTools:PreviewGroup(groupSize) end
@@ -249,7 +251,7 @@ function T:Show()
    button(f,'+ 0.5',402,430,62,function()adjust(.5)end),
    button(f,'Save RB timer',476,430,138,function()apply(self.value)end),
    button(f,'Undo timer',622,430,124,function()apply(nil)end)}
-  text(f,20,465,726,38,'GameFontDisableSmall'):SetText('Automatic timers work without DBM. ~ means a repeatable interval was observed on this realm.\n12-second group previews use sample data. Type /rb test to stop.')
+  text(f,20,465,726,38,'GameFontDisableSmall'):SetText('Automatic timers work without DBM. ~ means a repeatable interval was observed on this realm.\n20-second group previews use sample data. Type /rb test to stop.')
   button(f,'Party  /  5',20,508,232,function()self:Test(false,5)end)
   button(f,'Raid  /  20',267,508,232,function()self:Test(false,20)end)
   button(f,'Raid  /  40',514,508,232,function()self:Test(false,40)end)

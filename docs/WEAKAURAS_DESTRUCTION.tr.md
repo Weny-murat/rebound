@@ -12,10 +12,10 @@ nedeniyle hepsi aynı anda görünmez. Eski kişisel auralar hiçbir takip için
 
 | Mekanik | Uygulanan davranış |
 | --- | --- |
-| Empowered Life Tap | Talent 235157/index6; player buff235156. Savaşta ve hayattayken eksikse Missing, mevcutsa kalan süre. Başka talentte yüklenmez |
+| Empowered Life Tap | Talent 235157/index6, player buff 235156. Savaşta ve savaş dışında hedefsizken de eksikse Missing, mevcutsa kalan süre. Başka talentte yüklenmez |
 | Mana | Ayrı, talentten bağımsız %20 altı düşük mana bildirimi; otomatik Life Tap/can harcama tavsiyesi değil |
 | Backdraft / Eradication | Seçili talent kapısı; gerçek stack/süre veya kendi hedef debuff'ı. Eradication doğru index5 |
-| Havoc | Kendi multi-target aura gözlemi ve ayrı CD; hedef değişince salt target trigger'ına bağlı kalmaz. Multi-aura API'sinin görüş/başlangıç sınırları canlı doğrulanmalı |
+| Havoc | Tek ikonda önce kendi etkinin süresi, sonra kalan CD. NPC adı yok. Çok hedefli takibin görüş sınırları canlı doğrulanmalı. |
 | Rift / aktif talentler | Rift charges; Shadowburn, Cataclysm, Harvest, Demonfire CD; Harvest buff ve gerçek Demonfire channel |
 | Pet/Sacrifice/Service | Sacrifice seçiliyken savaş dışında eksik Demonic Power; Supremacy/Service'de pet yok bildirimi; mevcut pet şartlı Command Demon; dört Service CD tek ikon |
 | Hazırlık ve yardımcılar | Çantada Healthstone yok, Healthstone CD; Supremacy dışındaki Doomguard/Infernal CD |
@@ -65,8 +65,8 @@ yeniden import edin; tek seferlik görünüm güncellemesi düğmesi kaldırıld
 | --- | --- | --- | --- |
 | P1 Backdraft | Talent 196406 → player 117828; tetikleyen Conflagrate 17962 | Gerçek kalan stack/charges ve süre; talent seçili ve buff varsa göster | Incinerate/Chaos Bolt tüketimi, cast iptali ve gerçek stack API davranışı canlı test |
 | P1 Eradication | Talent 196412, Chaos Bolt 116858 → target 196414 | Kendi hedef debuff süresi/eksikliği; yalnız talent seçiliyken | Şablondaki index 10 yanlış; katalog index 5. Uçuş süresi bitmeden uygulandı varsayma |
-| P1 Empowered Life Tap | Talent 235157, Life Tap 1454 → player 235156 | Buff süresi, savaşta eksiklik; mana göstergesiyle bağlam | Otomatik Life Tap veya can harcama tavsiyesi yok; gerçek aura doğrulanacak |
-| P1 Havoc | Cast/aura adayı 80240 | Cooldown ayrı, aktif debuff ve hedef adı ayrı | Salt current-target trigger hedef değişince Havoc'u kaybeder; v1 target-only açık etiketi, sonra bounded GUID/focus/nameplate tasarımı |
+| P1 Empowered Life Tap | Talent 235157, Life Tap 1454 → player 235156 | Buff süresi ve eksiklik takibi savaş dışında da açık | Otomatik Life Tap veya can harcama tavsiyesi yok. Gerçek aura doğrulanacak |
+| P1 Havoc | 80240 | Aktif debuff ve CD aynı ikonda | Hedef değişiminde ve erken ölümde geçişi doğrula |
 | P2 Channel Demonfire | Talent/cast 196447 | CD + gerçek channel progress; Immolate bağlamı | Kendi target'ında DoT yok diye hiçbir geçerli hedef yok denmez; menzil/LOS/tüm düşmanlar bilinmiyor |
 | P2 Cataclysm | Talent/cast 152108 | CD ve cast durumu; Immolate sonucunu gerçek aura sorgusu doğrular | Ground-target cast başarı/iptali, etkilenen hedef sayısı tahmin edilmez |
 | P2 Soul Harvest | Talent/cast/aura adayı 196098 | CD + gerçek aktif buff süresi | Çok hedefle uzayan duration sabit timer'a çevrilmez |
@@ -80,9 +80,8 @@ yeniden import edin; tek seferlik görünüm güncellemesi düğmesi kaldırıld
 | P3 Mana / Healthstone | Power mana; item 5512 | İsteğe bağlı düşük mana/taş yok ve gerçek item CD | Create Healthstone ayrı; miktar kullanım hakkına eşit varsayılmaz; heal öneri motoru yok |
 | P3 Circle / rez / control | Circle 48018/48020, Soulstone 20707; seçili control | İsteğe bağlı utility durumları; temel paketi doldurmaz | Circle cast/teleport ve gerçek range; Soulstone kişisel CD grup combat-rez hakkı değildir |
 
-Havoc aktif penceresi önemli olduğu için P1'dir fakat current-target sınırını
-saklamak kabul edilmez. Çok hedef takibi gelene kadar tracker adı/görünümü bu
-sınırı söylemeli; yanlış kesin bilgi vermektense unknown göstermelidir.
+Havoc için WeakAuras çok hedefli aura takibi kullanılır. Aktif etki ile
+bekleme süresi çakıştığında aktif etki önceliklidir.
 
 ## Yedi talent sırasının tamamı
 

@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT/'build/test_deps'))
 from lupa.lua51 import LuaRuntime
 lua = LuaRuntime()
+lua.execute((ROOT/'addon/ReboundBridge/AuraDefinitions.lua').read_text(encoding='utf-8'))
 lua.execute((ROOT/'addon/ReboundBridge/AuraTemplates.lua').read_text(encoding='utf-8'))
 lua.execute('''
 base=0; duration=0; recharge=0

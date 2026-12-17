@@ -34,6 +34,15 @@ for sid in pairs(ReboundPlannerData)do
 end
 assert(specs==36)
 assert(#long==0,table.concat(long,'; '))
+names[219272]='Demon Skin'
+for _,sid in ipairs({265,266,267}) do
+ local function plain(id)return ReboundGuide:SpellMacroBody(id) end
+ local m=ReboundActionSlots:Macro(sid,108416,plain)
+ assert(m.body==ReboundActionSlots:Macro(sid,111400,plain).body)
+ assert(m.name=='RB_T'..sid..'R5')
+ assert(m.body:match('^#showtooltip %[talent:5/1%] Demon Skin;'))
+ assert(m.body:match('/cast (.*)')=='[talent:5/2] Burning Rush; [talent:5/3] Dark Pact')
+end
 -- Passive selections retain their reservation; explicit different keys survive.
 local g=ReboundActionSlots:Group(267,6789)
 assert(g and #g.choices>=2)
@@ -126,5 +135,23 @@ local edited=ReboundGuide:Plan()
 local kept=false;for _,r in ipairs(edited.rows)do if r.key=='Q' then assert(r.body=='/say personal');kept=true end end;assert(kept)
 ReboundGuide:Restore()
 assert(current=='Original')
+local oldEdit,oldTalent,oldAction,oldPlayer,oldKnown=EditMacro,GetTalentInfo,GetActionInfo,IsPlayerSpell,IsSpellKnown
+fresh()
+names[219272]='Demon Skin'
+ReboundGuide:GetState().native=true
+local m=ReboundActionSlots:Macro(267,108416,function(id)return ReboundGuide:SpellMacroBody(id)end)
+local slot=CreateMacro(m.name,'INV_Misc_QuestionMark',m.previous..'\n',true)
+function EditMacro(id,name,icon,body)assert(id==slot and not combat);macros[id].body=body end
+combat=true;ReboundGuide:RefreshAdaptiveMacros();assert(macros[slot].body~=m.body)
+combat=false;ReboundGuide:RefreshAdaptiveMacros();assert(macros[slot].body==m.body)
+function GetTalentInfo(row,col)return 1,nil,nil,col==1 end
+function GetActionInfo()return 'macro',slot end
+function IsPlayerSpell()return false end
+function IsSpellKnown()return false end
+assert(not ReboundGuide:IsUnlearned(1))
+macros[slot].body=m.previous..'\n/stopmacro'
+ReboundGuide:RefreshAdaptiveMacros();assert(macros[slot].body:find('stopmacro'))
+EditMacro,GetTalentInfo,GetActionInfo,IsPlayerSpell,IsSpellKnown=oldEdit,oldTalent,oldAction,oldPlayer,oldKnown
+fresh()
 """)
 print('PASS: role native setup, dynamic talent macro reuse, stable key/slot, safe personal edits, preparation visibility and original profile restore.')

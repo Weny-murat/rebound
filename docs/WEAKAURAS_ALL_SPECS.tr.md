@@ -11,13 +11,14 @@ ve [WW/Frost](WEAKAURAS_SPEC_AUDIT.tr.md) denetimlerindedir.
 
 Healer grup auraları yalnız oyuncunun uyguladıklarını sayar: etkilenen kişi sayısı ve
 ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.
-Hunter v11 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.
+Hunter v13 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.
 Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.
-Tüm gruplar ortak dinamik yerleşim kullanır: 32px ikon, 4px aralık, en fazla 8 sütun.
+Her göstergenin sabit yeri vardır. Hedef veya proc değişince diğer ikonlar kaymaz.
 
-Kaynaklar altta; 32px mekanik ikonları ayrı, 24px cooldown ikonları ayrı satırlardadır.
+Aynı becerinin aktif etkisi ve bekleme süresi tek ikonda sırayla görünür.
+Tablodaki sayılar birleştirmeden önceki tanımlardır. Bağımsız CD ikonları 24px boyutundadır.
 Hunter paketlerinde kullanım hakları ve sonraki hak süresi ayrı gösterilir.
-Yerleşim bütün paketlerde yalnız sunum amaçlı custom Lua kullanır.
+Custom Lua görünür ikonları yerleştirir ve aktif etkiye öncelik verir.
 
 ## Paketler
 

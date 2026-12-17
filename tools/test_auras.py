@@ -57,8 +57,8 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==9)
-  assert(data==p.c[3] or not data.load.use_combat) -- charges now combat-only
+  assert(data.internalVersion==26 and data.reboundAura.version==14)
+  assert(not data.load.use_combat)
 end
 for i,data in ipairs(p.c) do
   assert(data.parent==nil) -- WA builds the installed graph after creating the children.
@@ -91,7 +91,8 @@ for i,def in ipairs(ReboundAuraDefinitions.trackers) do
   if def.talent then assert(data.load.use_talent and data.load.talent.single==def.talent) end
 end
 local tap=byKey.life_tap_buff
-assert(tap.load.talent.single==6 and tap.load.use_combat==true)
+assert(tap.load.talent.single==6 and tap.load.use_combat==nil and #tap.triggers==2)
+assert(tap.subRegions[1].text_text=='%p' and byKey.low_mana.load.use_combat==true)
 assert(tap.triggers[1].trigger.auraspellids[1]=='235156')
 assert(tap.triggers[1].trigger.unit=='player' and tap.triggers[1].trigger.matchesShowOn=='showAlways')
 assert(tap.conditions[1].check.variable=='buffed' and tap.conditions[1].check.value==0)
@@ -99,7 +100,17 @@ assert(tap.triggers[2].trigger.use_alive==true)
 assert(byKey.eradication.load.talent.single==5) -- not the bad index 10 in old WA templates
 assert(byKey.backdraft.load.talent.single==1 and byKey.backdraft.subRegions[1].text_text=='%s')
 assert(byKey.havoc_active.triggers[1].trigger.unit=='multi')
-assert(byKey.havoc_active.triggers[1].trigger.ownOnly)
+assert(byKey.havoc_active.triggers[1].trigger.ownOnly and not byKey.havoc_cd)
+local ts=byKey.havoc_active.triggers
+assert(ts.activeTriggerMode==-10 and ts.disjunctive=='custom' and #ts==3)
+assert(ts[1].trigger.useMatch_count and ts[1].trigger.match_countOperator=='>' and ts[1].trigger.match_count=='0')
+local show=assert(loadstring('return '..ts.customTriggerLogic))()
+assert(show({true,true,true}) and show({true,false,true}))
+assert(show({false,true,true}) and not show({false,false,true}))
+assert(not show({false,true,false}))
+assert(#byKey.havoc_active.subRegions==1 and byKey.havoc_active.subRegions[1].text_text=='%p')
+assert(byKey.havoc_active.load.use_combat==nil and byKey.havoc_active.triggers[2].trigger.genericShowOn=='showOnCooldown')
+assert(byKey.havoc_active.triggers[2].trigger.spellName==80240 and not byKey.havoc_active.load.use_target)
 assert(byKey.demonfire_channel.triggers[1].trigger.event=='Cast')
 assert(byKey.demonfire_channel.triggers[1].trigger.spellId=='196447')
 assert(byKey.low_mana.triggers[1].trigger.percentpower=='20')
@@ -361,6 +372,12 @@ if len(sys.argv) > 1:
     function WeakAuras.GetSpellCharges() return nil,nil,nil end
     ''')
     lua.execute(generic[start:end])
+    havoc = lua.eval("function() for _,d in ipairs(ReboundAuraTemplates:Build().c) do if d.reboundAura.key=='havoc_active' then return d.triggers[2].trigger end end end")()
+    havoc_code = lua.globals().chargePrototype.init(havoc)
+    for in_combat, duration in [(True,45),(False,45),(False,0)]:
+        lua.execute('combat=...; spellKnown[80240]=true; local duration=select(2,...); spellCds.FetchSpellCooldown=function() return duration>0 and 20 or 0,duration end',in_combat,duration)
+        assert lua.execute('state={}\n'+havoc_code+'\nreturn not not genericShowOn') == (duration>0)
+    lua.execute('spellCds.FetchSpellCooldown=function() return 20,10 end')
     for ignore_rune, expected in [(False, True), (True, False)]:
         trigger=lua.table_from(dict(spellName=49020,use_exact_spellName=True,
             genericShowOn='showOnCooldown',use_matchedRune=ignore_rune))
@@ -378,14 +395,35 @@ if len(sys.argv) > 1:
     lua.execute('state={}\n' + generated + '\nassert(charges==1 and maxCharges==2 and state.duration==12 and state.expirationTime==32)')
     # Execute the installed schema26 symbol expansion with independent pet and cast states.
     wa_core=(wa/'WeakAuras.lua').read_text(encoding='utf-8-sig')
+    # Use this client's actual first-active selector. Only the event states
+    # are synthetic. The same display must switch sources without a new icon.
+    first=wa_core.index('local newActiveTrigger = triggerState[id].activeTriggerMode')
+    last=wa_core.index('local oldShow = triggerState[id].show',first)
+    select_source=lua.execute("""
+    return function(t)
+      local ts
+      for _,d in ipairs(ReboundAuraTemplates:Build().c) do
+        if d.reboundAura.key=='havoc_active' then ts=d.triggers end
+      end
+      local show=assert(loadstring('return '..ts.customTriggerLogic))()
+      if not show(t) then return 0 end
+      local WeakAuras={trigger_modes={first_active=-10}}
+      local id=1
+      local triggerState={{activeTriggerMode=ts.activeTriggerMode,numTriggers=#ts,triggers=t}}
+    """+wa_core[first:last]+"""
+      return newActiveTrigger
+    end""")
+    for flags,expected_source in [([True,True,True,True],1),([False,True,True,True],2),
+                         ([False,False,True,True],0),([True,False,True,False],1)]:
+        assert select_source(lua.table_from(flags))==expected_source
     lua.execute(wa_core[wa_core.index('local function ReplaceValuePlaceHolders'):wa_core.index('function WeakAuras.IsTriggerActive')])
     lua.execute('WeakAuras.dynamic_texts={p='+prototype('p')+'}')
     lua.execute('''
     local byKey={}
     for _,d in ipairs(ReboundAuraTemplates:Build(ReboundAuraPackages[253]).c) do byKey[d.reboundAura.key]=d end
-    local cd=byKey.cd_217200
     local buff=byKey.aura_217200
-    local init=chargePrototype.init(cd.triggers[1].trigger)
+    assert(not byKey.cd_217200 and buff.reboundAura.lane=='core')
+    local init=chargePrototype.init(buff.triggers[2].trigger)
     local run=assert(loadstring(init..' return genericShowOn,charges,maxCharges'))
     function GetTime() return 25 end
     for available=0,2 do
@@ -398,10 +436,12 @@ if len(sys.argv) > 1:
       state={}
       state.show,state.charges,state.maxCharges=run()
       assert(state.show)
-      local region={state=state,progressPrecision=cd.progressPrecision}
-      assert(WeakAuras.ReplacePlaceHolders(cd.subRegions[1].text_text,region)==available..'/2')
-      local remaining=WeakAuras.ReplacePlaceHolders(cd.subRegions[2].text_text,region)
+      local region={state=state,states={[2]=state},progressPrecision=0}
+      assert(WeakAuras.ReplacePlaceHolders(buff.subRegions[3].text_text,region)==available..'/2')
+      local remaining=WeakAuras.ReplacePlaceHolders(buff.subRegions[2].text_text,region)
       assert(remaining==(available==2 and ' ' or '7'))
+      region.state={show=true,stacks=3}
+      assert(WeakAuras.ReplacePlaceHolders(buff.subRegions[3].text_text,region)==available..'/2')
     end
     for stacks=1,3 do
       local region={state={show=true,stacks=stacks}}
@@ -410,6 +450,40 @@ if len(sys.argv) > 1:
     ''')
     print('PASS: installed WA cooldown and text code renders 0/2, 1/2, 2/2, recharge time, and independent 1/3 to 3/3 pet stacks (mock state).')
     buff = (wa / 'BuffTrigger2.lua').read_text(encoding='utf-8-sig')
+    # Reproduce the installed port's multi/showOne decision including its
+    # no-match fallback, rather than feeding an assumed false into trigger 1.
+    def section(start,end):
+        i=buff.index(start)
+        return buff[i:buff.index(end,i)]
+    count=source.split('  count = [[',1)[1].split(']]',1)[0]
+    multi_visible=lua.execute(
+        section('local function IsGroupTrigger(', 'local function ReferenceMatchData(')
+        +section('local function SatisfiesGroupMatchCount(', 'local function TriggerInfoApplies(')
+        +"""
+        return function(n,legacy)
+          local trigger
+          for _,d in ipairs(ReboundAuraTemplates:Build().c) do
+            if d.reboundAura.key=='havoc_active' then trigger=d.triggers[1].trigger end
+          end
+          if legacy then trigger.useMatch_count=nil end
+          local WeakAuras={function_strings={count=[["""+count+"""]]},
+            LoadFunction=function(s)return assert(loadstring(s))()end}
+          local function GreaterEqualOne(n)return n>=1 end
+        """+section('local matchCountFunc\n      if HasMatchCount','local effectiveIgnoreSelf')+"""
+          local triggerInfo={combineMode='showOne',matchCountFunc=matchCountFunc}
+          local function FindBestMatchData()return n>0 and {} or nil,n,n end
+          local function UpdateStateWithMatch()return true end
+          local function UpdateStateWithNoMatch()return true end
+          local function RemoveState()return false end
+          local updated
+        """+section('if triggerInfo.combineMode == "showOne" then','elseif triggerInfo.combineMode == "showClones" then')+"""
+          end
+          return updated
+        end""")
+    assert multi_visible(0,True)  # v12 kept the empty fallback visible
+    for matches,cooling,expected in [(1,True,1),(0,True,2),(0,False,0)]:
+        assert select_source(lua.table_from([multi_visible(matches,False),cooling,True]))==expected
+    print('PASS: installed WA multi-match filter and first-active selector, Havoc effect -> cooldown -> hidden (mock events).')
     start=buff.index('local function GetAllUnits(unit)')
     end=buff.index('local function UpdateGroupCountFor',start)
     lua.execute(buff[start:end]+'\nActualGroupUnits=GetAllUnits')

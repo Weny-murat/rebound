@@ -1,3 +1,64 @@
+## 0.58.1 — ElvUI buff ve debuff çubukları
+
+Güncellemeden sonra `/reload` yaz. Rebound profili ElvUI'ın kendi Auras
+modülünü açar ve Blizzard'ın ikinci listesini gizler. Başka profile geçince
+karakterin önceki ayarları geri gelir. ElvUI yeniden yükleme isterse onayla.
+Bu çubuklar için WeakAuras aktarımı gerekmez.
+
+Destruction ve Affliction Empowered Life Tap, Blood Bone Shield ve Enhancement
+Flametongue takibi v14 ile savaş dışında ve hedefsiz de çalışır. Bu dört
+spec'ten kullandıkların için eski Rebound grubunu yedekle, alt göstergeleriyle
+kaldır ve `/rb → Auras` üzerinden tekrar aktar. Diğer v13 paketleri değişmedi.
+
+## 0.57.0 — Sabit konumlar ve Havoc
+
+v13 paketlerinde ikonların konumu spec başına sabittir. Hedef seçtiğinde veya
+bir etki bittiğinde diğer ikonlar kaymaz. Havoc son hedeften kalktığında
+istemci bekleme süresi bildiriyorsa aynı ikon kalan süreyi gösterir. Wreak
+Havoc ile kısalan süreye 45 saniye filtresi uygulanmaz. Güncellemek için
+`/reload` sonrasında yalnız ilgili Rebound grubunu alt göstergeleriyle
+birlikte yedekleyip kaldır ve `/rb → Auras` üzerinden yeniden aktar.
+
+## 0.56.0 — Tek ikonda etki ve bekleme süresi
+
+WeakAuras v12 paketlerinde aynı becerinin aktif etkisi ve bekleme süresi tek
+ikonu paylaşır. Havoc etkisi devam ederken renkli ikon etki süresini gösterir.
+Etki sona erince aynı ikon soluklaşır ve kalan CD'yi gösterir. CD yoksa gizlenir.
+Eski paketleri aşağıdaki yöntemle yenile. Ayrı bir güncelleme düğmesi yok.
+
+## 0.55.1 — Havoc ve Warlock talent makrosu
+
+`/reload` sonrasında `/wa` içinde varsa özel düzenlemelerini yedekle.
+Yalnızca **Rebound / Warlock / Destruction** grubunu alt göstergeleriyle kaldır.
+`/rb → Auras` üzerinden yeniden içe aktar. Havoc hedefinin adı gösterilmez.
+Savaş bitince devam eden bekleme süresi görünür kalır.
+
+Warlock'un üç spec'inde beşinci sıranın tek düğmesi Demon Skin seçiliyken
+pasifin simgesini ve açıklamasını gösterir. Tuşa basmak bir şey yapmaz.
+Burning Rush veya Dark Pact seçildiğinde aynı tuş seçilen beceriyi kullanır.
+Etkin Rebound düzeninde eski standart makro savaş dışında yerinde güncellenir.
+Elle değiştirilmiş makrolar korunur.
+
+## 0.55.0 — Ortak ElvUI düzeni
+
+Her iki bilgisayarda aynı Bridge sürümünü kurup ElvUI'da **Rebound** profilini
+seç. **Group tools** açıkken eski profilin çerçeve konumları ve görsel ayarları
+ortak düzene geçirilir. Yükseltmeden sonra `/reload` yeterli.
+
+Parti ve raid varsayılan olarak %90 opak. Menzil dışındakiler soluklaşmaz.
+Ölçüler ElvUI'ın kullanılabilir alanına göre hesaplanır. Okunabilirlik ve
+aksiyon çubukları için alt sınırlar var. Genel UI ölçeği değişmez.
+`/rb move` ile kaydettiğin özel konum, boyut ve opaklık o bilgisayarda kalır.
+Önceki sürümlerde elle taşınmış grup konumları ilk geçişte ortak konuma gelebilir.
+`/rb test pt` ve `/rb test raid` örnek çubuk çizer. Gerçek üyelerin menzil,
+tehdit ve grup değişikliklerini canlandırmaz.
+
+## 0.54.0 — Parti takibi
+
+0.53.0 üzerine kurulumda `/reload` yeterli. ElvUI'da Rebound profilini,
+`/rb move` içinde Party cooldowns seçeneğini ve çerçevenin solundaki alanı kontrol et.
+Kendi göstergelerin için ElvUI parti çerçevesinde oyuncu satırı görünür olmalı.
+
 ## 0.53.0 — Utility ve ana bar
 
 0.47.x–0.52.x sürümlerinden güncellerken `/reload` yeterli.
@@ -37,11 +98,11 @@ Rebound profilinde standart parti
 en yakını kesme becerisi. Debuff'lar sağda. Elle taşıdığın parti çerçevesinin
 solunda ikonlar için boşluk bırak. Raid 40 dört sütunda onar kişi gösterir.
 
-Varsayılan 210×20 boss sayaçları merkezin sağında, 264×36 zindan uyarıları
+Varsayılan 231×22 boss sayaçları merkezin sağında, 220×42 zindan kartı
 sol üstünde başlar. Kalan süre sağda görünür. İnce çizgi kalan süreyle kısalır.
 Boşalan satırlar kapanır,
 görünmeye devam edenlerin sırası korunur ve yeniler alta eklenir.
-En yakın dört boss sayacı ve öncelikli iki zindan uyarısı gösterilir.
+En yakın dört boss sayacı ve tek bir zindan önerisi gösterilir.
 
 ElvUI **Rebound** profili ve grup araçları açıkken sınıf ikonu çerçevenin
 içinde oyuncuda solda, oyuncu hedeflerinde sağda görünür. NPC hedeflerinde
@@ -56,8 +117,8 @@ satırlarında 29 birimlik ikonlar kullanılır. Elle taşınmış barlar ve
 Utility konumu korunur. Tuşları yeniden atamak gerekmez.
 
 Savaş dışında `/rb test` yaz veya **/rb → Boss mods → Test bars** seç.
-12 saniye boyunca üç sayaç ve sırayla interrupt, channel/stun ve tehlike
-örnekleri görünür. Tekrar `/rb test` yazınca veya savaş başlayınca örnekler
+20 saniye boyunca üç sayaç ve sırayla INTERRUPT, STUN, MOVE, DEFENSIVE
+ve CC örnekleri görünür. Örnek tuşlar sabittir. Tekrar `/rb test` yazınca veya savaş başlayınca örnekler
 kapanır. Deneme verileri geçmişe eklenmez.
 
 Grup olmadan da **/rb → Boss mods** altındaki grup düğmelerini kullanabilirsin.
@@ -85,10 +146,10 @@ değiştirme gerekmez. **/rb → Boss mods** son 250 kişisel gözlemi gösterir
 Yeni kayıtlar karaktere özel `ReboundObservations` içinde tutulur.
 
 - Normal zindandan M+ seviyesine kadar isim plakaları, hedef, focus, fare altı
-  ve parti üyelerinin hedefleri taranır. Aynı anda en fazla iki uyarı görünür.
-  İsim plakalarını açık tutmak özellikle channel takibi için yararlıdır.
-  Sadece combat log'dan görülen tanınmış cast'lerde süre tahminidir.
-  Bu durumda kesilebilirlik bilinmiyor olarak gösterilir.
+  ve parti üyelerinin hedefleri taranır. En yüksek öncelikli uygulanabilir
+  hamle merkezde görünür. Eşit öncelikte önce bitecek cast seçilir.
+  Eşzamanlı cast'ler için düşman isim plakalarını açık tut.
+  Yalnızca combat log'dan görülen cast'ler merkezde öneri oluşturmaz.
 - Bir bağışıklık o hedefte ilgili beceriyi 18 saniye devreden çıkarır.
   İki farklı örnekte bağışıklık görülürse aynı yaratık türünde o beceri
   önerilmez. Başarı görülünce tekrar değerlendirilir. Hasarla bozulabilen
@@ -97,7 +158,7 @@ Yeni kayıtlar karaktere özel `ReboundObservations` içinde tutulur.
 - Son beş aralık içinde en az üç tutarlı ölçümden sonra medyan süre kullanılır.
   En uzun ve en kısa süre farkı bir saniye veya medyanın %5'inden büyük olan
   sınırı aşarsa tahmin kullanılmaz. Yedi gün gözlenmeyen veriler geçerliliğini
-  kaybeder. Zindan tekrar uyarısı son üç saniyede görünür.
+  kaybeder. Tahminler gözlem kaydında kalır.
 - Il'gynoth için seçili ilk mekanik süreleri hazırdır. Diğer bosslarda
   boss1–boss5 birimlerinin cast başlangıçları öğrenilir. DBM'in tüm sesli,
   kişisel veya faz bazlı uyarıları henüz taşınmadı.
@@ -131,13 +192,27 @@ kaynağını da devre dışı bırakabilir.
 ## Mythic+ ve grup araçları
 
 **/rb → Group tools** varsayılan olarak açıktır. MDT, WA veya özel ElvUI profili gerekmez.
-35 öncelikli cast ve 4 konum uyarısı diğer büyülerden önce gösterilir.
-Uyarıda süre, büyü, yaratık ve varsa hedef işareti görünür.
+Kartta önerilen becerinin ikonu, bulunabilen aktif kısayol, düşman büyüsü,
+varsa hedef işareti ve kalan süre görünür. Canlı zindan önerilerinde yalnızca
+kritik uyarılar seslidir. `/rb move` ile Dungeon advice alanını taşıyabilir,
+ölçekleyebilir veya kart ve isim plakası işaretlerini birlikte kapatabilirsin.
 
-- **Interrupt** kendi kesme becerini önerir. **Check range** menzili kontrol etmen gerektiğini belirtir.
-- **~** grup arkadaşının gözlenen kullanımdan hesaplanan tahmini süresidir.
-- **If stunnable** hedefin stun yiyebileceği varsayımına bağlıdır.
-  **If talented & ready** Monk'un Leg Sweep seçimi ve bekleme süresinin bilinmediğini belirtir.
+| Başlık ve çerçeve rengi | Şekil | Hamle |
+|---|---|---|
+| Yeşil | Kare | INTERRUPT |
+| Sarı | İki dik çizgi | STUN veya CC |
+| Mavi | Kalkan | DEFENSIVE |
+| Kırmızı | Ok | MOVE (ok güvenli yönü göstermez) |
+
+- **INTERRUPT** kesilebilir bir büyü için hazır kesme becerini gösterir.
+- **STUN** ve **CC** için o yaratık türünde başarılı uygulama kaydı gerekir.
+  İstemci bazı alan becerilerinin kesin menzilini bildirmez.
+- **DEFENSIVE** yalnızca Coup de Grace, Stygian Blast ve Dark Flay sırasında
+  yaratığın mevcut hedefi sensen ve uygun bir savunma hazırsa gösterilir.
+  Yaratığın seçili hedefi her zaman büyünün gerçek hedefi olmayabilir.
+- **MOVE** konum tehlikesi bildirir. Güvenli yön hesaplanmaz.
+- Büyük, renkli işaret karttaki düşmanı gösterir. Küçük gri işaret,
+  bir karşı hamle önerilmeden düşman büyüsünü gösterir.
 - Kesme gerçekleştiğinde veya izlenen hedefe stun uygulandığında yalnızca kendi sohbet ekranında bilgi görürsün.
   Otomatik tuşlama ve gruba mesaj gönderimi yoktur. Grup araçlarını kapatınca uyarılar da kapanır.
 
@@ -157,7 +232,12 @@ tercihi hesap genelindedir. Diğer karakterlerin raporları ayrıdır.
 
 Partide çerçeve yanındaki **Kick** interrupt, **Def** kişisel savunma,
 **Save** başka oyuncuya koruma, **Clean** dispel, **CC** kitle kontrolü ve
-**Group** grup cooldown'ıdır. Bir sütunda iki süre aynı anda gösterilebilir.
+**Group** grup cooldown'ıdır. Takip listesindeki kişisel savunmalar ayrı sayaç kullanır.
+Kendi satırında seçili talentler, istemcinin bildirdiği süreler ve kalan kullanım
+hakları dikkate alınır. Gruptaki diğer oyuncular için sınıf ve spec bilgisi,
+varsa karakter inceleme verisi ve combat log kullanılır. Rebound inceleme başlatmaz.
+Bu yüzden başkasının Dark Pact'i ilk kullanıma kadar görünmeyebilir.
+Anti-Magic Shell için temel bekleme süresi 60 saniyedir. Kalkan süresi ayrı bir değerdir.
 Raid görünümü en fazla yedi grup CD'si veya dış koruma gösterir. Solo oynarken
 bu panel gizlenir. Grup çerçevelerinin görünürlüğünü ElvUI yönetir.
 
@@ -181,7 +261,7 @@ Rapor yereldir. Combat log menzili dışındaki olaylar eksik kalabilir.
 
 ## 0.36.4 — Hunter WeakAuras
 
-Hunter v11 paketinde Focus bağımsızdır. Savaşta takip edilen beceriler
+Hunter v13 paketinde Focus bağımsızdır. Savaşta takip edilen beceriler
 hazırken renkli, beklemedeyken gri görünür. Bir kullanım hakkı kaldıysa
 ikon renkli kalır. Mavi sayaç kullanım hakkını, beyaz sayaç kalan süreyi,
 sarı sayaç buff birikimini gösterir. Dire Frenzy için pet üzerindeki
@@ -531,7 +611,7 @@ barın tek başına genişliğini değiştirmek sabit ayırıcı hizalarını de
 ## Destruction mekanik paketi — 0.19.0
 
 Eski kişisel aura paketlerinize ihtiyaç duymaz. Life Tap takibi dahil edildi:
-Empowered Life Tap seçiliyken savaşta buff yoksa **Life Tap buff / Missing**,
+Empowered Life Tap seçiliyken savaş dışında da buff yoksa **Life Tap buff / Missing**,
 varsa kalan süre görünür. Bu bir buff eksikliği bildirimi; otomatik cast yapmaz.
 Düşük mana ayrı uyarıdır. Backdraft, Eradication, Havoc, aktif talent/artifact,
 pet/Sacrifice hazırlığı ve savunmalar da kendi load koşullarıyla pakettedir.
@@ -580,10 +660,10 @@ bütün özel takiplerin tamamlandığı anlamına gelmez.
 
 ## 0.21.7 — ortak kompakt aura görünümü
 
-Bütün 36 spec aynı dinamik düzeni kullanır: 32×32 ikonlar, 4px aralık ve en fazla
-8 sütun. Cooldownlar ayrı satırda 24×24, en fazla 10 sütundur; yalnız savaşta
-yeniden dolarken görünürler. Mekanik ikonları kaynaklara daha yakın durur.
-Charge takibi hazır durumda da korunur. Eksik satır ortalanır; gizlenen ikonlar boş yuva bırakmaz. Kaynaklar alt
+Bütün 36 spec sabit yerleşim kullanır. 32×32 ikonlar, 4px aralık ve en fazla
+8 sütun. Cooldownlar ayrı satırda 24×24, en fazla 10 sütundur.
+Mekanik ikonları kaynaklara daha yakın durur.
+Gizlenen ikonun yeri boş kalır ve diğer ikonlar konumunu korur. Kaynaklar alt
 merkezde, ikonlar hemen üstlerinde durur. Varsayılan alt kenar ekran tabanından
 280 UI piksel yukarıdadır; öğrenme barlarına yer bırakır. Spell isimleri ikon
 altında yazmaz. Süre/stack/charge/grup sayısı ve gerekli uyarılar korunur. Channel barı
@@ -623,8 +703,8 @@ Yerleşim Lua kodu yalnız görünür öğelerin konumunu hesaplar; import sıra
 custom code uyarısı çıkması Lua hatası değildir. Mevcut WA grupları otomatik
 değiştirilmez. Kişisel konum/ölçek ayarları için `/wa` kullanılabilir.
 
-Bakım uyarıları: kaynakta doğrulanmış seçili DoT/buff takipleri savaşta eksikken
-Missing gösterir (ör. Shadow DoT'ları, bleed'ler, Flametongue, Bone Shield).
+Kişisel buff eksikliği savaş dışında da görünür. Shadow DoT'ları ve kanama
+etkileri gibi düşmana uygulanan etkiler hedef koşullarını korur.
 Bu bir yenileme zamanı veya rotasyon tavsiyesi değildir; talent ve kendi caster
 filtreleri korunur. Healer grup HoT'larına genel eksiklik uyarısı eklenmez.
 
@@ -655,7 +735,7 @@ sayısal ve gölgesiz. Eski Rebound grupları kendiliğinden güncellenmez. Önc
 yedeği alıp yalnız ilgili Rebound spec grubunu çocuklarıyla kaldırarak
 `/rb → Auras` üzerinden yeniden import et; kişisel grupları silme.
 
-Hunter dışındaki paketlerde CD ve charge ikonları yalnız savaşta ve cooldown sırasında görünür.
+Hunter dışındaki paketlerde CD ve charge ikonları savaş dışında da bekleme süresi boyunca görünür.
 Ek salt-okunur gate, oyunun toplam base/charge/cooldown süresinde en az 45 saniye
 arar; kalan süreyi kullanmaz. Son 5 saniye kaybolmaz. Crusader Strike gibi kısa
 rotasyon CD'leri aksiyon barındadır. Süre bilinmiyorsa ikon gizlidir. Proc, DoT,

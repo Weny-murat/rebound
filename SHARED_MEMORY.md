@@ -1,7 +1,7 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **15 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.53.0 / oyun içi Plan + korunan Flutter web**.
+Son güncelleme: **17 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.59.3 / oyun içi Plan + korunan Flutter web**.
 Dal `main`. Güncel commit ve uzak dalı Git üzerinden doğrula.
 Kişisel `.vscode/` ve `tools/vmware-*` yardımcıları
 commit dışıdır. Kurulu WA 2.16.3/schema26; schema86 ev kaydı burada canlı kabul değildir.
@@ -53,6 +53,130 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
 
 ## Güncel uygulanmış durum
 
+## 0.59.3 — Boss sayaçları ve Dungeon Advice
+
+Git gönderimi öncesi 0.59.3 için 35 test betiği geçti. Harici schema86
+verisi gerektiren test hariç. ZIP içeriği kaynak dosyalarla eşleşti.
+
+TimerTools.lua sayaçları ikon ve yazılarla birlikte %10 büyüttü (231×22).
+GroupTools.lua taşıma alanı 231×95. Kayıtlı ölçek ve konum korunur.
+test_boss_mods.py boyut ve dört satır kontrolü ile test_group_tools.py
+simülasyonları geçti. ZIP güncellendi. Kurulu dosya hash'leri eşleşti.
+Yedek build/before-timer-size-20261217-173141. Canlı görünüm bekliyor.
+
+Kart 220×42. DungeonStops.lua renkli başlık, 2 birim çerçeve, yeşil kare,
+sarı çift çizgi, mavi kalkan ve kırmızı ok kullanır. Ok yön tavsiyesi vermez.
+Öncelikli plaka çizgisi 3 birim ve sabit. test_boss_mods.py beş örnekte
+şekil geçişlerini ve renk eşleşmesini kontrol eder.
+
+DungeonStops.lua tüm speclerde önceliğe ve bitiş zamanına göre tek kişisel
+öneri seçiyor. Diğer cast'ler isim plakalarında işaretleniyor. Canlı öneri
+için birim gerekiyor. Yalnız kritik öneriler sesli. CC/stun aynı NPC türünde
+başarı kaydı ister. Savunma 214003, 248133, 248184 ve mobun oyuncuyu
+hedeflemesiyle sınırlı. Bu hedef gerçek cast hedefinden farklı olabilir.
+LearningGuide.lua etkin tuşu okur. GroupTools.lua kart alanı 220×42.
+TimerTools.lua /rb test 20 saniye, beş örnek ve temsili tuşlar gösterir.
+README, USER_GUIDE, STATUS, TOC ve ZIP güncel. test_group_tools.py 36 spec
+katalog örneği, eşzamanlı cast, plaka, bağışıklık ve kesilme kontrolü içerir.
+test_learning_guide.py ve test_boss_mods.py kısayol ve demo akışını sınar.
+0.59.1'de 35 Python betiği geçti (harici schema86 hariç). 0.59.2'de
+DungeonStops.lua kart ve plaka renkleri yumuşatıldı. Başlık kontrastı
+6.09–7.32 aralığında hesaplandı. test_boss_mods.py renk sınırı ve
+test_group_tools.py Lua simülasyonları geçti. ZIP yeniden üretildi.
+Yerel Legion dosya hash'leri eşleşti. Yedek build/before-muted-advice-20261217-172946.
+Canlı zindan, plaka konumu ve beceri menzilleri doğrulanmadı.
+Kullanıcı Empowered Life Tap'in /reload ile savaş dışında düzeldiğini bildirdi.
+
+## 0.58.1 — ElvUI Auras ve kişisel buff takibi
+
+Warlock kaydında karaktere özel ElvUI Auras kapalıydı. LearningGuide.lua
+özel listeyi kaldırdı. Rebound profilinde ElvUI Auras açılır ve Blizzard
+kopyası gizlenir. ReboundGuideState.elvAuraBackup önceki ayarları saklar,
+profil çıkışında geri yükler. Savaşta değişiklik ertelenir. ElvUI gerekirse
+PRIVATE_RL gösterir. SavedVariables dosyaları elle düzenlenmedi.
+tools/test_player_auras.py kurulu ElvUI başlatıcısını sahte WoW API'leriyle
+çalıştırdı. Tek başlatma, profil değişimi ve savaş ertelemesi doğrulandı.
+AuraDefinitions,
+Auras, build_auras.py ve kapsam raporunda hedef gerektirmeyen bakım buff'ları
+savaş dışında da açık. Destro/Affliction Life Tap, Blood Bone Shield ve
+Enhancement Flametongue v14 yeniden import ister. Diğerleri v13.
+35 test betiği geçti (test_player_auras, test_auras, test_aura_catalog dahil).
+Harici schema86 testi hariç. Canlı kabul bekliyor. TOC, ZIP ve kılavuzlar
+güncel. Kurulu dosyalar hash ile eşleşti. Yedek build/before-native-elv-auras-20261217-164301.
+
+## 0.57.0 — WeakAuras v13
+
+Yerel v12 Havoc kaydında çok hedefli tetikleyici sıfır eşleşmede de görünür
+kalabiliyordu. AuraTemplates artık pozitif eşleşme ister. Havoc gerçek CD'yi
+45 saniye filtresinden bağımsız okur. 36 spec için içe aktarımda konumlar
+bir kez hesaplanır. Gizlenen ikonun yeri boş kalır. AuraDefinitions, üretici,
+TOC, ZIP, kılavuzlar ve testler güncellendi. V12 kullanıcıları ilgili grubu
+alt göstergeleriyle yedekleyip kaldırmalı ve yeniden aktarmalı.
+
+34 betik geçti. Yerel WA 2.16.3 eşleşme ve seçim koduyla sentetik olaylarda
+eski hata ve yeni etki → CD → gizli geçişi sınandı. 868 konum sabit.
+Schema86 testi harici kaynak eksikliğinden çalışmadı. Canlı hedef değişimi,
+erken ölüm ve Wreak Havoc kontrolü bekliyor. Legion dosyaları hash ile
+doğrulandı. Yedek build/before-fixed-auras-20261217-163142.
+
+## 0.56.0 — WeakAuras v12
+
+AuraDefinitions, AuraTemplates, Auras ve build_auras.py güncellendi. 36 spec
+1021 ham tanımdan 153 eşleşmeyi tek ikonda birleştirip 868 gösterge kurar.
+WA ilk aktif tetikleyicisi önce etkiyi, sonra kalan CD'yi seçer. Havoc,
+Dark Pact, Unending Resolve ve Soul Harvest aynı kuralda. Pet stack ve charge
+metinleri ayrı köşelerde. Kanal çubukları ve eksik bakım uyarıları bağımsız.
+Eski gruplar kullanıcı tarafından ilgili spec için silinip yeniden aktarılmalı.
+TOC, ZIP ve kılavuzlar güncel. 34 test betiği geçti, harici schema86 testi
+hariç. Kurulu WA 2.16.3 seçici kodu sentetik durumlarla sınandı. Canlı oyunda
+erken ölüm, hedef değişimi ve etkiden CD'ye geçiş kontrolü bekliyor. Legion
+kurulumu hash ile doğrulandı. Yedek build/before-unified-auras-20261217-162222.
+
+## 0.55.1 — Havoc ve Warlock beşinci talent sırası
+
+AuraTemplates / AuraDefinitions ve build_auras.py ile Hunter dışı v10
+paketlerde showOnCooldown savaş bitince yükten düşmez. Havoc aktif göstergesinde
+NPC adı kalktı. Hunter v13 hazır ikonları değişmedi. Eski WA grubu otomatik
+yazılmaz. Kullanıcı yalnız ilgili grubu çocuklarıyla silip tekrar import etmeli.
+ActionSlots / LearningGuide üç Warlock spec'inde RB_T…R5 için Demon Skin pasif
+tooltip'i ekler. Etkin düzende yalnız tam eşleşen eski makro savaş dışında
+yerinde güncellenir. Burning Rush ve Dark Pact aynı makronun aktif dalları.
+34 betik geçti. test_action_slots, test_aura_catalog ve test_auras güncel.
+Yerel WA 2.16.3 kodu taklit verilerle çalıştı, schema86 kaynağı yok.
+Canlı sunucu ve pasif tooltip henüz doğrulanmadı. TOC, ZIP ve kılavuzlar güncel.
+Legion dosyaları kaynakla eşleşti. Yedek build/before-havoc-20261217-161029.
+
+## 0.55.0 — Ortak ElvUI çerçeve düzeni
+
+GroupTools.lua içinde G:Style yönetilen görünümün tek kaynağı. LearningGuide.lua
+yalnız grup araçları kapalıyken eski sabit konumları kullanıyor. Rebound profilinde
+1920 × 1080 mantıksal alan referanslı ölçek, ortak font ve sağlık dokusu, %90
+grup opaklığı, menzil solukluğu kapalı, grup boyuna göre görünürlük kullanılır.
+Eski sürümde moved işareti olmayan grup konumları geçişte değişebilir.
+Yeni elle taşıma, boyut ve opaklık değişiklikleri lokaldir. Global UI ölçeği
+ve diğer profiller değiştirilmez. TOC, ZIP, README, STATUS ve kılavuz güncellendi.
+test_group_tools.py iki başlangıç profili, 900/1080/1200/1440 yükseklikleri,
+özel ayar ve geri dönüşü sınar. Gerçek parti ve raid titremesi canlı doğrulanmadı.
+34 test betiği geçti. Harici schema86 kaynağı gereken test_auras_modern hariç.
+Legion kurulumunda dosya hash'leri eşleşti. Yedek build/before-shared-frames-20261217-154556.
+
+## 0.54.0 — Parti sayaçları ve ElvUI
+
+Başlangıçta main ve origin/main 9444af5, kurulu Bridge kaynakla aynıydı.
+GroupTools.lua artık kendi seçili talentlerini ve kullanım haklarını, diğer
+oyuncuların hazır inspect verisini ve görülen cast'leri kullanır. İnceleme
+başlatmaz. AMS ve Dark Pact dahil 11 ID eklendi. Gecikmeli interrupt/dispel
+sonucu aktif sayacı uzatmaz. Grup can dokusuna periyodik alfa yazımı ve sabit
+ikonları gizleyip tekrar konumlandırma kaldırıldı. Threat için HEALTHBORDER.
+TOC, ZIP, README, STATUS ve Türkçe kılavuz güncel. Kurulu Legion dosyaları
+hash ile eşleşti. Yedek build/before-party-cd-20261217-153330.
+
+tools/test_group_tools.py dahil 34 test betiği geçti. Schema86 kaynağı
+olmadığından test_auras_modern çalıştırılmadı. tools/audit_group_cooldowns.py
+ile SimC 735-02 build 25901 temel sürelerinin 92/94'ü eşleşti. 119910 ve
+171140 için sonuç yok. Sunucu değişiklikleri ve CD azaltmaları doğrulanmadı.
+Canlı parti ve raid titremesi, talent geçişi ve AMS kontrolü bekliyor.
+
 ## 0.53.0 — Doğrudan Utility yerleştirme ve ana sıra
 
 NativeWorkspace.lua, PlannerUI.lua ve LearningGuide.lua ile /rb → Mounts / Utility
@@ -87,13 +211,13 @@ hedef seçildiğinde opaklık ve pet yazılarını kontrol et.
 GroupTools.lua içinde /rb move → Party, Raid veya Raid 40 seçilince Width,
 Height, Opacity (%20–100) açılır. Reset yalnız bu üç alanı seçilen grup
 için sıfırlar. ElvUI Rebound profili grup ölçülerini ve opaklığı paylaşır.
-Üst çerçevenin opaklığı kullanılır, üyenin menzil solukluğu korunur.
+Üst çerçevenin opaklığı kullanılır. 0.55.0 ile menzil solukluğu kapatıldı.
 LearningGuide.lua tekrar uygulamada ölçüleri korur. TOC, ZIP, README, STATUS,
 USER_GUIDE ve test_group_tools.py güncellendi. Yerelde 34 betik geçti
 (harici modern WA hariç). Lua mock testleri boyut, opaklık, profil değişimi,
 savaş ve grup sıfırlamayı kapsar. ZIP ve Legion dosyaları kaynakla eşleşti.
 Yedek build/before-frame-size-20261215-141621. Canlı kabul bekliyor.
-/reload ardından gerçek grupta boyut, menzil solukluğu ve kayıt kontrolü yap.
+/reload ardından gerçek grupta boyut, sabit opaklık ve kayıt kontrolü yap.
 
 ## 0.49.0 — ElvUI grup konumları
 
@@ -141,7 +265,7 @@ Canlı kabul yapılmadı. 0.46.0'dan /reload ile geçip /rb test pt ve
 ReboundBridge.lua, GroupTools.lua ve TimerTools.lua ile /rb test pt (party),
 raid, raid40 ve Boss mods ekranında 5/20/40 kişi örneği eklendi. /rb test
 tek başına eski uyarı demosu. Açıkken aynı komut veya /rb test kapatır.
-12 saniye veya savaş başlangıcında örnekler temizlenir. ElvUI HeaderConfig
+20 saniye veya savaş başlangıcında örnekler temizlenir. ElvUI HeaderConfig
 korumalı birimleri değiştirdiği için kullanılmadı. Rebound kendi temsili
 çerçevelerini üretir ve gerçek CD çizim kodunu kullanır. Özel dizilim ve
 canlı görsel sonuç doğrulanmadı. TOC, test_group_tools.py, README, durum,
@@ -204,7 +328,7 @@ testleri tekrar geçti. Host hash eşleşti. Yedek build/before-portraits-202612
 
 ## 0.41.0 — Kişisel sesler ve HUD önizlemesi
 
-ReboundBridge.lua /rb test komutunu 12 saniyelik görsel ve sesli denemeye,
+ReboundBridge.lua /rb test komutunu görsel ve sesli denemeye,
 eski Destruction sonuçlarını /rb test results komutuna yönlendirir. TimerTools,
 DungeonStops ve TOC değişti. Boss mods → Test bars aynı HUD üzerinde çalışır.
 Cue*.ogg dört İngilizce yerel Zira sesi ve üretilmiş sayaç tonu içerir.
@@ -291,7 +415,7 @@ raid/raid40 konumu, pet ve spec geçişi ve M+ bitiş raporu bekliyor.
 
 BM schema26 kayıtlarında v9 grup ve 22 çocuk var. Kısa CD filtresi Kill
 Command ve Dire Beast'i eliyordu. Focus'un görünmeme nedeni canlı doğrulanmadı.
-Kullanıcı oyunu öne getirmememizi istedi. Hunter v11 şablonları için yalnız
+Kullanıcı oyunu öne getirmememizi istedi. Hunter v13 şablonları için yalnız
 ilgili Rebound grubu yedeklenip /wa üzerinden yeniden import edilmeli.
 build_auras.py, AuraDefinitions, AuraTemplates, aura-coverage güncellendi.
 Focus yalnız Power kullanır. Üç Hunter spec'inde takip edilen CD'ler savaşta

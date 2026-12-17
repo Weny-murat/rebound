@@ -37,7 +37,8 @@ for name in ('AuraDefinitions.lua','AuraTemplates.lua','Auras.lua'):
 g=runtime.globals()
 assert set(g.ReboundAuraPackages.keys())=={v['id'] for v in catalog.values()}
 assert len(audit['packages'])==36 and sum(len(p['talents']) for p in audit['packages'])==756
-seen_ids=set();seen_uids=set();group_count=0;tracker_count=0
+seen_ids=set();seen_uids=set();group_count=0;tracker_count=0;merged_count=0
+personal=set()
 for label,record in catalog.items():
     sid=record['id'];defs=g.ReboundAuraPackages[sid]
     g.specId=sid;g.specIndex=defs.specIndex;g.className=defs['class']
@@ -63,6 +64,26 @@ for label,record in catalog.items():
         anchor=definition.castId in {253:{34026,120679,217200},254:{204147,214579},255:{190928,202800,200163,212436}}.get(sid,set()) and definition.kind=='cooldown'
         hunter_cd=defs['class']=='HUNTER' and definition.kind=='cooldown'
         assert bool(definition.combatAnchor)==anchor
+        if definition.recharge:
+            merged_count+=1
+            cd=definition.recharge
+            anchor=bool(cd.combatAnchor)
+            ts=display.triggers
+            assert not any(d.key==cd.key for d in defs.trackers.values()),(label,cd.key)
+            assert ts.activeTriggerMode==-10 and ts.disjunctive=='custom'
+            assert ts[1].trigger.type=='aura2' and ts[2].trigger.spellName==definition.castId
+            assert ts[2].trigger.event=='Cooldown Progress (Spell)' and not ts[2].trigger.use_showgcd
+            alive=len(ts) if definition.kind=='multi_aura' else len(ts)-1
+            assert ts[alive].trigger.use_alive and display.load.use_combat is None
+            visible=runtime.eval(ts.customTriggerLogic)
+            for active,recharging,gate,wanted in [(True,True,True,True),(True,False,False,True),
+                    (False,True,True,True),(False,False,True,False),(False,True,False,False)]:
+                values=[active,recharging]+[True]*(alive-2)
+                if alive<len(ts):values.append(gate)
+                else:wanted=active or recharging
+                assert bool(visible(runtime.table_from(values)))==wanted,(label,cd.key)
+                values[alive-1]=False
+                assert not visible(runtime.table_from(values))
         if hunter_cd:
             assert display.load.use_combat and trigger.genericShowOn=='showAlways'
             assert len(display.triggers)==2 and display.triggers[2].trigger.event=='Conditions'
@@ -79,10 +100,17 @@ for label,record in catalog.items():
         secondary=not anchor and definition.kind in ('cooldown','charges','item_cd','service_cd')
         assert display.reboundAura.lane==('cooldown' if secondary else 'core' if anchor else 'mechanic')
         if secondary:
-            assert display.width==24 and display.height==24 and display.load.use_combat
+            assert display.width==24 and display.height==24 and display.load.use_combat==(True if hunter_cd else None)
             assert trigger.genericShowOn==('showAlways' if hunter_cd else 'showOnCooldown')
-        if definition.auraId in MAINTENANCE_AURAS and sid not in (267,269,251):
-            assert display.load.use_combat and trigger.matchesShowOn=='showAlways'
+        if definition.missing and trigger.unit=='player':
+            personal.add((sid,definition.auraId))
+            assert defs.templateVersion==14 and display.load.use_combat is None
+            assert trigger.matchesShowOn=='showAlways' and trigger.ownOnly
+            assert len(display.triggers)==2 and display.triggers[2].trigger.use_alive
+            assert any(sub.text_text=='%p' for sub in display.subRegions.values())
+            assert display.conditions[1].changes[3].value=='Missing'
+        elif definition.auraId in MAINTENANCE_AURAS and sid not in (267,269,251):
+            assert trigger.unit=='target' and display.load.use_combat and trigger.matchesShowOn=='showAlways'
             assert trigger.ownOnly and display.conditions[1].check.variable=='buffed'
         if trigger.event=='Cooldown Progress (Spell)' and defs['class']=='DEATHKNIGHT':
             assert trigger.use_matchedRune,(label,definition.key,'Rune starvation must not become spell cooldown')
@@ -142,7 +170,9 @@ assert not allowed and 'Specialization changed' in message
 # Rejected stale review never invokes WA.Import.
 assert runtime.eval('function(a,b) return a==b end')(g.lastPayload,prior)
 assert g.ReboundAuras.OpenImport(g.ReboundAuras,251)[0]
-print(f'PASS: {group_count} independent spec packages, {tracker_count} trackers, 756 talent records, exact source/spec gates, unique IDs, isolated builds and healer/tank mechanic regressions (mocks).')
+assert merged_count==153
+assert personal=={(267,235156),(265,235156),(250,195181),(263,194084)}
+print(f'PASS: {group_count} independent spec packages, {tracker_count} trackers, {merged_count} unified timers, 756 talent records, exact source/spec gates, unique IDs, isolated builds and healer/tank mechanic regressions (mocks).')
 
 for p in audit['packages']:
     assert p['gaps'] and p['liveAcceptance']=='pending' and p['gearSetCoverage']=='pending'

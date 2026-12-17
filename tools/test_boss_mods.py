@@ -22,6 +22,9 @@ frames={}
 function CreateFrame(_,_,parent)
  local f={shown=true,Hide=function(s)s.shown=false end,Show=function(s)s.shown=true end,
   SetPoint=function(s,p,ref,anchor,x,y)s.point=p;s.x=x;s.y=y end,
+  SetSize=function(s,w,h)s.width=w;s.height=h end,
+  SetScale=function(s,v)s.scale=v end,
+  SetColorTexture=function(s,r,g,b)s.rgb={r,g,b} end,
   SetText=function(s,v)s.value=v end,SetScript=function(s,k,v)s[k]=v end,
   CreateTexture=CreateFrame,CreateFontString=CreateFrame}
  setmetatable(f,{__index=function()return nop end})
@@ -112,22 +115,45 @@ t.view:OnClick();assert(t.value==25)
 local last=b:Data().rows[250]
 t:Test();frames[2]:OnUpdate(.1);assert(t.visible and t.sample.shown)
 local hud=frames[2]
+assert(hud.width==231 and hud.height==95)
+assert(frames[3].scale==1.1 and math.abs(frames[3].width*frames[3].scale-hud.width)<.01)
+assert((3*22+frames[3].height)*frames[3].scale<=hud.height)
 assert(hud.point=='TOP' and hud.x==960+284 and hud.y==screenHeight/2+164)
 for _,height in ipairs({720,768,900,1080}) do
  screenHeight=height;hud:OnEvent('DISPLAY_SIZE_CHANGED')
- assert(hud.x-105>476 and hud.y==height/2+164 and hud.y<=height)
+ assert(hud.x-hud.width/2>476 and hud.y==height/2+164 and hud.y<=height)
 end
 assert(t.sample.point=='TOP' and t.sample.x==960-86 and t.sample.y==screenHeight/2+178 and t.sample.clock.value=='4.0')
+local function style(action,count,dominant)
+ local card=t.sample
+ assert(card.title.value==action)
+ for i=1,5 do assert(card.symbol[i].shown==(i<=count)) end
+ for i=1,3 do
+  assert(card.band.rgb[i]==card.edge.rgb[i] and card.band.rgb[i]==card.progress.rgb[i])
+  assert(card.band.rgb[dominant]>=card.band.rgb[i] and card.band.rgb[i]<=.78)
+ end
+end
+style('INTERRUPT',1,2)
 assert(frames[3].name.value==t.demo[1].label)
 now=now+2;frames[2]:OnUpdate(.1)
 now=now+2;frames[2]:OnUpdate(.1);assert(frames[3].name.value==t.demo[2].label)
+style('STUN',2,1)
 t.demo[4]={duration=1,due=now+1,label='New',spell=123,warned=true}
 frames[2]:OnUpdate(.1);assert(frames[3].name.value==t.demo[2].label and frames[15].name.value=='New')
-for i=1,80 do now=now+.1;frames[2]:OnUpdate(.1) end
+for i=1,80 do
+ now=now+.1;frames[2]:OnUpdate(.1)
+ if i==50 then style('MOVE',5,1) end
+end
 now=now+.2;frames[2]:OnUpdate(.2)
-assert(table.concat(cues,',')=='Interrupt,Soon,Stun,Soon,Watch,Soon',table.concat(cues,','))
+style('DEFENSIVE',3,3)
+assert(t.sample.title.value=='DEFENSIVE' and t.sample.key.value=='Q')
+now=now+4;frames[2]:OnUpdate(.1)
+style('CC',2,1)
+assert(t.sample.title.value=='CC' and t.sample.key.value=='M4')
+now=now+4;frames[2]:OnUpdate(.1)
+assert(table.concat(cues,',')=='Interrupt,Soon,Stun,Soon,Watch,Soon,Watch,Control',table.concat(cues,','))
 assert(not t.visible and not t.sample.shown and t.frame.shown and last==b:Data().rows[250])
-t.audio:OnClick();t:Test();assert(#cues==6)
+t.audio:OnClick();t:Test();assert(#cues==8)
 function InCombatLockdown()return true end
 frames[2]:OnUpdate(.1);assert(not t.demo and not t.frame.shown)
 function InCombatLockdown()return false end
