@@ -216,7 +216,11 @@ local members,owners={},{}
 local function enabled() return not ReboundSettings or ReboundSettings.groupTools~=false end
 local function profile()
  local E=ElvUI and ElvUI[1]
- if E and E.initialized and E.data and E.data:GetCurrentProfile()=='Rebound' then return E.data.profile,E end
+ if not (E and E.initialized and E.data) then return end
+ local name,db=E.data:GetCurrentProfile(),E.data.profile
+ if name=='Rebound' or (name=='Rebound Compact' and db and db.reboundCompact==1 and db.reboundPve) then
+  return db,E
+ end
 end
 local frameTypes={
  player={key='player',name='Player',width=170,height=34,minW=140,maxW=320,minH=30,maxH=72},
@@ -288,6 +292,17 @@ function G:Style(db,r,on)
  local function set(path,value)
   local t,k=field(db,path)
   if not t then return end
+  -- Local PvE owns its solo geometry. Keep the new group layout and controls.
+  if db.reboundPve then
+   local unit=path:match('^unitframe%.units%.([a-z]+)%.')
+   if unit=='player' or unit=='target' or unit=='pet' or unit=='targettarget' or unit=='focus' then
+    if path:match('%.portrait%.width$') and (unit=='player' or unit=='target') then
+     value=insetWidth(db.unitframe.units[unit].height)
+    else return end
+   end
+   local mover=path:match('^movers%.ElvUF_(%a+)Mover$')
+   if mover and mover~='Party' and mover~='Raid' then return end
+  end
   local old=backup[path]
   if old and old.applied~=t[k] then
    if not migrate then return end
@@ -884,12 +899,17 @@ local function drawRaid(rows,now,x,top)
  if #list>7 then label(x,top-7*(size+2)-8,size+84,16).text:SetText('+'..(#list-7)..' more') end
 end
 -- Keep the inset opaque. The underlying portrait is never used as artwork.
+local function iconProfile()
+ local db=profile()
+ if db and (enabled() or db.reboundPve) then return db end
+end
+local atlas='Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes'
 local function classIcon(f,unit,db)
  if not f then return end
  local config=db and db.unitframe and db.unitframe.units and db.unitframe.units[unit]
  local slot=config and config.portrait
  local icon=f.reboundClassIcon
- if not (slot and slot.enable and slot.style=='2D' and not slot.overlay and (slot.width==32 or slot.width==insetWidth(config.height))
+ if not (slot and slot.enable and slot.style=='2D' and not slot.overlay and (db.reboundPve or slot.width==32 or slot.width==insetWidth(config.height))
   and f.Portrait2D and f.Portrait==f.Portrait2D and not f.USE_PORTRAIT_OVERLAY) then
   if icon then icon:Hide();f.reboundInset:Hide();f.reboundLevel:Hide() end
   return
@@ -900,7 +920,7 @@ local function classIcon(f,unit,db)
   inset:SetColorTexture(.047,.056,.072,1)
   f.reboundInset=inset
   icon=f:CreateTexture(nil,'OVERLAY',nil,5)
-  icon:SetTexture('Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes')
+  icon:SetTexture(atlas)
   icon:SetAllPoints(inset)
   icon:SetVertexColor(.82,.82,.82)
   f.reboundClassIcon=icon
@@ -911,8 +931,14 @@ local function classIcon(f,unit,db)
  local _,class=UnitClass(unit)
  local coords=UnitIsPlayer(unit) and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
  if coords then
+  icon:SetTexture(atlas)
   f.reboundLevel:Hide()
   icon:SetTexCoord(coords[1]+.015,coords[2]-.015,coords[3]+.015,coords[4]-.015)
+  icon:Show()
+ elseif db.reboundPve and unit=='target' then
+  f.reboundLevel:Hide()
+  icon:SetTexture('Interface\\TargetingFrame\\UI-TargetingFrame-Skull')
+  icon:SetTexCoord(0,1,0,1)
   icon:Show()
  else
   icon:Hide()
@@ -961,7 +987,7 @@ local function compactText(label,on,wanted)
 end
 local function mainFrame(f,unit,db)
  if not f then return end
- classIcon(f,unit,db)
+ classIcon(f,unit,iconProfile())
  shade(f.Health,db)
  shade(f.Power,db,true)
  local cfg=db and db.unitframe and db.unitframe.units[unit]
@@ -1399,7 +1425,7 @@ for _,name in ipairs({'PLAYER_ENTERING_WORLD','GROUP_ROSTER_UPDATE','PLAYER_SPEC
  'UI_SCALE_CHANGED','DISPLAY_SIZE_CHANGED','PLAYER_REGEN_ENABLED','UNIT_PET','INSPECT_READY','PLAYER_TARGET_CHANGED','PLAYER_TALENT_UPDATE'}) do events:RegisterEvent(name) end
 events:SetScript('OnEvent',function(_,event,...)
  if event=='PLAYER_TARGET_CHANGED' then
-  classIcon(ElvUF_Target,'target',enabled() and profile())
+  classIcon(ElvUF_Target,'target',iconProfile())
   return
  end
  if event=='COMBAT_LOG_EVENT_UNFILTERED' then
@@ -1451,7 +1477,7 @@ events:SetScript('OnUpdate',function(_,dt)
   else events:UnregisterEvent('COMBAT_LOG_EVENT_UNFILTERED') end
   active=listen
  end
- if changed or (db and enabled()) or used>0 or next(alpha) then G:Draw() end
+ if changed or (db and (enabled() or db.reboundPve)) or used>0 or next(alpha) then G:Draw() end
  if check>=2 then
   check=0
   if G.frame and G.frame:IsShown() then

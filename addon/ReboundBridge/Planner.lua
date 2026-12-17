@@ -193,11 +193,38 @@ function api:Generate(d,actions)
  end
  return result
 end
+-- Compatibility with the uncommitted local 0.25 planner. Keep its source
+-- records intact, and expose custom macros as protected imported actions.
+local function migrateLocal025(db)
+ if not db.local025ModesMigrated then
+  for sid,modes in pairs(db.modes or {}) do
+   db.modeDrafts[sid]=db.modeDrafts[sid] or {}
+   for _,mode in ipairs({'raid','dungeon'}) do
+    if modes[mode] and not db.modeDrafts[sid][mode] then db.modeDrafts[sid][mode]=copy(modes[mode]) end
+   end
+  end
+  db.local025ModesMigrated=true
+ end
+end
+local function migrateLocalMacros(d)
+ if d.local025MacrosMigrated or not d.macros then return end
+ local function encode(s)return (s:gsub('.',function(c)return string.format('%02X',string.byte(c))end))end
+ d.macroActions=d.macroActions or {};d.explicitExcluded=d.explicitExcluded or {}
+ for id,m in pairs(d.macros) do
+  if not d.macroActions[id] and type(m.name)=='string' and type(m.body)=='string' then
+   d.macroActions[id]={name=m.name,prefix='CUSTOM:'..encode(m.name)..':'..encode(m.body)}
+   d.locks[id]=true;d.included[id]=true
+   if m.replaces then d.explicitExcluded[m.replaces]=true end
+  end
+ end
+ d.local025MacrosMigrated=true
+end
 function api:Draft(requestedMode)
  local sid=spec();if not ReboundPlannerData[sid] then error('Select a supported specialization.') end
  ReboundPlannerDB=ReboundPlannerDB or {drafts={}}
  local db=ReboundPlannerDB
  db.modeDrafts=db.modeDrafts or {};db.selectedMode=db.selectedMode or {}
+ migrateLocal025(db)
  db.modeDrafts[sid]=db.modeDrafts[sid] or {}
  local legacy=db.drafts[sid]
  if legacy and not db.modeDrafts[sid][legacy.mode or 'raid'] then db.modeDrafts[sid][legacy.mode or 'raid']=legacy end
@@ -212,6 +239,7 @@ function api:Draft(requestedMode)
  end
  db.drafts[sid]=d -- compatibility alias for the currently selected mode
  d.utility=d.utility or {};d.imported=d.imported or {};d.macroActions=d.macroActions or {}
+ migrateLocalMacros(d)
  if d.plannedTalents then return d end
  d.talents={};d.talentSpells={}
  local group=GetActiveSpecGroup and GetActiveSpecGroup() or 1

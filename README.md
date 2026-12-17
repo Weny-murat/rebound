@@ -23,8 +23,11 @@ See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
 templates and spec-specific groups. Bridge 0.59.3 offers **all 36 Legion specs**
 through `/rb → WeakAuras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
-Windwalker's last-attack reminder includes one custom Lua trigger; other trackers
-use native aura/resource triggers. Custom Lua filters short cooldowns and provides compact
+For a matching older schema 86 group, use **Update WA package** and confirm
+**Update** in WeakAuras. Keep **Conditions**, **Display**, **Trigger** and
+**Load Conditions** selected. Leave **Size & Position** unchecked to keep placement.
+[Destruction v19](docs/WEAKAURAS_DESTRUCTION.tr.md) uses ReboundBridge for queued
+SFX voice reminders. Custom Lua also handles talent checks and Windwalker's last attack. Custom Lua filters short cooldowns and provides compact
 fixed positions across target and proc changes (32px mechanics, separate 24px recharge icons, 4px gaps). See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)
 for the 756-talent inventory and explicit mechanic gaps. Package availability does
 not imply exhaustive mechanic or live-client certification. Installation finishes in WeakAuras.
@@ -165,9 +168,7 @@ countdowns and dungeon alerts for 20 seconds. Repeat to stop. Voice cues and
 the two-second chime use bundled Ogg files on the SFX channel. Toggle them
 with **Sound on/off**. The Destruction results command is `/rb test results`.
 
-Use /reload after upgrading from 0.47.x through 0.59.2. To update existing
-WeakAuras, back up and remove only the relevant Rebound spec group and its
-children, then import again from /rb > Auras. Non-Hunter cooldowns remain
+Use /reload after upgrading from 0.47.x through 0.59.2. For existing groups, follow the WeakAuras update steps above. Non-Hunter cooldowns remain
 visible while recharging after combat. Havoc uses one icon for the effect and remaining cooldown, without the NPC name.
 The Warlock tier 5 macro shows Demon Skin as a passive tooltip and casts only
 Burning Rush or Dark Pact when selected.

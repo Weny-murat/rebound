@@ -42,6 +42,28 @@ end
 local function trigger(data,t)
   data.triggers[#data.triggers+1]={trigger=t,untrigger={}}
 end
+-- Legion ports can ignore legacy talent indexes. Check the learned spell and
+-- the actual player aura independently, so the two reminders cannot coexist.
+local function petReminder(data,wantSacrifice)
+  local source=[=[function()
+    local spec=GetSpecialization()
+    if not spec or GetSpecializationInfo(spec)~=267 then return false end
+    for i=1,255 do
+      local name,_,_,_,_,_,_,_,_,_,id=UnitBuff('player',i)
+      if not name then break end
+      if id==196099 or id==108503 then return false end
+    end
+    local group=GetActiveSpecGroup() or 1
+    local sacrifice=IsPlayerSpell(108503)
+    for col=1,3 do
+      local _,_,_,selected,_,spell=GetTalentInfo(6,col,group)
+      if selected and spell then sacrifice=spell==108503;break end
+    end
+    return ]=]
+  trigger(data,{type='custom',custom_type='status',check='event',
+    events='UNIT_AURA:player UNIT_PET:player PLAYER_TALENT_UPDATE ACTIVE_TALENT_GROUP_CHANGED PLAYER_SPECIALIZATION_CHANGED SPELLS_CHANGED PLAYER_ENTERING_WORLD',
+    custom=source..(wantSacrifice and 'sacrifice' or 'not sacrifice')..' end'})
+end
 local function durationGate(data,checks)
   trigger(data,{type='custom',custom_type='status',check='event',
     events='SPELL_UPDATE_COOLDOWN SPELL_UPDATE_CHARGES SPELLS_CHANGED PLAYER_TALENT_UPDATE',
@@ -87,8 +109,14 @@ local function combineEffect(data,def,defs,hunter)
   end
   if charges then
     local time=data.subRegions[#data.subRegions]
-    time.text_anchorPoint='CENTER';time.text_fontSize=10
+    time.text_anchorPoint=#data.subRegions==2 and 'CENTER' or 'INNER_TOPRIGHT';time.text_fontSize=10
     local count=text('%{2.charges}/%{2.maxCharges}','INNER_BOTTOMLEFT',9)
+    -- Fit stacks, duration and charges in three distinct bands (Dire Frenzy).
+    if #data.subRegions==2 then
+      data.subRegions[1].text_fontSize=8
+      time.text_fontSize=8
+      count.text_fontSize=8
+    end
     count.text_color={.25,.9,1,1}
     data.subRegions[#data.subRegions+1]=count
     if not hunter then
@@ -97,15 +125,32 @@ local function combineEffect(data,def,defs,hunter)
     end
   end
 end
+-- Use native WA condition transitions, including for effects sharing a CD icon.
+local destroSounds={
+  soul_shards='RobotBlip.ogg', low_mana='HeartbeatSingle.ogg',
+  havoc_active='DoubleWhoosh.ogg', harvest_buff='AcousticGuitar.ogg',
+  conflagration_proc='Glass.mp3',
+}
+local function destroSound(data,key)
+  local file=destroSounds[key]
+  if not file then return end
+  local active=key=='soul_shards' and {trigger=1,variable='power',op='>=',value=5}
+    or {trigger=1,variable='show',value=1}
+  data.conditions[#data.conditions+1]={
+    check={trigger=-2,variable='AND',checks={{trigger=-1,variable='incombat',value=1},active}},
+    changes={{property='sound',value={sound_type='Play',sound_channel='SFX',
+      sound=[[Interface\AddOns\WeakAuras\Media\Sounds\]]..file}}},
+  }
+end
+local function missingLabel(defs)
+  if defs.specId==267 then return {property='sub.1.text_visible',value=false} end
+  return {property='sub.1.text_text',value='Missing'}
+end
 local function shardVisual(data)
   -- Keep the native fractional Power trigger. The four boundaries mark whole
   -- shards without new children, custom scripts, or changes to the import graph.
   local width,height=tonumber(data.width),tonumber(data.height)
   if not width or width<=0 or not height or height<=0 then error('Invalid Soul Shard bar dimensions.') end
-  local label=data.subRegions[2]
-  label.text_anchorPoint='CENTER'; label.text_selfPoint='CENTER'
-  label.text_anchorXOffset=0; label.text_anchorYOffset=0
-  label.text_fontSize=11
   for i=1,4 do
     local divider=text('|','CENTER',height+8)
     divider.text_fontType='None'; divider.text_color={0.02,0.02,0.03,1}
@@ -123,7 +168,7 @@ function ReboundAuraTemplates:Build(defs)
   group.grow='CUSTOM'; group.customGrow=ReboundAuraTemplates.fixedGrow
   group.sort='none'; group.animate=false; group.useLimit=false
   group.space=4; group.rowSpace=4; group.columnSpace=4
-  group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Built-in triggers only; live acceptance pending.'
+  group.desc=defs.summary or 'Rebound Destruction: resources, talent-gated Life Tap/Backdraft/Eradication, Havoc, combat cooldowns, defenses and preparation. Independent of personal aura packs. Includes read-only talent and pet checks.'
   local children={}
   for _,def in ipairs(defs.trackers) do
     local data=base(def,(def.kind=='power' or def.kind=='channel' or def.kind=='resource') and 'aurabar' or 'icon',defs)
@@ -133,7 +178,7 @@ function ReboundAuraTemplates:Build(defs)
     if def.kind=='power' then
       data.width=240; data.height=22; data.icon=false; data.texture='Blizzard'
       data.orientation='HORIZONTAL'; data.barColor={0.65,0.25,0.9,1}; data.backgroundColor={0.05,0.03,0.08,0.8}
-      data.subRegions={{type='aurabar_bar'},text('Soul Shards: %power / %t')}
+      data.subRegions={{type='aurabar_bar'}}
       trigger(data,{type='status',event='Power',unevent='auto',use_unit=true,unit='player',
         use_powertype=true,powertype=def.powerType,use_showCost=false})
       shardVisual(data)
@@ -149,7 +194,7 @@ function ReboundAuraTemplates:Build(defs)
         unit='target',use_health=true,health_operator='>',health='0'})
       data.conditions={{check={trigger=1,variable='buffed',value=0},changes={
         {property='desaturate',value=true},{property='color',value={1,0.25,0.25,1}},
-        {property='sub.1.text_text',value='Missing'},
+        missingLabel(defs),
       }}}
     elseif def.kind=='charges' and not def.label then
       data.xOffset=-36; data.yOffset=-42; data.displayIcon=def.castId and GetSpellTexture(def.castId)
@@ -206,7 +251,7 @@ function ReboundAuraTemplates:Build(defs)
         if def.missing then
           data.conditions={{check={trigger=1,variable='buffed',value=0},changes={
             {property='desaturate',value=true},{property='color',value={1,0.25,0.25,1}},
-            {property='sub.1.text_text',value='Missing'},
+            missingLabel(defs),
           }}}
         end
         if def.missingOnly then data.subRegions[1].text_text='Missing'; data.color={1,0.4,0.2,1} end
@@ -259,6 +304,9 @@ function ReboundAuraTemplates:Build(defs)
         trigger(data,{type='status',event='Cooldown Progress (Item)',unevent='auto',itemName=def.itemId,
           use_genericShowOn=true,genericShowOn='showOnCooldown'})
       else error('Unsupported Rebound aura template: '..tostring(def.kind)) end
+      if defs.specId==267 and (def.key=='pet_missing' or def.key=='sacrifice') then
+        petReminder(data,def.key=='sacrifice')
+      end
       -- Do not warn a dead/ghost player to maintain buffs, mana or preparation.
       -- Focus has no maintenance warning. Let the native Power trigger drive
       -- the bar independently of the mount / vehicle Conditions trigger.
@@ -267,6 +315,11 @@ function ReboundAuraTemplates:Build(defs)
       end
     else
       error('Unsupported Rebound aura template: '..tostring(def.kind))
+    end
+    -- Standalone warning icons already convey their state through color.
+    if defs.specId==267 and (def.missingOnly or def.kind=='low_mana' or
+        def.kind=='pet_missing' or def.kind=='item_missing') then
+      data.subRegions={}
     end
     -- Shared visual policy for every spec: icons communicate spells; only
     -- state (time, stacks, counts and warnings) uses text.
@@ -336,6 +389,7 @@ function ReboundAuraTemplates:Build(defs)
     end
     data.xOffset=0; data.yOffset=0
     data.reboundAura.layout=def.kind=='rune' and 'rune' or data.regionType=='aurabar' and 'bar' or 'icon'
+    if defs.specId==267 then destroSound(data,def.key) end
     children[#children+1]=data
   end
   self:AssignSlots(children,hunter)

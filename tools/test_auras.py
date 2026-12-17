@@ -57,7 +57,7 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==14)
+  assert(data.internalVersion==26 and data.reboundAura.version==19)
   assert(not data.load.use_combat)
 end
 for i,data in ipairs(p.c) do
@@ -65,10 +65,10 @@ for i,data in ipairs(p.c) do
 end
 local power=p.c[1].triggers[1].trigger
 assert(power.event=='Power' and power.powertype==7 and power.unit=='player')
-assert(p.c[1].subRegions[2].text_text:find('%%power')) -- no integer stacks formatter
-assert(#p.c[1].subRegions==6 and p.c[1].subRegions[2].text_anchorYOffset==0)
+assert(p.c[1].subRegions[1].type=='aurabar_bar')
+assert(#p.c[1].subRegions==5)
 for i=1,4 do
-  local divider=p.c[1].subRegions[i+2]
+  local divider=p.c[1].subRegions[i+1]
   assert(divider.text_text=='|')
   assert(math.abs(divider.text_anchorXOffset-p.c[1].width*(i/5-0.5))<0.001)
 end
@@ -118,6 +118,23 @@ assert(byKey.low_mana.load.use_talent==nil) -- low mana is not the talent buff r
 assert(byKey.sacrifice.load.use_combat==false and byKey.sacrifice.load.talent.single==18)
 assert(byKey.pet_missing.load.talent.multi[16] and byKey.pet_missing.load.talent.multi[17])
 assert(not byKey.pet_missing.load.talent.multi[18]) -- no pet alarm with Sacrifice selected
+do
+ local pet,missing=byKey.pet_missing.triggers,byKey.sacrifice.triggers
+ assert(pet.disjunctive=='all' and missing.disjunctive=='all' and pet[1].trigger.use_HasPet==false)
+ local spell,buff,known=108503,nil,true
+ local env={GetSpecialization=function()return 3 end,GetSpecializationInfo=function()return 267 end,
+  GetActiveSpecGroup=function()return 1 end,IsPlayerSpell=function()return known end,
+  GetTalentInfo=function(row,col)return nil,nil,nil,col==2,nil,spell end,
+  UnitBuff=function(u,i)if buff then return 'test',nil,nil,nil,nil,nil,nil,nil,nil,nil,buff end end}
+ local function gate(ts)return setfenv(assert(loadstring('return '..ts[2].trigger.custom)),env)() end
+ local p,s=gate(pet),gate(missing)
+ assert(not p() and s())
+ buff=196099;assert(not p() and not s())
+ spell=111859;known=false;assert(not p() and not s())
+ buff=nil;assert(p() and not s())
+ spell=nil;known=true;assert(not p() and s())
+ buff=108503;assert(not p() and not s())
+end
 assert(byKey.command_demon.triggers[2].trigger.use_HasPet==true)
 assert(#byKey.service_cd.triggers==5 and byKey.service_cd.triggers.disjunctive=='custom')
 assert(byKey.healthstone_missing.triggers[1].trigger.itemName==5512)
@@ -218,7 +235,7 @@ for _,defs in pairs(ReboundAuraPackages) do
     assert(data.parent==nil and not uids[data.uid] and #data.uid==11); uids[data.uid]=true
     assert(data.load.class.single==defs.class and data.load.spec.single==defs.specIndex)
     for _,entry in ipairs(data.triggers) do
-      assert(entry.trigger.type~='custom' or (defs.specId==269 and data.reboundAura.key=='last_attack') or entry.trigger.custom:sub(1,#ReboundAuraTemplates.longCooldownGate)==ReboundAuraTemplates.longCooldownGate)
+      assert(entry.trigger.type~='custom' or (defs.specId==267 and (data.reboundAura.key=='pet_missing' or data.reboundAura.key=='sacrifice')) or (defs.specId==269 and data.reboundAura.key=='last_attack') or entry.trigger.custom:sub(1,#ReboundAuraTemplates.longCooldownGate)==ReboundAuraTemplates.longCooldownGate)
     end
   end
 end

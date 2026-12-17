@@ -1,10 +1,46 @@
 # Rebound — ortak ajan hafızası
 
 Son güncelleme: **17 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.59.3 / oyun içi Plan + korunan Flutter web**.
-Dal `main`. Güncel commit ve uzak dalı Git üzerinden doğrula.
-Kişisel `.vscode/` ve `tools/vmware-*` yardımcıları
-commit dışıdır. Kurulu WA 2.16.3/schema26; schema86 ev kaydı burada canlı kabul değildir.
+Güncel çalışma: **Bridge 0.59.3-local8 / Destruction WA v19 / Compact PvE HUD**.
+Dal `main`. Git durumunu her makinede yeniden doğrula. Kişisel profiller, WTF,
+yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında kalır.
+
+## Güncel WA çalışma biçimi
+
+- Şablonu ReboundBridge içinde değiştir. Etkilenen paketin templateVersion
+  değerini artır, mevcut UID ve anahtarları koru. İlk kurulum ve güncelleme
+  aynı `/rb → WeakAuras` panelinden başlar. Harici import metni, tek seferlik
+  düzeltme komutu veya kişisel SavedVariables düzenlemesi gerekmez.
+- İlk kurulumda **Open WA import**, uyumlu eski schema86 grubunda **Update WA
+  package** seçilir. WeakAuras önizlemesinde **Update** ile onaylanır. Conditions,
+  Display, Trigger ve Load Conditions seçili, Size & Position kapalı kalır.
+  Seçili alanlardaki kişisel düzenlemeler değişebilir. İptal eski grubu korur.
+  Kısmi, karışık veya yabancı bağlantılı gruplar otomatik değiştirilmez.
+  Schema26 eski grup yerinde güncellemesini desteklemez. Evde schema86 test edildi.
+- Destruction v19, 30 gösterge. Auras.lua schema86 için spec ve aktif talent
+  kontrollerini hazırlar. Sacrifice varken pet uyarısı bastırılır. Beş bölmeli
+  kaynak barı ve renkli eksik ikonları yazısızdır. Süre ve yük sayıları korunur.
+  Conditions, ReboundAuras:Voice üzerinden 11 kısa MP3'ü sıraya alır.
+  Bekleyen uyarı varsa 250 ms arayla koşullar kontrol edilir. Sesler arasında
+  en az bir saniye vardır. Tüm aralıklar ve koşullar
+  [Destruction rehberinde](docs/WEAKAURAS_DESTRUCTION.tr.md) kayıtlı.
+- Her değişiklikte ilgili testleri çalıştır, `python tools/package_addon.py`
+  ile indirilebilir ZIP'i yenile. Oyun klasörüne kurulum tek başına mevcut
+  WA grubunu güncellemez. Aktarım için oyuncunun WA onayı gerekir.
+
+## 17 Aralık doğrulaması ve kalan işler
+
+38 Python test betiği ve `tools/build_auras.py --check` geçti (36 spec, 756
+talent). Kurulu ElvUI ve schema86 kaynaklarıyla mock test yapıldı. Salt okunur
+v17 kayıt örneği v19 önizlemesine geçti. Ses, süre, hedef değişimi, iptal ve
+çakışma testleri simülasyondur. Kaynak, oyun kurulumu ve iki ZIP'teki 42 dosya
+eşleşti. Canlı WA onayı, ses dengesi, talent geçişleri, parti titremesi,
+boss sayaçları ve dungeon önerileri oyun içinde doğrulanmayı bekliyor.
+Compact PvE düzeni, sınıf ikonları ve eski taslak/makro uyumluluğu korunuyor.
+Yerel stash'ler korunuyor: 498db467 (eski0.25 geliştirmeleri), 75d154a (önceki
+local1 geçişi/notları/testi). Tam macro priority/editör portu hâlâ bu stash'tedir;
+kurulu compatibility patch eski atama/metni korur, tam editör portu değildir.
+
 Bu dosya iş ve ev ortamındaki ajanlar için ortak başlangıç ve ilerleme kaydıdır.
 Git üzerinden taşınır; ajanlar arasında kendiliğinden canlı senkronizasyon sağlamaz.
 
@@ -51,7 +87,7 @@ işi yeniden yapmadan önce commit/diff ve test kanıtını kontrol et.
   Etiket kutusu zaten açıktı. 0.21.4 ile önizleme sonrası düğme Apply adını alır;
   uygulama/hata/menü değişimi/kapatma sonrası Learning UI adına döner.
 
-## Güncel uygulanmış durum
+## Önceki sürümlerin uygulama ve test geçmişi
 
 ## 0.59.3 — Boss sayaçları ve Dungeon Advice
 

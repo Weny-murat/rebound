@@ -70,8 +70,8 @@ function WeakAuras.PreAdd(data) Private.Modernize(data) end
 function Private.GetDataByUID(uid)
  for _,d in pairs(WeakAurasSaved.displays) do if d.uid==uid then return d end end
 end
-function ImportNow(data,children)
- previews=(previews or 0)+1; captured={d=data,c=children}
+function ImportNow(data,children,target)
+ previews=(previews or 0)+1; captured={d=data,c=children,target=target}
 end
 function InCombatLockdown() return combat end
 function GetBuildInfo() return '7.3.5','26972' end
@@ -81,6 +81,10 @@ function UnitClass() return 'name',activeClass end
 function GetAddOnMetadata() return '@project-version@' end
 """)
 lua.execute(source[start:end])
+def sound_exists(path):
+    parts=path.replace(chr(92),'/').split('/')
+    return parts[:3]==['Interface','AddOns','ReboundBridge'] and len(parts)==4 and (ROOT/'addon'/'ReboundBridge'/parts[-1]).is_file()
+lua.globals().soundExists=sound_exists
 lua.execute((ROOT/'addon/ReboundBridge/Auras.lua').read_text(encoding='utf-8'))
 lua.execute("""
 local function fails(fn,match)
@@ -94,13 +98,70 @@ for _,defs in pairs(ReboundAuraPackages) do
  local ok,message=ReboundAuras:OpenImport(activeSpec);assert(ok,message)
  assert(captured.d.internalVersion==86 and #captured.d.controlledChildren==#captured.c)
  assert(captured.d.reboundAura.compatibility==86)
+ local cues={};local count=0
  for _,child in ipairs(captured.c) do
+  for _,condition in ipairs(child.conditions or {}) do
+   for _,change in ipairs(condition.changes) do
+    assert(change.property~='sound')
+    if change.property=='customcode' then
+     local key=child.reboundAura.key
+     assert(activeSpec==267 and not cues[key] and change.value.custom:find(key,1,true))
+     cues[key]=true;count=count+1
+    end
+   end
+  end
   assert(child.parent==captured.d.id and child.internalVersion==86)
+  assert(child.load.use_class_and_spec and child.load.class_and_spec.single==activeSpec)
+  if activeSpec==267 then
+   local def
+   for _,item in ipairs(defs.trackers) do if item.uid==child.uid then def=item end end
+   assert(def)
+   local k=def.key
+   if k=='immolate' or k=='life_tap_buff' or k=='eradication' then
+    local changes=child.conditions[1].changes
+    assert(changes[2].property=='color' and changes[2].value[2]<0.5)
+    local hide=changes[3]
+    assert(hide.property:match('text_visible$') and hide.value==false)
+    local timer=child.subRegions[tonumber(hide.property:match('sub%.(%d+)'))]
+    assert(timer.text_text=='%p' and timer.text_visible)
+   elseif k=='pet_missing' or k=='sacrifice' or k=='healthstone_missing' or k=='low_mana' then
+    for _,sub in ipairs(child.subRegions) do assert(sub.type~='subtext' or not sub.text_visible,k) end
+   end
+   if def.talent or def.talents then
+    assert(not child.load.use_talent and not child.load.talent)
+    local ts=child.triggers
+    local pet=def.key=='sacrifice' or def.key=='pet_missing'
+    local gate=ts[pet and 2 or #ts].trigger
+    assert(gate.type=='custom' and gate.custom_type=='status')
+    local row=math.ceil((def.talent or def.talents[1])/3)
+    for chosen=1,3 do
+     local index=(row-1)*3+chosen
+     local wanted=def.talent==index
+     for _,n in ipairs(def.talents or {}) do if n==index then wanted=true end end
+     local env={GetSpecialization=function()return 3 end,GetSpecializationInfo=function()return 267 end,
+      GetActiveSpecGroup=function()return 2 end,UnitBuff=function()end,IsPlayerSpell=function()return false end,
+      GetTalentInfo=function(r,c,g)
+       assert(r==row and g==2)
+       return nil,nil,nil,c==chosen,nil,index==18 and 108503 or index==def.talent and def.talentId or 999
+      end}
+     local run=setfenv(assert(loadstring('return '..gate.custom)),env)()
+     assert(run()==wanted,def.key)
+     if ts.disjunctive=='custom' then
+      local flags={};for j=1,#ts do flags[j]=true end
+      local check=assert(loadstring('return '..ts.customTriggerLogic))()
+      assert(check(flags));flags[#ts]=false;assert(not check(flags))
+     end
+    end
+   end
+  end
   for _,entry in ipairs(child.triggers) do
    if entry.trigger.type=='custom' and entry.trigger.custom_type=='stateupdate' then
     assert(entry.trigger.events:find('COMBAT_LOG_EVENT_UNFILTERED:SPELL_CAST_SUCCESS',1,true))
    end
   end
+ end
+ if activeSpec==267 then
+  assert(count==11 and cues.low_mana and cues.soul_shards and cues.havoc_active and cues.harvest_buff and cues.conflagration_proc)
  end
  -- Preview/cancel leaves saved data intact; simulated completion is detected.
  assert(WeakAurasSaved.displays.Personal==personal and not WeakAurasSaved.displays[defs.group.id])
@@ -123,6 +184,40 @@ WeakAurasSaved.displays[renamed.id]=nil
 local old=ReboundAuraTemplates:Build().d;WeakAurasSaved.displays[old.id]=old
 fails(function() ReboundAuras:Review() end,'Older Rebound')
 WeakAurasSaved.displays[old.id]=nil
+assert(ReboundAuras:OpenImport(267))
+local previous=captured
+local function install(data)
+ WeakAurasSaved.displays[data.id]=data
+end
+local function downgrade(data)
+ data.version=18;data.reboundAura.version=18;install(data)
+end
+downgrade(previous.d)
+for _,child in ipairs(previous.c) do downgrade(child) end
+local ready,_,repair,group=ReboundAuras:Review()
+assert(ready and not repair and group==previous.d)
+table.insert(group.controlledChildren,personal.id)
+fails(function() ReboundAuras:OpenImport(267) end,'extra links')
+table.remove(group.controlledChildren)
+previous.c[1].reboundAura.version=14
+fails(function() ReboundAuras:Review() end,'Mixed Rebound')
+previous.c[1].reboundAura.version=18
+for attempt=1,2 do
+ assert(ReboundAuras:OpenImport(267))
+ local shard=captured.c[1]
+ assert(shard.uid=='RB267Shard1' and shard.triggers[1].trigger.powertype==7)
+ local ticks=0
+ for _,region in ipairs(shard.subRegions) do
+  if region.type=='subtext' then assert(region.text_text=='|');ticks=ticks+1 end
+ end
+ assert(ticks==4)
+ assert(captured.target==group and captured.d.version==19 and #captured.c==30)
+ assert(WeakAurasSaved.displays[group.id]==group and group.version==18 and personal.sentinel)
+end
+install(captured.d)
+for _,child in ipairs(captured.c) do install(child) end
+assert(not ReboundAuras:Review())
+
 """)
 print('PASS: real schema86 Import + Modernize for all36 packages; preview/cancel, stale spec, conflicts, personal-data preservation and old-package gate')
 
@@ -254,3 +349,88 @@ assert(comboStates[''].spellId==100780)
 combo(comboStates,'PLAYER_DEAD');assert(not comboStates[''].show)
 """)
 print('PASS: real schema86 filtered CLEU forwarding; WW successful/repeated casts, ignored damage/pet and reset')
+# Exercise the installed condition compiler with simulated combat and trigger states.
+source=(wa/'Conditions.lua').read_text(encoding='utf-8-sig')
+lua.execute("""
+WeakAuras.newFeatureString=''
+Private.ExecEnv={conditionHelpers={},customConditionsFunctions={},conditionTextFormatters={},CancelConditionCheck=function() end}
+function Private.QuotedString(s) return string.format('%q',s) end
+function Private.GetTriggerConditions() return {{show={type='bool'},power={type='number'},buffed={type='bool'}}} end
+function Private.GetProperties() return {customcode={action='RunCode',type='customcode'}} end
+function wipe(t) for k in pairs(t) do t[k]=nil end end
+function GetTime() return 1 end
+L=WeakAuras.L
+""")
+lua.execute(source[source.index('local function formatValueForAssignment'):source.index('function Private.ExecEnv.CancelConditionCheck')]
+    +source[source.index('local function CreateTestForCondition'):source.index('function Private.GetSubRegionProperties')]
+    +source[source.index('function Private.LoadConditionPropertyFunctions'):source.index('local globalConditions')]
+    +source[source.index('local globalConditions'):source.index('local function CancelTimers')]
+    +"""
+function WeakAuras.LoadFunction(src) return assert(loadstring(src))() end
+local active,regions,update={},{},{}
+local now,timer,hits,guid=0,nil,{},'A'
+function GetTime() return now end
+C_Timer={After=function(delay,fn) assert(not timer); timer={now+delay,fn} end}
+function UnitGUID() return guid end
+function UnitCanAttack() return true end
+local function no() return false end
+IsResting=no;UnitAffectingCombat=no;UnitIsDeadOrGhost=no;IsMounted=no;UnitInVehicle=no
+WeakAuras.IsOptionsOpen=no;WeakAuras.InLoadingScreen=no
+function WeakAuras.IsAuraLoaded(id) return regions[id]~=nil end
+function WeakAuras.GetActiveConditions(id) return active[id] end
+function WeakAuras.GetRegion(id) return regions[id] end
+function PlaySoundFile(path,channel)
+ assert(soundExists(path) and channel=='SFX',path)
+ if #hits>0 then assert(now-hits[#hits].time>=1) end
+ hits[#hits+1]={time=now,path=path}
+end
+local function advance(seconds)
+ local stop=now+seconds
+ while timer and timer[1]<=stop do
+  local fn=timer[2]; now=timer[1]; timer=nil; fn()
+ end
+ now=stop
+end
+local count=0
+for _,d in ipairs(captured.c) do
+ local id=d.id
+ for i,c in ipairs(d.conditions) do
+  if c.changes[1].property=='customcode' then
+   count=count+1
+   local key=d.reboundAura.key
+   active[id]={}
+   Private.LoadConditionPropertyFunctions(d)
+   local run=assert(loadstring(ConstructConditionFunction(d)))()
+   local r={id=id,toShow=true,states={[-1]={show=true},[1]={},[2]={show=true}},
+    RunCode=function(self,func) aura_env={id=self.id};func() end}
+   regions[id]=r
+   local prep=key=='sacrifice' or key=='pet_missing' or key=='healthstone_missing'
+   local missing=key=='life_tap_buff' or key=='immolate' or key=='eradication'
+   update[key]=function(enabled,on)
+    r.states[-1].incombat=not prep and enabled
+    r.states[-1].attackabletarget=prep and enabled
+    r.states[1].show=on or missing or key=='soul_shards'
+    r.states[1].buffed=not on
+    r.states[1].power=on and 5 or 4.9
+    run(r,false)
+   end
+   local step=update[key]
+   local before=#hits
+   step(false,true);advance(5);step(true,false);advance(5);assert(#hits==before)
+   step(true,true);advance(4.5);assert(#hits==before+1,key)
+   step(true,true);advance(17)
+   local once=key=='havoc_active' or key=='harvest_buff' or key=='conflagration_proc'
+   if once then assert(#hits==before+1) elseif key~='healthstone_missing' then assert(#hits>before+1,key) end
+   step(true,false);before=#hits;advance(25);assert(not timer and #hits==before)
+  end
+ end
+end
+assert(count==11)
+local n=#hits
+update.soul_shards(true,true);update.life_tap_buff(true,true);advance(1.5)
+assert(#hits==n+2)
+update.soul_shards(true,false);update.life_tap_buff(true,false);advance(1)
+update.immolate(true,true);advance(1);guid='B';advance(1.5)
+update.immolate(true,false);advance(3);assert(#hits==n+2 and not timer)
+""")
+print('PASS: schema86 compiler, 11 voice files, simulated timing, repeat, cancellation and target switch')

@@ -339,7 +339,10 @@ function guide:WorkspacePresentation(plan)
   if not config then error('ElvUI bar '..bar..' is unavailable.') end
   if not config.enabled then
    config.enabled=true;config.visibility='[petbattle] hide; show';config.alpha=1;config.mouseover=false;config.inheritGlobalFade=false
-   config.paging={};config.buttonsPerRow=bar==6 and 4 or 12;config.buttonsize=bar==6 and 28 or 29;config.buttonspacing=bar==6 and 3 or 2
+   config.paging={}
+   if db.reboundCompact~=1 then
+    config.buttonsPerRow=bar==6 and 4 or 12;config.buttonsize=bar==6 and 28 or 29;config.buttonspacing=bar==6 and 3 or 2
+   end
    db.movers=db.movers or {}
    db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or self:CompactRow(bar))
   end
@@ -602,6 +605,12 @@ function ui:Show()
   button('Save layout',566,-114,170,function()self:Save();status:SetText('Current bars, unbound actions, keys and layout saved for this spec / binding set.')end)
   button('Settings',748,-114,170,function()frame:Hide();ReboundBridgeFrame:Show()end)
   button('WeakAuras',20,-162,170,function()frame:Hide();ReboundAuras:ShowUI()end)
+  button('PvE HUD',536,-12,160,function()
+   guide:SelectCompact(false);frame:Hide()
+  end)
+  button('Undo HUD',708,-12,160,function()
+   guide:SelectCompact(true);frame:Hide()
+  end)
   button('Restore saved',566,-162,170,function()restoring=true;review=nil;scroll:Hide();apply:SetText('Restore saved');status:SetText('Restore this spec / binding set snapshot? Click Restore saved at the top left to confirm.')end)
   button('Cancel preview',748,-162,170,function()restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');status:SetText('Preview cancelled. No changes made.')end)
   local function description(text,x,y,width,height)
@@ -640,3 +649,115 @@ function ui:Show()
 end
 -- The public entry point is the native workflow; the old draft editor remains internal.
 function ReboundPlanner:Show()ui:Show()end
+
+
+-- Mirror actual action pages. No secure buttons, keyboard capture or slot writes.
+function ui:HudSlots(bars)
+ local slots,seen={},{}
+ for _,bar in ipairs(bars) do
+  for index=1,12 do
+   local button=_G['ElvUI_Bar'..bar..'Button'..index]
+   local slot=(pages[bar]-1)*12+index
+   if button and button.GetAction then
+    local kind,value=button:GetAction()
+    if kind=='action' and type(value)=='number' then slot=value end
+   end
+   local kind,id=GetActionInfo(slot)
+   if kind=='spell' or kind=='macro' or kind=='item' then
+    local identity=kind..':'..tostring(id)
+    if kind=='macro' and GetMacroSpell then
+     local _,_,spell=GetMacroSpell(id)
+     if spell and spell>0 then identity='spell:'..spell end
+    end
+    if not seen[identity] and GetActionTexture(slot) then
+     seen[identity]=true;slots[#slots+1]=slot
+     if #slots==14 then return slots end
+    end
+   end
+  end
+ end
+ return slots
+end
+local function createHud()
+ local root=CreateFrame('Frame','ReboundCombatHUD',UIParent)
+ root:SetSize(256,72);root:SetFrameStrata('LOW');root:EnableMouse(false)
+ root.cells={}
+ for i=1,14 do
+  local cell=CreateFrame('Frame',nil,root)
+  cell:SetSize(35,35);cell:EnableMouse(false)
+  local edge=cell:CreateTexture(nil,'BACKGROUND');edge:SetAllPoints();edge:SetColorTexture(.02,.02,.02,.98)
+  local icon=cell:CreateTexture(nil,'ARTWORK');icon:SetPoint('TOPLEFT',1,-1);icon:SetPoint('BOTTOMRIGHT',-1,1);icon:SetTexCoord(.075,.925,.075,.925)
+  local cd=CreateFrame('Cooldown',nil,cell,'CooldownFrameTemplate')
+  cd:SetAllPoints(icon);cd:EnableMouse(false);cd:SetDrawEdge(false)
+  if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
+  local labels=CreateFrame('Frame',nil,cell);labels:SetAllPoints();labels:SetFrameLevel(cd:GetFrameLevel()+2)
+  local count=labels:CreateFontString(nil,'OVERLAY','NumberFontNormalSmall')
+  count:SetPoint('BOTTOMRIGHT',-2,2);count:SetTextColor(1,1,1)
+  local time=labels:CreateFontString(nil,'OVERLAY','NumberFontNormal')
+  time:SetPoint('TOPLEFT',2,-3);time:SetTextColor(1,.87,.53)
+  cell.icon=icon;cell.cooldown=cd;cell.count=count;cell.time=time
+  root.cells[i]=cell
+ end
+ root:Hide()
+ return root
+end
+local function refreshHud(root,db)
+ local slots=ui:HudSlots(db.reboundHudBars)
+ root:ClearAllPoints();root:SetPoint('TOP',UIParent,'BOTTOM',0,db.reboundHudTop)
+ for i,cell in ipairs(root.cells) do
+  local slot=slots[i];cell.slot=slot;cell.start=nil;cell.duration=nil
+  if slot then
+   local n=math.min(7,#slots-(i>7 and 7 or 0))
+   cell:ClearAllPoints();cell:SetPoint('TOP',root,'TOP',((i-1)%7-(n-1)/2)*37,i>7 and -37 or 0)
+   cell.icon:SetTexture(GetActionTexture(slot));cell:Show()
+  else cell:Hide() end
+ end
+ root:SetShown(#slots>0)
+end
+local function tickHud(root)
+ local now=GetTime()
+ for _,cell in ipairs(root.cells) do
+  local slot=cell.slot
+  if slot then
+   local start,duration,enabled=GetActionCooldown(slot)
+   local charges,maxCharges,chargeStart,chargeDuration=GetActionCharges(slot)
+   local multi=maxCharges and maxCharges>1 and charges~=nil
+   if multi and charges<maxCharges and chargeDuration and chargeDuration>0 and (duration or 0)<=1.6 then
+    start,duration,enabled=chargeStart,chargeDuration,1
+   end
+   start=start or 0;duration=duration or 0
+   if enabled==0 then start,duration=0,0 end
+   if cell.start~=start or cell.duration~=duration then
+    cell.cooldown:SetCooldown(start,duration);cell.start=start;cell.duration=duration
+   end
+   local remain=math.ceil(start+duration-now)
+   cell.time:SetText(duration>1.6 and remain>0 and (remain>=60 and math.ceil(remain/60)..'m' or tostring(remain)) or '')
+   local count=multi and charges or GetActionCount(slot) or 0
+   cell.count:SetText((multi or count>1) and tostring(count) or '')
+   local usable,resource=IsUsableAction(slot)
+   cell.icon:SetDesaturated(not usable and not resource or (duration>1.6 and remain>0 and not (multi and charges>0)))
+   cell.icon:SetVertexColor(resource and .45 or 1,resource and .65 or 1,1)
+  end
+ end
+end
+if GetActionTexture and GetActionCooldown and GetActionCharges and IsUsableAction then
+ local watcher=CreateFrame('Frame')
+ local root,active,dirty,elapsed,rescan=nil,nil,true,0,0
+ for _,event in ipairs({'PLAYER_ENTERING_WORLD','ACTIONBAR_SLOT_CHANGED','ACTIONBAR_PAGE_CHANGED','UPDATE_MACROS','SPELLS_CHANGED','PLAYER_SPECIALIZATION_CHANGED','UPDATE_BONUS_ACTIONBAR'}) do watcher:RegisterEvent(event) end
+ watcher:SetScript('OnEvent',function()dirty=true end)
+ watcher:SetScript('OnUpdate',function(_,dt)
+  elapsed=elapsed+dt;if elapsed<.1 then return end
+  rescan=rescan+elapsed;elapsed=0
+  local E=ElvUI and ElvUI[1];local db=E and E.data and E.data.profile
+  if not db or db.reboundCompact~=1 or db.reboundPve or not db.reboundHudBars or E.data:GetCurrentProfile()~='Rebound Compact'
+    or (C_PetBattles and C_PetBattles.IsInBattle()) or UnitHasVehicleUI('player')
+    or (HasOverrideActionBar and HasOverrideActionBar()) or (HasPossessBar and HasPossessBar()) then
+   if root and active then root:Hide() end;active=nil;return
+  end
+  if not root then root=createHud() end
+  if active~=db or dirty or rescan>=2 then
+   refreshHud(root,db);active=db;dirty=false;rescan=0
+  end
+  if root:IsShown() then tickHud(root) end
+ end)
+end

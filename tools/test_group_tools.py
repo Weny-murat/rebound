@@ -25,13 +25,13 @@ local function box()
  function f:CreateTexture()return box()end
  function f:CreateFontString()return box()end
  function f:SetPoint(p,o,pt,x,y)self.point=p;self.relative=pt;self.x=x;self.y=y end
- function f:Hide()self.visible=false end
+ function f:Hide()self.hides=(self.hides or 0)+1;self.visible=false end
  function f:Show()self.visible=true end
  function f:IsVisible()return self.visible end
  f.IsShown=f.IsVisible
  function f:GetEffectiveScale()return 1 end
  function f:GetAlpha()return self.alpha end
- function f:SetAlpha(a)self.alpha=a end
+ function f:SetAlpha(a)self.alphaWrites=(self.alphaWrites or 0)+1;self.alpha=a end
  function f:SetText(v)self.value=v end
  function f:SetTexture(v)self.spell=v end
  return f
@@ -96,7 +96,7 @@ function GetSpellCooldown(id)return 99,localCD or 1.5 end
 function InCombatLockdown()return combat end
 units={}
 for _,k in ipairs({'party','raid','raid40'})do
- units[k]={height=42,name={},health={},buffIndicator={},debuffs={priority='custom'},rdebuffs={},colorOverride='USE_DEFAULT'}
+ units[k]={rangeCheck=k~='party',threatStyle='NONE',height=42,name={},health={},buffIndicator={},debuffs={priority='custom'},rdebuffs={},colorOverride='USE_DEFAULT'}
 end
 units.raid40.width=82;units.raid40.groupsPerRowCol=1;units.raid40.growthDirection='UP_RIGHT'
 units.raid40.verticalSpacing=4;units.raid40.horizontalSpacing=4;units.raid40.groupSpacing=4
@@ -156,7 +156,30 @@ g:Style(old,role,false);assert(p.height==44 and not p.portrait.enable and p.port
 assert(units.focus.name.text_format=='Personal' and units.focus.colorOverride=='FORCE_OFF')
 assert(units.party.debuffs.enable and units.raid40.rdebuffs.enable and units.raid.rdebuffs.enable)
 assert(a.Health.bar.alpha==1 and a.Health.bg.alpha==1)
+assert(units.party.threatStyle=='HEALTHBORDER' and not a.Health.bar.alphaWrites and not a.Health.bg.alphaWrites)
+local kick=find(57994)
+local hides=kick.icon.hides
+local before=updates
+a.Health.bar.alpha=.65;a.Health.bg.alpha=.9
+for i=1,8 do
+ fire('GROUP_ROSTER_UPDATE');tick()
+ assert(find(57994)==kick and kick.icon.hides==hides)
+ assert(not units.party.rangeCheck and units.party.threatStyle=='HEALTHBORDER')
+ assert(a.Health.bar.alpha==.65 and a.Health.bg.alpha==.9 and updates==before)
+end
+a.Health.bar.alpha=1;a.Health.bg.alpha=1
 assert(find(147362).text.value=='OK' and find(57994).text.value=='?')
+-- PvE uses the same class inset and party cooldowns, without touching unmarked profiles.
+profileName='Rebound Compact';db.reboundCompact=1;db.reboundPve=true
+units.player.portrait.width=38
+tick()
+assert(ElvUF_Player.reboundClassIcon.visible and find(57994))
+assert(ElvUF_Target.reboundClassIcon.visible and ElvUF_Target.reboundClassIcon.spell:find('Skull'))
+playerTarget=true;fire('PLAYER_TARGET_CHANGED')
+assert(ElvUF_Target.reboundClassIcon.spell:find('CharacterCreate'))
+playerTarget=false;db.reboundPve=nil;tick()
+assert(not ElvUF_Player.reboundClassIcon.visible and not find(57994))
+db.reboundCompact=nil;units.player.portrait.width=32;profileName='Rebound';tick()
 assert(find(57994).y==450 and find(57994).x==b:GetLeft()-26)
 b.y=510;tick();assert(find(57994).y==510)
 assert(g:Shared(now):find('1/3 1:50') and g:Shared(now):find('1:40'))

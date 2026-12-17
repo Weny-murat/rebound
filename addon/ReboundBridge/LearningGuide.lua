@@ -397,11 +397,39 @@ local function restoreBackup(backup)
 end
 local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured','reboundResourceOriginal'}
 local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions','roleLayout','roleSlots','preparationButtons','emptyKeys','workspace','workspaceUtilityOverflow','workspaceSideChoices'}
+local compactName='Rebound Compact'
+-- Legion ElvUI builds secure aura buttons from even-sized XML templates.
+-- Repair only our former preset before ElvUI creates its headers on login.
+local compactAuraSize=24
+function api:RepairCompactAuras(db)
+  if not db or db.reboundCompact~=1 or not db.auras then return false end
+  local changed=false
+  for _,kind in ipairs({'buffs','debuffs'}) do
+    local icons=db.auras[kind]
+    if icons and icons.size==25 then icons.size=compactAuraSize;changed=true end
+  end
+  return changed
+end
+local function repairStoredCompact()
+  api:RepairCompactAuras(ElvDB and ElvDB.profiles and ElvDB.profiles[compactName])
+end
+repairStoredCompact()
+local auraLoad=CreateFrame('Frame')
+auraLoad:RegisterEvent('ADDON_LOADED')
+auraLoad:SetScript('OnEvent',function(_,_,name)
+  if name=='ElvUI' then repairStoredCompact() end
+end)
+local function isCompact(E)
+  return E.data:GetCurrentProfile()==compactName and E.data.profile.reboundCompact==1
+end
+local function hasLayout(E)
+  return E.data:GetCurrentProfile()=='Rebound' or isCompact(E)
+end
 local function captureProfile()
   local E=engine()
   local current=E.data:GetCurrentProfile()
   local source=E.data.profiles and E.data.profiles.Rebound
-  if current=='Rebound' or not source then source=E.data.profile end
+  if hasLayout(E) or not source then source=E.data.profile end
   local snapshot={current=current,fields={},classbarCaptured=true,classbar=copy(source.unitframe and source.unitframe.units and source.unitframe.units.player and source.unitframe.units.player.classbar)}
   for _,key in ipairs(profileFields) do snapshot.fields[key]=copy(source[key]) end
   return snapshot
@@ -417,7 +445,7 @@ end
 local function restoreProfile(snapshot)
   if not snapshot then return end -- legacy backups only recorded the profile name
   local E=engine()
-  local target=E.data.profiles and E.data.profiles.Rebound
+  local target=E.data.profiles and E.data.profiles[snapshot.current==compactName and compactName or 'Rebound']
   if not target and E.data:GetCurrentProfile()=='Rebound' then target=E.data.profile end
   if target then
     local player=target.unitframe and target.unitframe.units and target.unitframe.units.player
@@ -732,7 +760,7 @@ function api:RefreshResources()
   if InCombatLockdown() or not ElvUI or not ElvUI[1] then return end
   if WeakAuras and WeakAuras.IsOptionsOpen and WeakAuras.IsOptionsOpen() then return end
   local E=ElvUI[1]
-  if not E.data or E.data:GetCurrentProfile()~='Rebound' then return end
+  if not E.data or not hasLayout(E) then return end
   local db=E.data.profile
   local player=db.unitframe and db.unitframe.units and db.unitframe.units.player
   if not player or not player.classbar or not db.reboundResourceOriginal then return end
@@ -824,9 +852,212 @@ end
 function ReboundGuide:CompactRow(bar)
   return 'BOTTOM,ElvUIParent,BOTTOM,0,'..(28+(bar-1)*32)
 end
+-- PvE overrides are opt-in. Existing Compact profiles keep their old mirror
+-- and geometry until the user chooses PvE HUD.
+local function pveFrames(db,top,height)
+  local units,m=db.unitframe.units,db.movers
+  local colors=db.unitframe.colors
+  if colors then
+    colors.castClassColor=false;colors.castReactionColor=false;colors.transparentCastbar=false
+    colors.castColor={r=1,g=.61,b=.09}
+    colors.castNoInterrupt={r=.82,g=.19,b=.16}
+  end
+  for _,name in ipairs({'player','target','focus'}) do
+    local u=units[name]
+    local player,focus=name=='player',name=='focus'
+    if u then
+      u.enable=true;u.width=focus and 156 or 170;u.height=focus and 30 or 34
+      u.smartAuraPosition='DISABLED'
+      if not focus then
+        u.orientation=player and 'LEFT' or 'RIGHT'
+        u.portrait=u.portrait or {}
+        u.portrait.enable=true;u.portrait.style='2D';u.portrait.overlay=false;u.portrait.width=32
+      elseif u.portrait then u.portrait.enable=false end
+      if u.name then
+        u.name.text_format='[name:short]';u.name.position='LEFT';u.name.yOffset=0
+      end
+      if u.health then
+        u.health.position='RIGHT';u.health.yOffset=0
+        u.health.text_format='[health:percent]'
+      end
+      if u.power then
+        u.power.enable=true;u.power.detachFromFrame=false;u.power.height=focus and 3 or 6
+        u.power.offset=0
+      end
+      local cast=u.castbar
+      if cast then
+        cast.enable=true;cast.insideInfoPanel=false;cast.icon=true;cast.iconAttached=true
+        cast.format='REMAINING';cast.displayTarget=false
+        cast.width=player and 220 or u.width;cast.height=focus and 18 or 22
+      end
+      if u.debuffs then
+        u.debuffs.enable=true;u.debuffs.sizeOverride=0
+        u.debuffs.anchorPoint=player and 'TOPRIGHT' or 'BOTTOMLEFT'
+        u.debuffs.yOffset=player and (u.classbar and u.classbar.enable and 18 or 5) or -5
+      end
+      if not player and u.buffs then
+        u.buffs.attachTo='FRAME';u.buffs.sizeOverride=0
+        u.buffs.yOffset=focus and 26 or 32
+      end
+    end
+  end
+  -- Keep a 300px centre lane for both old and new dynamic groups.
+  m.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-235,'..(top-34)
+  m.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,235,'..(top-34)
+  -- Keep the cast clear of the centre-anchored Warlock reminder at -235.
+  local castY=height>=840 and 148 or math.max(142,math.floor(height/2)-210)
+  m.ElvUF_PlayerCastbarMover='BOTTOM,ElvUIParent,BOTTOM,0,'..castY
+  m.ElvUF_TargetCastbarMover='BOTTOMLEFT,ElvUF_Target,TOPLEFT,0,4'
+  m.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,236,'..(top+92)
+  m.ElvUF_FocusCastbarMover='BOTTOMLEFT,ElvUF_Focus,TOPLEFT,0,4'
+  for _,name in ipairs({'Pet','TargetTarget'}) do
+    local u=units[name:lower()]
+    if u then
+      u.width=42;u.height=34
+      if u.name then u.name.text_format='' end
+      if u.health then
+        u.health.position='CENTER';u.health.text_format='[health:percent]'
+        u.health.xOffset=0;u.health.yOffset=0
+      end
+      if u.portrait then u.portrait.enable=false end
+      if u.castbar then u.castbar.width=126 end
+    end
+    local x=name=='Pet' and -346 or 346
+    m['ElvUF_'..name..'Mover']='BOTTOM,ElvUIParent,BOTTOM,'..x..','..(top-34)
+  end
+end
+-- Isolated visual preset. Never bind keys, move actions or write aura data.
+function api:CompactGeometry(db,height)
+  db.movers=db.movers or {}
+  local m,b=db.movers,db.actionbar
+  local top=math.floor(math.min(360,math.max(274,height*.355)))
+  -- Existing Rebound WA packs grow upward from y=280. Leave their lane clear.
+  if db.reboundPve then top=math.floor(math.min(275,math.max(240,height*.26)))
+  elseif WeakAuras then top=274 end
+  db.reboundHudTop=top
+  unitFrames(db)
+  auraPresentation(db)
+  local units=db.unitframe.units
+  db.unitframe.font='Expressway';db.unitframe.fontSize=12;db.unitframe.fontOutline='OUTLINE'
+  db.unitframe.thinBorders=true
+  local colors=db.unitframe.colors
+  if colors then
+    colors.healthclass=true;colors.colorhealthbyvalue=false;colors.transparentHealth=false
+    colors.customhealthbackdrop=true;colors.classbackdrop=false
+    colors.health_backdrop={r=.075,g=.08,b=.085}
+  end
+  b.font='Expressway';b.fontSize=12;b.fontOutline='OUTLINE';b.hotkeytext=true;b.macrotext=false
+  b.cooldown=b.cooldown or {};b.cooldown.enable=true
+  for _,name in ipairs({'player','target'}) do
+    local u=units[name]
+    u.enable=true;u.width=182;u.height=35
+    if u.portrait then u.portrait.enable=false end
+    if u.health then
+      u.health.text_format='[health:current-percent]'
+      u.health.position=name=='player' and 'RIGHT' or 'BOTTOMRIGHT'
+      u.health.yOffset=name=='player' and 0 or 2
+    end
+    if u.name then u.name.text_format=name=='player' and '' or '[name:short]' end
+    if u.power then u.power.height=4 end
+    if u.castbar then u.castbar.enable=true;u.castbar.width=182;u.castbar.height=16;u.castbar.detachFromFrame=true end
+    if u.debuffs then u.debuffs.yOffset=4 end
+  end
+  local player=units.player
+  if player.classbar then
+    db.reboundResourceOriginal=db.reboundResourceOriginal or copy(player.classbar)
+    player.classbar.detachFromFrame=false
+    player.classbar.enable=db.reboundResourceOriginal.enable and not hasClassResourceAura() or false
+    if player.debuffs then player.debuffs.yOffset=20 end
+  end
+  for _,name in ipairs({'Player','Target'}) do
+    local x=name=='Player' and -222 or 222
+    m['ElvUF_'..name..'Mover']='BOTTOM,ElvUIParent,BOTTOM,'..x..','..(top-35)
+    m['ElvUF_'..name..'CastbarMover']='TOPLEFT,ElvUF_'..name..',BOTTOMLEFT,0,-3'
+  end
+  m.ElvUF_PetMover='BOTTOM,ElvUIParent,BOTTOM,-243,'..(top-85)
+  m.ElvUF_TargetTargetMover='BOTTOM,ElvUIParent,BOTTOM,243,'..(top-85)
+  m.ElvUF_PetCastbarMover='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-3'
+  m.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,243,'..(top+99)
+  m.ElvUF_FocusCastbarMover='TOPLEFT,ElvUF_Focus,BOTTOMLEFT,0,-3'
+  if db.reboundPve then pveFrames(db,top,height) end
+  for _,name in ipairs({'Party','Raid','Raid40'}) do
+    local left=db.reboundPve and name=='Party' and 208 or 12
+    m['ElvUF_'..name..'Mover']='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,'..left..','..math.floor(height*.45)
+  end
+  if db.general.minimap then db.general.minimap.size=166 end
+  m.MinimapMover='TOPRIGHT,ElvUIParent,TOPRIGHT,-5,-5'
+  m.BuffsMover='TOPRIGHT,ElvUIParent,TOPRIGHT,-182,-5'
+  m.DebuffsMover='TOPRIGHT,ElvUIParent,TOPRIGHT,-182,-166'
+  if db.auras then for _,kind in ipairs({'buffs','debuffs'}) do
+    local a=db.auras[kind];if a then a.size=compactAuraSize;a.horizontalSpacing=3;a.verticalSpacing=13 end
+  end end
+  -- Keep the existing action pages and binding commands. Bar 1 can be vehicle-only.
+  local vehicle=(b.bar1.visibility or ''):find('overridebar',1,true) and (b.bar1.visibility or ''):match('show;%s*hide%s*$')
+  local main=vehicle and {2,3,4} or {1,2,3}
+  db.reboundHudBars=main
+  for i,bar in ipairs(main) do
+    local c=b['bar'..bar]
+    c.enabled=true;c.buttons=12;c.buttonsPerRow=12;c.buttonsize=30;c.buttonspacing=2
+    c.point='BOTTOMLEFT';c.widthMult=1;c.heightMult=1;c.backdrop=false;c.alpha=1
+    c.inheritGlobalFade=false;c.mouseover=false;c.showGrid=true
+    if not c.visibility or c.visibility=='hide' then c.visibility='[petbattle] hide; show' end
+    -- Keep action pages and HUD order intact. The primary row sits closest to combat.
+    m['ElvAB_'..bar]='BOTTOM,ElvUIParent,BOTTOM,0,'..(71-(i-1)*34)
+  end
+  if vehicle then m.ElvAB_1='BOTTOM,ElvUIParent,BOTTOM,0,'..(db.reboundPve and 109 or 146) end
+  for bar,offset in pairs({[4]=-261,[5]=261,[6]=384}) do
+    if bar~=main[3] then
+      local c=b['bar'..bar]
+      c.buttons=12;c.buttonsPerRow=4;c.buttonsize=25;c.buttonspacing=2;c.backdrop=false
+      c.widthMult=1;c.heightMult=1;c.alpha=1;c.mouseover=false;c.inheritGlobalFade=false;c.showGrid=false
+      m['ElvAB_'..bar]='BOTTOM,ElvUIParent,BOTTOM,'..offset..',8'
+    end
+  end
+  for _,key in ipairs({'barPet','stanceBar'}) do
+    local c=b[key] or {};b[key]=c;c.enabled=true;c.buttonsPerRow=10;c.buttonsize=22
+    c.buttonspacing=2;c.backdrop=false;c.mouseover=false;c.alpha=1;c.inheritGlobalFade=false
+  end
+  b.barPet.buttons=10;b.barPet.visibility='[petbattle] hide;[pet,novehicleui,nooverridebar,nopossessbar] show;hide'
+  m.PetAB='BOTTOM,ElvUIParent,BOTTOM,0,109'
+  m.ShiftAB='BOTTOM,ElvUIParent,BOTTOM,-261,109'
+end
+function api:SelectCompact(restore)
+  if InCombatLockdown() then error('Leave combat before switching profiles.') end
+  local E=engine();local data=E.data;local old=data:GetCurrentProfile()
+  local exists=false
+  for _,name in ipairs(data:GetProfiles()) do if name==compactName then exists=true end end
+  if restore then
+    local previous=ReboundGuideState and ReboundGuideState.beforeCompact
+    if not isCompact(E) or not previous then error('No compact profile to restore on this character.') end
+    local found=false;for _,name in ipairs(data:GetProfiles()) do if name==previous then found=true end end
+    if not found then error('The previous ElvUI profile is unavailable.') end
+    data:SetProfile(previous);E:UpdateAll(true);self:Refresh();return
+  end
+  if exists and not (data.profiles and data.profiles[compactName] and data.profiles[compactName].reboundCompact==1) then
+    error('An unrelated Rebound Compact profile exists. Rename it in ElvUI first.')
+  end
+  state()
+  local ok,err=pcall(function()
+    if old~=compactName then data:SetProfile(compactName) end
+    if not exists then data:CopyProfile(old) end
+    local db=data.profile;db.reboundCompact=1;db.reboundPve=true
+    self:ClearKeyColumns()
+    self:CompactGeometry(db,UIParent:GetHeight())
+    E:UpdateAll(true)
+  end)
+  if not ok then data:SetProfile(old);E:UpdateAll(true);error(err) end
+  if old~=compactName then ReboundGuideState.beforeCompact=old end
+  self:Refresh()
+end
 local function profile(plan,preservePresentation)
   local E=engine()
   local previous=E.data:GetCurrentProfile()
+  if isCompact(E) then
+    local db=E.data.profile
+    for bar in pairs(plan.bars) do db.actionbar['bar'..bar].enabled=true end
+    if next(plan.utilitySpells or {}) then db.actionbar.bar6.enabled=true end
+    api:CompactGeometry(db,UIParent:GetHeight());E:UpdateAll(true);return
+  end
   local exists=false
   for _,name in ipairs(E.data:GetProfiles()) do if name=='Rebound' then exists=true end end
   if previous~='Rebound' then state().previousProfile=previous end
@@ -1241,7 +1472,7 @@ end
 local markers={}
 function api:RefreshAvailability()
   local E=ElvUI and ElvUI[1]
-  local active=state().native and E and E.data and E.data:GetCurrentProfile()=='Rebound'
+  local active=state().native and E and E.data and hasLayout(E)
   for bar=1,6 do
     for index=1,12 do
       local button=_G['ElvUI_Bar'..bar..'Button'..index]
@@ -1289,7 +1520,7 @@ function api:KeyColumns()
 end
 function api:RefreshEmptyHotkeys()
  local saved=state();local E=ElvUI and ElvUI[1]
- if not saved.native or not E or not E.data or E.data:GetCurrentProfile()~='Rebound' then return end
+ if not saved.native or not E or not E.data or not hasLayout(E) then return end
  for bar=2,5 do if (saved.nativeBars or {})[bar] then
   for index=1,12 do
    if not GetActionInfo((pages[bar]-1)*12+index) then
@@ -1344,7 +1575,7 @@ function api:Refresh()
   self:RefreshEmptyHotkeys()
   if not InCombatLockdown() then self:ClearPreparationDrivers() end
   for _,label in pairs(self.emptyLabels or {}) do label:Hide() end
-  if not saved.native or not ElvUI or not ElvUI[1].data or ElvUI[1].data:GetCurrentProfile()~='Rebound' then if not InCombatLockdown() then self:ClearKeyColumns() end;return end
+  if not saved.native or not ElvUI or not ElvUI[1].data or not hasLayout(ElvUI[1]) then if not InCombatLockdown() then self:ClearKeyColumns() end;return end
   if InCombatLockdown() then return end
   self:CompactKeyColumns()
   for index in pairs((saved.roleLayout or saved.workspace) and saved.preparationButtons or {}) do
@@ -1410,7 +1641,7 @@ function api:SyncElvAuras()
     E.data.RegisterCallback(self,'OnProfileChanged',function() auraPending=true end)
   end
   local prior=ReboundGuideState and ReboundGuideState.elvAuraBackup
-  if E.data:GetCurrentProfile()~='Rebound' then
+  if not hasLayout(E) then
     if not prior then return end
     local changed=false
     for key,original in pairs(prior) do
@@ -1444,6 +1675,10 @@ local events=CreateFrame('Frame')
 events:RegisterEvent('UPDATE_BINDINGS');events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
 for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
 events:SetScript('OnEvent',function(_,event)
+  if (event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED') and not InCombatLockdown() then
+    local E=ElvUI and ElvUI[1]
+    if E and E.data and isCompact(E) and api:RepairCompactAuras(E.data.profile) then E:UpdateAll(true) end
+  end
   if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' and auraPending then api:SyncElvAuras() end
   api:Refresh();api:RefreshResources()
 end)

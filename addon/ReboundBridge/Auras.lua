@@ -59,7 +59,7 @@ local function installed(defs)
   local expected={defs.group}
   for _,def in ipairs(defs.trackers) do expected[#expected+1]=def end
   local found=0
-  local group
+  local group,version
   for _,def in ipairs(expected) do
     local byName=WeakAuras.GetData(def.id)
     local byUID=ReboundAuras:FindByUID(def.uid)
@@ -69,13 +69,19 @@ local function installed(defs)
       if modern() and marker and marker.owner=='Rebound' and marker.compatibility~=86 then
         error('Older Rebound package installed. Export a backup if needed, delete only this spec package group with its children in /wa, then import again for schema 86.')
       end
-      if marker and marker.owner=='Rebound' and marker.key==def.key and existing.uid==def.uid and
-          type(marker.version)=='number' and marker.version<defs.templateVersion then
-        error('Older Rebound package installed. Export a backup if needed, delete only this spec package group with its children in /wa, then import again.')
-      end
       if not marker or marker.owner~='Rebound' or marker.key~=def.key or existing.uid~=def.uid or
-          marker.version~=defs.templateVersion or (byName and byUID and byName~=byUID) then
+          type(marker.version)~='number' or marker.version>defs.templateVersion or
+          (byName and byUID and byName~=byUID) then
         error('Aura name/UID conflict: '..def.id..'. Nothing overwritten. Inspect and back up the conflicting display in /wa.')
+      end
+      if marker.version<defs.templateVersion and not modern() then
+        error('Older Rebound package installed. This WeakAuras version does not support in-place updates.')
+      end
+      if version and version~=marker.version then error('Mixed Rebound versions. Inspect this group in /wa.') end
+      version=marker.version
+      if version<defs.templateVersion and (existing.id~=def.id or byName~=byUID or
+          existing.internalVersion~=86 or existing.version~=version) then
+        error('Changed Rebound identity or version. Nothing overwritten. Inspect '..def.id..' in /wa.')
       end
       found=found+1
       if def==defs.group then group=existing end
@@ -97,9 +103,10 @@ local function installed(defs)
   if found~=#expected or not group or group.regionType~='dynamicgroup' then
     error('Partial Rebound aura installation. Nothing overwritten. Back up and inspect the group in /wa; remove the entire prototype there before a fresh import.')
   end
-  local linked={}
+  local linked,count={},0
   for _,id in pairs(group.controlledChildren or {}) do
     if not WeakAuras.GetData(id) then error('Partial Rebound group: a linked display is missing. Inspect it in /wa.') end
+    count=count+1
     linked[id]=true
   end
   for _,def in ipairs(defs.trackers) do
@@ -108,7 +115,17 @@ local function installed(defs)
       error('Partial Rebound group: trackers exist but their parent links are incomplete. Nothing overwritten; inspect it in /wa.')
     end
   end
-  -- This prototype deliberately never updates existing displays, including user edits.
+  if version<defs.templateVersion then
+    if group.parent or count~=#defs.trackers then
+      error('Group contains extra links or is nested. Nothing overwritten. Inspect it in /wa.')
+    end
+    for _,child in pairs(WeakAurasSaved.displays) do
+      if child.parent==group.id and (not linked[child.id] or child.controlledChildren) then
+        error('Unexpected child in Rebound group. Nothing overwritten.')
+      end
+    end
+    return true,nil,group
+  end
   return true
 end
 -- A saved display is not proof of a loaded trigger or a visible frame.
@@ -167,7 +184,16 @@ if CreateFrame and C_Timer and C_Timer.After then
 end
 function ReboundAuras:Review()
   local defs=check()
-  local complete,repair=installed(defs)
+  local complete,repair,update=installed(defs)
+  if update then
+    return true,([[%s
+
+Update v%d to v%d  /  %d trackers
+
+Choose Update in WeakAuras. Keep Conditions (including sounds), Display, Trigger and Load Conditions selected. Leave Size & Position unchecked to keep your placement.
+
+Custom edits to selected categories may be replaced. Cancel in WeakAuras to keep the existing group unchanged.]]):format(defs.group.id,update.reboundAura.version,defs.templateVersion,#defs.trackers),nil,update
+  end
   if repair and modern() then
     return false,'Incomplete Rebound group. Export a backup if needed, delete only this spec group with its children in /wa, then import again. Automatic repair is unavailable for schema 86.'
   end
@@ -187,9 +213,7 @@ WeakAuras will then offer an update of this same group. Finish the update there 
     if last and last.version==defs.templateVersion then
       report=report..'\n\nCombat sample ('..date('%d %b %H:%M',last.time)..'): '..last.status
     end
-    return false,defs.group.id..' is already installed.'..report..[[
-
-To use a newer template, export a backup if needed, then delete only this group with its children in /wa. Reopen /rb > Auras and import again. Other personal auras stay untouched.]]
+    return false,defs.group.id..' v'..defs.templateVersion..' is already installed.'..report
   end
   if defs.specId~=267 then
     if defs.class=='HUNTER' then
@@ -205,7 +229,7 @@ Source-reviewed prototype; live acceptance and complete gear/set coverage are pe
 
 Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and Eradication; one Havoc icon for active time then remaining cooldown, Rift, active talent cooldowns and Demonfire channel.
 
-With Empowered Life Tap selected, the icon shows remaining time or Missing even between pulls without a target. Low mana is a separate combat warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included.
+With Empowered Life Tap selected, the icon shows remaining time or turns red when missing even between pulls without a target. Low mana is a separate combat warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included.
 
 Talent/spec gates update in game. Missing/ready checks do not cast anything. Native aura/resource triggers; custom Lua handles layout, effect priority and the 45-second cooldown filter. No new bindings.
 
@@ -213,12 +237,138 @@ Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/leg
 
 Finish or cancel in the WeakAuras import window.]]
 end
+-- The Legion port only migrates legacy class/spec fields on Retail. Its
+-- built-in talent check reads group 1 even when a different group is active.
+local function modernLoad(data,spec)
+  data.load.use_class_and_spec=true
+  data.load.class_and_spec={single=spec,multi={}}
+  data.reboundAura.compatibility=86
+end
+-- The WA condition owns activation. One shared timer serializes short spoken
+-- cues and rechecks the live condition before each delayed or repeated call.
+local voices={
+  soul_shards={word='Shard',every=5},
+  life_tap_buff={word='Tap',missing=true,every=8},
+  low_mana={word='Mana',every=10},
+  immolate={word='Immolate',missing=true,target=true,delay=2,every=9},
+  eradication={word='Bolt',missing=true,target=true,delay=4,every=12},
+  sacrifice={word='Sacrifice',prep=true,delay=2,every=15},
+  pet_missing={word='Pet',prep=true,delay=2,every=15},
+  healthstone_missing={word='Stone',prep=true,delay=4,every=20},
+  havoc_active={word='Havoc'},harvest_buff={word='Harvest'},
+  conflagration_proc={word='Proc'},
+}
+local pending,last={},{}
+local scheduled,nextVoice=false,0
+local function validVoice(entry)
+  local wa=WeakAuras
+  if not wa or wa.IsOptionsOpen() or wa.InLoadingScreen() or not wa.IsAuraLoaded(entry.id) then return false end
+  local region=wa.GetRegion(entry.id)
+  if not region or not region.toShow or not wa.GetActiveConditions(entry.id,'')[entry.index] then return false end
+  if UnitIsDeadOrGhost('player') or IsMounted() or UnitInVehicle('player') then return false end
+  if entry.cue.prep and (IsResting() or UnitAffectingCombat('player')) then return false end
+  if (entry.cue.target or entry.cue.prep) and (not UnitCanAttack('player','target') or UnitIsDeadOrGhost('target')) then return false end
+  return true
+end
+local function voiceTick()
+  scheduled=false
+  local now=GetTime()
+  local due
+  for key,entry in pairs(pending) do
+    if not validVoice(entry) then
+      pending[key]=nil
+    elseif (entry.cue.target or entry.cue.prep) and entry.guid~=UnitGUID('target') then
+      entry.guid=UnitGUID('target')
+      entry.at=now+entry.cue.delay
+    elseif entry.at<=now and (not due or entry.at<due.at) then
+      due=entry
+    end
+  end
+  if due and now>=nextVoice then
+    local cue=due.cue
+    PlaySoundFile([[Interface\AddOns\ReboundBridge\Voice]]..cue.word..'.mp3','SFX')
+    nextVoice=now+1
+    last[due.key]=now
+    if cue.every then due.at=now+cue.every else pending[due.key]=nil end
+  end
+  if next(pending) then
+    scheduled=true
+    C_Timer.After(0.25,voiceTick)
+  end
+end
+function ReboundAuras:Voice(key,id,index)
+  local cue=voices[key]
+  if not cue or not id or not C_Timer or not WeakAuras or WeakAuras.IsOptionsOpen() then return end
+  local now=GetTime()
+  pending[key]={key=key,id=id,index=index,cue=cue,guid=(cue.target or cue.prep) and UnitGUID('target'),
+    at=math.max(now+(cue.delay or 0),(last[key] or -10)+3)}
+  if not scheduled then
+    scheduled=true
+    C_Timer.After(0.05,voiceTick)
+  end
+end
+
+local function prepareVoice(data,key)
+  local cue=voices[key]
+  if not cue then return end
+  -- Replace the legacy sound condition only. Keep all color/timer changes.
+  local conditions=data.conditions
+  if conditions[1] and conditions[#conditions].changes[1].property=='sound' then
+    table.remove(conditions)
+  end
+  local active={trigger=1,variable='show',value=1}
+  if cue.missing then active={trigger=1,variable='buffed',value=0}
+  elseif key=='soul_shards' then active={trigger=1,variable='power',op='>=',value=5} end
+  local gate=cue.prep and 'attackabletarget' or 'incombat'
+  local callback=("if ReboundAuras and ReboundAuras.Voice then ReboundAuras:Voice('%s',aura_env.id,%d) end"):format(key,#conditions+1)
+  conditions[#conditions+1]={
+    check={trigger=-2,variable='AND',checks={{trigger=-1,variable=gate,value=1},active}},
+    changes={{property='customcode',value={custom=callback}}},
+  }
+end
+function ReboundAuras:PrepareModern(payload,defs)
+  modernLoad(payload.d,defs.specId)
+  for i,child in ipairs(payload.c) do
+    modernLoad(child,defs.specId)
+    local def=defs.trackers[i]
+    if defs.specId==267 then prepareVoice(child,def.key) end
+    if defs.specId==267 and (def.talent or def.talents) then
+      child.load.use_talent=nil
+      child.load.talent=nil
+      -- The two pet warnings already check the active talent and buff together.
+      if def.key~='pet_missing' and def.key~='sacrifice' then
+        local row=math.ceil((def.talent or def.talents[1])/3)
+        local test
+        if def.talentId then test='spell=='..def.talentId
+        else
+          local options={}
+          for _,index in ipairs(def.talents) do options[#options+1]='col=='..((index-1)%3+1) end
+          test=table.concat(options,' or ')
+        end
+        local ts=child.triggers
+        ts[#ts+1]={trigger={type='custom',custom_type='status',check='event',
+          events='PLAYER_TALENT_UPDATE ACTIVE_TALENT_GROUP_CHANGED PLAYER_SPECIALIZATION_CHANGED SPELLS_CHANGED PLAYER_ENTERING_WORLD',
+          custom=([=[function()
+            local group=GetActiveSpecGroup() or 1
+            for col=1,3 do
+              local _,_,_,selected,_,spell=GetTalentInfo(%d,col,group)
+              if selected then return %s end
+            end
+            return false
+          end]=]):format(row,test)},untrigger={}}
+        if ts.disjunctive=='custom' then
+          ts.customTriggerLogic='function(t) return t['..#ts..'] and ('..ts.customTriggerLogic..')(t) end'
+        end
+      end
+    end
+  end
+end
 function ReboundAuras:OpenImport(expectedSpec)
   local reviewed=check()
   if expectedSpec and reviewed.specId~=expectedSpec then
     return false,'Specialization changed. Reopen Auras to review the active spec package before importing.'
   end
-  local allowed,message,repair=self:Review() -- Recheck spec, combat and conflicts immediately before opening.
+  local allowed,message,repair,update=self:Review() -- Recheck spec, combat and conflicts immediately before opening.
   if not allowed then return false,message end
   local target
   if repair then
@@ -251,9 +401,8 @@ function ReboundAuras:OpenImport(expectedSpec)
     -- Legacy transport lets WA construct the group links and run its own
     -- schema26 -> schema86 migration; never relabel old data as schema86.
     payload.v=1421; payload.m='d'
-    payload.d.reboundAura.compatibility=86
+    self:PrepareModern(payload,reviewed)
     for _,child in ipairs(payload.c) do
-      child.reboundAura.compatibility=86
       for _,entry in ipairs(child.triggers) do
         local t=entry.trigger
         if t.type=='custom' and t.events then
@@ -262,11 +411,12 @@ function ReboundAuras:OpenImport(expectedSpec)
       end
     end
   end
-  if target then payload.d=copy(target); payload.d.controlledChildren={} end
+  if repair and target then payload.d=copy(target); payload.d.controlledChildren={} end
+  if update then target=update.uid end
   local ok,result,detail=pcall(WeakAuras.Import,payload,target)
   if not ok then error('WeakAuras preview failed: '..tostring(result)) end
   -- The inspected port returns false for a nil update target even after opening preview.
-  if result==false and detail~='Invalid update target. Importing as an unknown payload.' then
+  if result==false and (update or detail~='Invalid update target. Importing as an unknown payload.') then
     error('WeakAuras preview failed: '..tostring(detail))
   end
   if result==nil and (not modern() or detail~=nil) then error('WeakAuras preview did not confirm opening: '..tostring(detail)) end
@@ -296,7 +446,7 @@ function ReboundAuras:ShowUI()
     end)
     self.frame=f; self.body=body; self.open=open
   end
-  local ok,allowed,message,repair=pcall(self.Review,self)
+  local ok,allowed,message,repair,update=pcall(self.Review,self)
   local index=GetSpecialization and GetSpecialization()
   self.reviewedSpec=ok and index and GetSpecializationInfo(index) or nil
   if not ok and self.reviewedSpec==nil and index then
@@ -309,7 +459,7 @@ function ReboundAuras:ShowUI()
     end
   end
   self.body:SetText(ok and message or tostring(allowed))
-  self.open:SetText(repair and 'Complete WA import' or 'Open WA import')
+  self.open:SetText(update and 'Update WA package' or repair and 'Complete WA import' or 'Open WA import')
   if ok and allowed then self.open:Enable() else self.open:Disable() end
   self.frame:Show()
 end

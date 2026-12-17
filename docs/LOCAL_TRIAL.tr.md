@@ -1324,3 +1324,161 @@ Bu sürümün koruma davranışı mock testlerle doğrulandı; canlı Apply hen�
 Önceki sürümün yeniden sıralama açıklamaları güncel davranış değildir.
 
 32 Python test dosyası geçti; 195 talent tier/36 spec mock denetimi dahil.
+
+
+## 11 Aralık ev kurulumu — 0.35.0-local1
+Git7cc4beb alındı; eski local1 migration korundu. Altı hedefli Python test betiği
+bağımlı native/loadout/actionslot kontrolleriyle geçti. Kurulumdan önce
+build/addon-backups/before-0.35.0-20261211-223726 içinde0.32.0-local1 ve26kayıt
+yedeklendi; sonra21dosya kuruldu/hash doğrulandı. Kaynak/webZIP güncel. Oyun girdisi
+ve canlı kabul yok; NativeWorkspace yeni olduğundan tamrestart gerekir.
+
+
+## 12 Aralık 2026 — referans görsele göre Compact HUD
+
+LearningGuide.lua ve NativeWorkspace.lua içinde ayrı Rebound Compact profili,
+Compact HUD ve Undo HUD eklendi. İlk seçim mevcut ElvUI profilini kopyalar.
+Üç ana bar 12 sütun, iki yan destek barı veya araç düzeni, ayrı utility,
+pet ve stance konumları. Oyuncu ve hedef 182×35. Ortada gerçek ElvUI slotlarını
+okuyan 7×2 tıklamasız ikon grubu GCD, süre ve yükleri gösterir. WeakAuras yüklüyse
+üst sınır 274, Rebound WA bölgesi 280'den başlar. Kişisel WA, Details ve Plater
+ayarları değiştirilmedi. Add missing mevcut konumları korur. Tekrar Compact HUD
+seçimi bu profilin geometrisini yeniden uygular. Eski profil olduğu gibi saklanır.
+
+tools/test_compact_hud.py eklendi. Dokuz test betiği geçti, log build/compact-hud-tests.log.
+Otomatik Lua kontrolleridir. Canlı ölçek, araç ve grup ekranı kabulü bekliyor.
+Önceki addon ve 49 kayıt dosyası build/addon-backups/before-compact-hud-20261212-112918
+altında yedeklendi. 21 kurulu dosya hash eşleşti. ZIP üretildi ve doğrulandı.
+Oyun girdisi, otomatik profil seçimi ve push yapılmadı.
+
+## 12 Aralık — Compact HUD sıra değişimi
+
+0.35.0-local3 kuruldu. LearningGuide.lua içinde üç ana barın alt kenardan
+yükseklikleri sırasıyla 71, 37, 3 oldu. Normal sıra üstte, Shift ortada.
+Aksiyon sayfaları, tuşlar ve merkez ikon sırası değişmedi. test_compact_hud.py
+iki bar düzeni için geçti (mock). ZIP ve web kopyası yenilendi. Kurulan iki dosya
+hash ile doğrulandı. Yedek build/addon-backups/before-row-flip-20261212-120158.
+Kayıtlı konumları güncellemek için /reload ardından /rb → Compact HUD gerekir.
+Canlı görünüm henüz kontrol edilmedi.
+## 12 Aralık — Compact HUD buff ikonları
+
+Kayıtlı Compact profildeki iki 25px boyutuna karşılık kurulu ElvUI XML içinde
+25 şablonu yok. LearningGuide.lua artık buff ve debuff için mevcut 24px şablonunu
+kullanıyor. Açılışta yalnız Rebound Compact işaretli eski 25 değerleri düzeltilir.
+Diğer profiller ve özel ölçüler korunur. test_compact_hud ve test_ui_policy mock
+testleri ve kurulu XML doğrulaması geçti. Kaynak/web ZIP güncellendi. Kurulu iki
+dosyanın hashleri eşleşti. Yedek build/addon-backups/before-buff-fix-20261212-140729.
+Oyunda /reload sonrası sağ üst ikonlar henüz canlı doğrulanmadı.
+
+## 15–16 Aralık 2026 ev kurulumu
+
+Evde main/origin/main 9444af5, kaynak 0.53.0-local3. Oyunda 0.53.0-local3 ve WA schema86 kurulu.
+16 Aralık, parti titremesi Range Check kapatılınca sürdü. GroupTools.lua artık
+parti rangeCheck ve threatStyle tercihini değiştirmiyor, parti can dokularına
+alpha yazmıyor. CD simgelerinin tekrar gizlenip açılması, sabit konumların tekrar
+atanması ve üyelik olaylarında stil yenilemesi kaldırıldı. TOC local3. Yedi mock
+betiği geçti (group_tools, compact_hud, learning_guide, native_workspace,
+dialog_layout, boss_mods, ui_policy). test_group_tools içinde sekiz güncellemede
+ikon, alpha ve profil yenileme kontrol edildi. İki ZIP ve 31 kurulu dosya eşleşti.
+Yedek build/addon-backups/before-party-redraw-20261216-195649. Canlı neden kesin
+değil. /reload sonrası partide gözlem bekleniyor. Kişisel kayıtlara dokunulmadı.
+15 Aralık çekiminde 7cc4beb → 9444af5 fast-forward yapıldı. Yerel değişiklikler
+0b347c4 stash yedeğinden birleştirildi. Yedi çakışma giderildi. LearningGuide ve
+NativeWorkspace içinde PvE HUD ile Undo HUD üst başlığa taşındı, Utility ve Undo
+reset korundu. Hunter WA v11 ve 24px cooldown düzeni, diğer 33 spec için evdeki
+v10 düzeni korundu. Aura tanımları ve kaynak ZIP yeniden üretildi.
+15 test betiği geçti (Lua mock, schema86 kaynakları, grup, boss, Utility, diyalog,
+HUD ve geçiş dahil). build_auras --check ve git diff --check geçti. 15 Aralık ev kurulumu tamamlandı.
+C:/Tauri/legion/Interface/AddOns/ReboundBridge içinde 31 dosya kaynak ve ZIP ile
+eşleşti. TOC girdileri mevcut, DesktopImport.lua korunuyor. Önceki addon ve
+51 kayıt dosyasının doğrulanmış yedeği build/addon-backups/before-053-20261215-192659.
+Canlı test, WA import ve push yapılmadı. Sonraki tam açılışta /rb paneli,
+PvE HUD, Utility, Group tools ve Boss mods oyun içinde kontrol edilecek.
+15 Aralık 0.53.0-local2 kuruldu. GroupTools.lua, LearningGuide.lua ve TOC değişti.
+İşaretli Rebound Compact PvE profili artık grup takibine dahil. Portre yuvası
+opak sınıf ikonu, NPC hedefi kafatası. /reload sonrası /rb → PvE HUD seçilince
+170×34 ana çerçeveler, dıştaki küçük pet/hedef kutuları ve aşağıdaki cast barı
+uygulanır. Parti CD ikonlarına solda yer ayrıldı. WA kayıtlarına dokunulmadı.
+test_group_tools ve test_compact_hud güncellendi. Bu ikisi, native_workspace,
+learning_guide, dialog_layout, ui_policy, boss_mods, mount_utility mock testleri
+ve git diff --check geçti. Kaynak, iki ZIP ve 31 kurulu dosya aynı. Yedek
+build/addon-backups/before-class-icons-20261215-221456. Gerçek parti, sınıf
+ikonları, hedef değişimi ve Warlock uyarılarıyla konum kontrolü bekliyor.
+
+## 11 Aralık ev — tekrar çek ve güncelle / 0.35.0-local1
+7ce95e9→7cc4beb fast-forward. Yerel dosyalar önce stash75d154a90856bba4a45ec9450ac1d9c422601fca
+(pre-update local migration 2026-12-11) içine alındı; windows/ korunuyor.
+Planner.lua compatibility diff'i yeni kaynak üzerine temiz uygulandı;
+test_local025_migration geri alındı, TOC0.35.0-local1. Eski0.25 modes/macros
+kayıtları korunarak yeni modele aktarılır; macro atamaları kilitli olur.
+
+Bu tur test_local025_migration, test_native_workspace, test_bind_mode,
+test_spellbook, test_planner, test_talent_generation PASS. Sonuncu1512case/792grant;
+loadouts/native/recovery/actionslot kontrolleri zincirde çalıştı. Log:
+build/update035-tests.log. Bunlar mock; canlı bar/UI kabulü değil. Dart değişmedi,
+Flutter test/build bu tur tekrarlanmadı. git diff --check temiz.
+
+Kurulum ÖNCESİ yedek tamamlandı ve TOC0.32.0-local1 doğrulandı:
+build/addon-backups/before-0.35.0-20261211-223726/ReboundBridge.
+Aynı yedekte WTF altında26Rebound kayıt/.bak dosyası kopyalandı. Kişisel kayıtlar
+ve WA düzenlenmedi; oyun belleği okunmadı. Ardından21kaynak dosyası kuruldu,
+SHA256eşitliği doğrulandı. ZIP yeniden üretildi; kaynak21dosya ve web indirmeZIP'i
+byteeşleşiyor. Oyun girdisi, profilApply ve push yok.
+Yeni sürüm eksik aksiyon eklerken bar layoutunu koruyan NativeWorkspace, bind mode
+ve spellbook düzeltmelerini içerir. Kullanıcı tam restart→/rb ile denemeli.
+
+
+## 14 Aralık 2026 — PvE HUD ve WA v10
+
+LearningGuide.lua ve NativeWorkspace.lua içinde PvE HUD mevcut Rebound Compact
+profilini açık seçimle günceller. Önceki Compact konumlarını yeniden düzenler.
+Oyuncu ve hedef 208×42, dışta 2D portre, altta güç şeridi, hedef ve focus üstünde
+cast, ortada oyuncu cast. Kesilemeyen düşman cast'i kırmızı. Oyuncu buffları
+minimap yanında 24px. Normal, Shift ve diğer tuş sırası korunur. PvE seçildiğinde
+7×2 tekrar ikonları kapanır. Eski Compact profilinde seçim öncesi görünüm korunur.
+
+AuraTemplates.lua, AuraDefinitions.lua ve tools/build_auras.py tüm 36 spec için
+v10 üretir. 280 tabanından yukarı kaynak, 7 sütun mekanik ve 8 sütun 28px uzun CD
+ikonları. Eski grup varsa /wa ile dışa aktar ve sadece ilgili Rebound spec grubunu
+çocuklarıyla kaldırdıktan sonra /rb → WeakAuras → Open WA import. Otomatik değişim yok.
+
+test_compact_hud, test_auras, test_aura_layout ve test_aura_catalog güncellendi.
+Bunlarla birlikte test_auras_modern, test_ui_policy, test_aura_review,
+test_learning_panel, test_local025_migration, test_learning_guide ve
+test_native_workspace geçti. Kurulu schema 86 kaynaklarıyla Lua mock testleri,
+build_auras --check ve git diff --check geçti. TOC local5, 21 kurulu dosya,
+kaynak ve iki ZIP eşleşti. Önceki addon ve 51 kayıt dosyası
+build/addon-backups/before-pve-hud-20261214-232216 altında. DesktopImport ve
+kişisel kayıtlar değiştirilmedi. Canlı oyun, profil seçimi, WA import ve push
+yapılmadı. Sırada oyun içi cast, buff, grup, pet ve gerçek ölçekte çakışma kontrolü var.
+
+## 17 Aralık — önceki yerel kurulum ve profil kontrolü
+
+17 Aralık, 9444af5 üzerinden fast-forward yapıldı. 0dde066 stash yedeği
+korundu, 12 çakışma çözüldü. 0.59.3 sabit WA konumları ve grup düzeltmeleri
+alındı. GroupTools.lua ve LearningGuide.lua yerel Compact PvE konumlarını ve
+ikonları koruyor. Yeni grup stilinde rangeCheck kapalı, threatStyle HEALTHBORDER.
+AuraTemplates.lua içinde Dire Frenzy ve Storm Earth Fire süre/yük çakışması
+düzeltildi. test_group_tools ve test_aura_layout birleştirildi.
+38 test betiği geçti (Lua mock, kurulu ElvUI ve WA schema86 kaynakları dahil).
+build_auras --check, git diff --check, TOC kontrolü, kaynak, iki ZIP ve kurulu
+31 dosya eşleşmesi doğrulandı. 9 dosya güncellendi. DesktopImport ve WTF korundu.
+Yedek build/addon-backups/pre-9530297-20261217-190520. Push yapılmadı.
+Canlı parti titremesi, boss sayaçları ve dungeon önerileri henüz denenmedi.
+Açık oyunda /reload. Kişisel WA grupları otomatik güncellenmedi.
+15 Aralık ev WA düzeltmesi uygulandı. Çıkışta Destruction karakterinde Rebound
+Compact seçiliydi. Kişisel Minimal göstergeleri yalnız eski profili kontrol
+ediyordu. 10 spec 267 göstergesi Rebound ve Rebound Compact ile de çalışacak
+şekilde ayarlandı, 4 eski Destro göstergesi bu iki profilde tekrarı önlemek için
+gizlendi. Action içinde Life Tap ve Immolate uyarıları ve yazı açıldı. Talent
+kontrolü, Eradication eksik uyarısı güncellendi. 614 diğer kayıt aynı kaldı.
+Lua mock ve dosya hash kontrolü geçti. Çıkış sonrası yedek yerelde
+build/addon-backups/warlock-minimal-20261215-01/final/WeakAuras.original.lua.
+Kişisel dosya repoya eklenmedi. Canlı hedef, buff, pet ve ikon kontrolü bekliyor.
+
+## 17 Aralık — Destruction v19
+
+Kurulum öncesi yerel yedek build/addon-backups/pre-voice19-20261217-225123.
+11 kısa ses Microsoft Zira ile üretildi. MP3 dosyaları 0,38–0,85 saniye.
+Schema86 koşul derleyicisi ve simüle edilmiş ses çıkışıyla test edildi.
+Oyun içi dinleme ve onay bekleniyor. Kişisel kayıtlar pakete dahil edilmedi.

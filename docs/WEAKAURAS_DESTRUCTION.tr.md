@@ -1,18 +1,18 @@
 # Destruction takip matrisi — Legion 7.3.5
 
-3 Aralık 2026 · spec 267. [Ortak altyapı](WEAKAURAS_PLAN.tr.md).
+17 Aralık 2026 · spec 267 · v19 · 30 gösterge. [Ortak altyapı](WEAKAURAS_PLAN.tr.md).
 **0.19.0: kendi başına kullanılacak Destruction kapsamı genişletildi; canlı kabul bekliyor.** Cast ve aura ID'leri
 ayrı tutulur. Aşağıdaki aura ID'leri yerel WA şablonundan adaydır; canlı doğrulama
 bekler. Tooltip placeholder yüzdeleri/süreleri runtime'a yazılmayacak.
 
-## Güncel uygulama kapsamı — 0.19.0
+## İlk mekanik kapsamı — 0.19.0
 
 34 tracker tanımı üretildi. Talent, combat, gerçek buff/pet/öğrenilme koşulları
 nedeniyle hepsi aynı anda görünmez. Eski kişisel auralar hiçbir takip için önkoşul değildir.
 
 | Mekanik | Uygulanan davranış |
 | --- | --- |
-| Empowered Life Tap | Talent 235157/index6, player buff 235156. Savaşta ve savaş dışında hedefsizken de eksikse Missing, mevcutsa kalan süre. Başka talentte yüklenmez |
+| Empowered Life Tap | Talent 235157/index6, player buff 235156. Savaşta ve savaş dışında hedefsizken de eksikse kırmızı ikon, mevcutsa kalan süre. Başka talentte yüklenmez |
 | Mana | Ayrı, talentten bağımsız %20 altı düşük mana bildirimi; otomatik Life Tap/can harcama tavsiyesi değil |
 | Backdraft / Eradication | Seçili talent kapısı; gerçek stack/süre veya kendi hedef debuff'ı. Eradication doğru index5 |
 | Havoc | Tek ikonda önce kendi etkinin süresi, sonra kalan CD. NPC adı yok. Çok hedefli takibin görüş sınırları canlı doğrulanmalı. |
@@ -29,8 +29,33 @@ Shadowburn gibi sunucuya özgü learned/replacement davranışı. İlgili pasif 
 proc/timer üretmez. Kaynak/absorbu değiştiren etkilerin tamamı canlı doğrulanmış
 sayılmaz. Bütün Warlock specleri veya bütün sınıflar için eksiksizlik iddiası yok.
 
-Önceki sürümden: yalnız Rebound Destruction grubunu çocuklarıyla silip yeniden
-import edin. Güncelleme düğmesi eklenmedi, kişisel başka gruplar kullanılmadı/değişmedi.
+Destruction aktifken savaş dışında `/reload` yapın. Schema 86 üzerinde tam v14–v18
+grubunu v19'a geçirmek için `/rb → WeakAuras → Update WA package` yolunu izleyin.
+WeakAuras önizlemesinde **Update** seçin. Conditions, Display, Trigger ve Load Conditions
+seçili kalsın. Yerleşimi korumak için Size & Position kapalı kalsın. Seçilen
+alanlardaki kişisel değişiklikler değiştirilebilir. İptal ederseniz eski grup korunur.
+İlk kurulum için **Open WA import** kullanın.
+
+## Destruction v19 sesleri
+
+ReboundBridge açık olmalı. Sesler SFX kanalını kullanır. Yeni MP3 dosyaları
+oyun açıkken eklendiyse ve ses duyulmuyorsa istemciyi tamamen yeniden başlatın.
+WeakAuras Conditions içindeki kısa Lua çağrıları ReboundAuras:Voice üzerinden
+sıraya girer. Sesli hatırlatmaların çalışması için güncellemede Conditions seçili kalmalıdır.
+Sesler arasında en az bir saniye vardır. Koşul biterse bekleyen tekrarlar durur.
+
+| Ses | Koşul | Tekrar |
+| --- | --- | --- |
+| Shard | Savaşta beş tam shard | 5 sn |
+| Tap | Savaşta seçili Empowered Life Tap eksik | 8 sn |
+| Mana | Savaşta mana %20 altında | 10 sn |
+| Immolate | Savaşta aynı canlı düşmanda 2 sn eksik | 9 sn |
+| Bolt | Eradication seçili ve savaşta aynı canlı düşmanda 4 sn eksik | 12 sn |
+| Havoc, Harvest, Proc | Havoc, Soul Harvest veya Conflagration aktifleşti | Bir kez |
+| Pet veya Sacrifice | Savaş dışında canlı düşman seçiliyken ilgili hazırlık eksik | 15 sn |
+| Stone | Aynı hazırlık koşullarında Healthstone yok | 20 sn |
+
+Hazırlık sesleri dinlenme alanında kapalıdır. Bu süreler ilk deneme ayarlarıdır.
 
 ## İlk prototipin temel üç takibi
 
@@ -54,8 +79,8 @@ Destruction için her shard'ın 10 fragment'a ayrıldığını açıklar. Örne�
 nedeniyle mevcut kesirli kaynak barı korundu. Yerel WA powerType7 raw/10 yolu da
 aynı gösterimi destekliyor. Sunucuya özgü gerçek cast/parça kazanımı canlı ölçülmedi.
 Sonraki kullanıcı isteğiyle 0.18.2 barına beş eşit bölüm eklendi; dört ayırıcı tam
-shard sınırlarını gösterir. Güncel şablon için yalnız Rebound grubunu kaldırıp `/rb → Auras` üzerinden
-yeniden import edin; tek seferlik görünüm güncellemesi düğmesi kaldırıldı. Gerçek oyun görsel kontrolü bekliyor.
+shard sınırlarını gösterir. v16 ile barın üzerindeki metin kaldırıldı.
+Oyun içi görsel kontrol bekliyor.
 
 ## Mekanik katmanları
 

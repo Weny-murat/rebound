@@ -18,7 +18,19 @@ if len(sys.argv)>1:
     local original=xpcall
     function xpcall(fn,handler,...) local args={...}; return original(function() return fn(unpack(args)) end,handler) end
     """)
-    lua.execute((Path(sys.argv[1])/'RegionTypes/dynamicgroup.lua').read_text(encoding='utf-8'))
+    source=(Path(sys.argv[1])/'RegionTypes/dynamicgroup.lua').read_text(encoding='utf-8-sig')
+    if 'WeakAuras.IsLibsOK()' in source:
+        # Schema 86 uses a private namespace. Load just the custom grow wrapper.
+        a=source.index('  CUSTOM = function(data)')
+        b=source.index('\n}\nWeakAuras.GrowFunctions',a)
+        lua.execute("""
+        Private={ActivateAuraEnvironment=function()end,GetErrorHandlerId=geterrorhandler}
+        L={}; XpCall=xpcall
+        function WeakAuras.split(text) local t={} for w in text:gmatch('%S+') do t[#t+1]=w end return t end
+        """)
+        lua.execute('WeakAuras.GrowFunctions={'+source[a:b]+'}')
+    else:
+        lua.execute(source)
 lua.execute("""
 local count=0
 for _,defs in pairs(ReboundAuraPackages) do

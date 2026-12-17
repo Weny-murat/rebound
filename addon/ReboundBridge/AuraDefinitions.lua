@@ -1,6 +1,6 @@
 -- Reviewed against the local Legion WeakAuras 2.16.3 port. No executable payloads.
 ReboundAuraDefinitions = {
-  templateVersion=14, specId=267, specIndex=3, class='WARLOCK',
+  templateVersion=19, specId=267, specIndex=3, class='WARLOCK',
   group={id='Rebound / Warlock / Destruction',uid='RB267Group1',key='warlock.destruction'},
   trackers={
     {id='Rebound / Destruction / Soul Shards',uid='RB267Shard1',key='soul_shards',kind='power',powerType=7},

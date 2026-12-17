@@ -1,3 +1,24 @@
+## Güncel WeakAuras kurulumu ve güncellemesi
+
+Savaş dışında istediğin spec'e geç ve `/rb → WeakAuras` aç.
+
+1. İlk kurulumda **Open WA import** ile önizlemeyi aç ve **Import** seç.
+2. Schema86 üzerinde uyumlu eski grubun varsa **Update WA package** seç.
+   WeakAuras penceresinde **Update** ile onayla. **Conditions**, **Display**,
+   **Trigger** ve **Load Conditions** seçili kalsın. Konumunu korumak için
+   **Size & Position** kapalı kalsın. Seçilen alanlardaki özel değişikliklerin
+   üzerine yazılabilir. İptal edersen eski grup korunur.
+3. Çakışma veya eksik grup uyarısı alırsan `/wa` içinde grubu dışa aktararak
+   yedekle ve bağlantıları incele. Schema26 yerinde güncellemeyi desteklemez.
+
+Destruction v19 sesleri için ReboundBridge ve SFX açık olmalı.
+[Sesler, tekrar aralıkları ve koşullar](WEAKAURAS_DESTRUCTION.tr.md#destruction-v19-sesleri).
+
+## Önceki sürümlerin notları
+
+Aşağıdaki silip yeniden kurma adımları eski sürümlere aittir.
+Güncel panelde **Update WA package** görünüyorsa yukarıdaki akışı kullan.
+
 ## 0.58.1 — ElvUI buff ve debuff çubukları
 
 Güncellemeden sonra `/reload` yaz. Rebound profili ElvUI'ın kendi Auras
@@ -560,7 +581,7 @@ eder; uçuş iznini doğrulamaz ve mevcut mount'tan indirmez. Client denemesi be
    **Open WA import** ile WA'nın kendi önizlemesini açın ve orada **Import** ile tamamlayın.
    Bu düğmeye basmak tek başına kurulum yapmaz; önizlemeden vazgeçebilirsiniz.
 4. Ekran ortasının altında kaynak barı ve iki ikon görünür. Immolate yalnız yaşayan,
-   saldırılabilir hedefte görünür: kendi DoT'unuz yoksa kırmızı Missing, varsa süre.
+   saldırılabilir hedefte görünür: kendi DoT'unuz yoksa kırmızı ikon, varsa süre.
    Conflagrate charge sayısı ve yenilenme süresini gösterir. Savaş dışında da açıktır.
 5. `/wa` içindeki **Rebound / Warlock / Destruction** grubunu taşıyıp ölçekleyebilirsiniz.
    Her alt takibi WA Load seçeneklerinden kapatabilirsiniz. Spec değişince grup yüklenmez.
@@ -599,19 +620,22 @@ update/merge veya kullanıcı değişikliklerini üzerine yazma özelliği deği
 ### Beş bölümlü shard görünümü — 0.18.3
 
 Kaynak barı beş eşit bölümdür; her tam dolu bölüm bir shard. Örneğin 3.4,
-üç dolu bölüm ve dördüncünün %40 dolumudur. Sayı barın üstündedir.
+üç dolu bölüm ve dördüncünün %40 dolumudur. Barın üzerinde yazı veya sayı yoktur.
 
-Şablon güncellemesi için: `/reload` yapın; `/wa` içinde yalnız **Rebound / Warlock /
-Destruction** grubunu çocuklarıyla silin, sonra `/rb → Auras → Open WA import` ile
-yeniden import edin. Kendi konum/ölçek düzenlemelerinizi saklamak istiyorsanız önce
-export yedeği alın. Diğer kişisel auraları silmeyin. Tek seferlik görünüm değişimi
- için ayrı güncelleme düğmesi yoktur. Boyut değiştirirken grup ölçeğini kullanın;
+Destruction aktifken savaş dışında `/reload` yapın. Schema 86 üzerinde tam v14–v18
+grubunu v19'a geçirmek için `/rb → WeakAuras → Update WA package` yolunu izleyin.
+WeakAuras önizlemesinde **Update** seçin. Conditions, Display, Trigger ve Load Conditions
+seçili kalsın. Yerleşimi korumak için Size & Position kapalı kalsın. Seçilen
+alanlardaki kişisel değişiklikler değiştirilebilir. İptal ederseniz eski grup korunur.
+İlk kurulum için **Open WA import** kullanın.
+
+Boyut değiştirirken grup ölçeğini kullanın;
 barın tek başına genişliğini değiştirmek sabit ayırıcı hizalarını değiştirmez.
 
 ## Destruction mekanik paketi — 0.19.0
 
 Eski kişisel aura paketlerinize ihtiyaç duymaz. Life Tap takibi dahil edildi:
-Empowered Life Tap seçiliyken savaş dışında da buff yoksa **Life Tap buff / Missing**,
+Empowered Life Tap seçiliyken savaş dışında da buff yoksa kırmızı Life Tap ikonu,
 varsa kalan süre görünür. Bu bir buff eksikliği bildirimi; otomatik cast yapmaz.
 Düşük mana ayrı uyarıdır. Backdraft, Eradication, Havoc, aktif talent/artifact,
 pet/Sacrifice hazırlığı ve savunmalar da kendi load koşullarıyla pakettedir.

@@ -104,11 +104,15 @@ for label,record in catalog.items():
             assert trigger.genericShowOn==('showAlways' if hunter_cd else 'showOnCooldown')
         if definition.missing and trigger.unit=='player':
             personal.add((sid,definition.auraId))
-            assert defs.templateVersion==14 and display.load.use_combat is None
+            assert defs.templateVersion==(19 if sid==267 else 14) and display.load.use_combat is None
             assert trigger.matchesShowOn=='showAlways' and trigger.ownOnly
             assert len(display.triggers)==2 and display.triggers[2].trigger.use_alive
             assert any(sub.text_text=='%p' for sub in display.subRegions.values())
-            assert display.conditions[1].changes[3].value=='Missing'
+            change=display.conditions[1].changes[3]
+            if sid==267:
+                assert change.property=='sub.1.text_visible' and change.value is False
+            else:
+                assert change.value=='Missing'
         elif definition.auraId in MAINTENANCE_AURAS and sid not in (267,269,251):
             assert trigger.unit=='target' and display.load.use_combat and trigger.matchesShowOn=='showAlways'
             assert trigger.ownOnly and display.conditions[1].check.variable=='buffed'
