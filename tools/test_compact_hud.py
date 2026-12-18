@@ -28,20 +28,23 @@ local personal={auras={buffs={size=25}}}
 assert(not g:RepairCompactAuras(personal) and personal.auras.buffs.size==25)
 assert(original.unitframe.units.player.width==oldWidth and original.general.minimap.size==213)
 assert(db.unitframe.units.player.width==170 and db.unitframe.units.target.height==34)
-assert(db.unitframe.units.player.health.text_format=='[health:percent]')
+assert(db.unitframe.units.player.health.text_format=='[health:current] - [health:percent-nostatus]')
+assert(db.unitframe.units.target.health.text_format==db.unitframe.units.player.health.text_format)
+assert(db.unitframe.units.target.name.position=='TOPLEFT' and db.unitframe.units.target.health.position=='BOTTOMRIGHT')
+assert(db.unitframe.units.pet.health.text_format=='[health:percent]')
 assert(db.movers.ElvUF_PlayerMover:find(',-235,',1,true))
 assert(db.movers.ElvUF_TargetMover:find(',235,',1,true))
 local u=db.unitframe.units
-assert(db.reboundPve and u.player.portrait.style=='2D' and u.target.portrait.enable)
+assert(db.reboundPve and u.player.portrait.style=='2D' and not u.target.portrait.enable and not u.player.portrait.enable)
 assert(u.player.portrait.width==32 and u.target.portrait.width==32)
 assert(u.pet.width==42 and u.targettarget.width==42 and u.pet.name.text_format=='')
 assert(db.movers.ElvUF_PartyMover:match(',208,405$'))
 assert(u.player.orientation=='LEFT' and u.target.orientation=='RIGHT')
-assert(u.player.name.text_format=='[name:short]' and u.player.power.height==6)
+assert(u.player.name.text_format=='' and u.player.power.height==6)
 assert(u.player.castbar.width==220 and u.target.castbar.iconAttached and not u.target.castbar.insideInfoPanel)
-assert(db.movers.ElvUF_PlayerCastbarMover:match(',148$'))
-assert(db.movers.ElvUF_TargetCastbarMover:find('ElvUF_Target,TOPLEFT,0,4',1,true))
-assert(u.target.debuffs.anchorPoint=='BOTTOMLEFT' and u.target.buffs.yOffset>=u.target.castbar.height+8)
+assert(db.movers.ElvUF_PlayerCastbarMover:match(',149$'))
+assert(db.movers.ElvUF_TargetCastbarMover:find('ElvUF_Target,BOTTOMLEFT,0,-4',1,true))
+assert(u.target.debuffs.anchorPoint=='TOPLEFT' and u.target.buffs.yOffset>=u.target.castbar.height+8)
 assert(u.focus.buffs.yOffset>=u.focus.castbar.height+7 and not u.player.buffs.enable)
 assert(db.actionbar.bar2.buttons==12 and db.actionbar.bar2.buttonsize==30)
 assert(db.movers.ElvAB_1:match(',71$') and db.movers.ElvAB_2:match(',37$'))
@@ -53,15 +56,23 @@ assert(current=='Original' and original.movers.sentinel=='KEEP')
 g:SelectCompact(false)
 db.actionbar.bar1.visibility='[vehicleui][possessbar][overridebar] show; hide'
 WeakAuras={};g:CompactGeometry(db,768)
-assert(db.reboundHudBars[1]==2 and db.reboundHudBars[3]==4 and db.reboundHudTop==240)
+assert(db.reboundHudBars[1]==2 and db.reboundHudBars[3]==4 and db.reboundHudTop==246)
 assert(db.movers.ElvAB_2:match(',71$') and db.movers.ElvAB_3:match(',37$'))
 assert(db.movers.ElvAB_4:match(',3$') and db.movers.ElvAB_1:match(',109$'))
 for _,height in ipairs({768,800,840,900,960,1080}) do
  g:CompactGeometry(db,height)
  local y=tonumber(db.movers.ElvUF_PlayerCastbarMover:match(',(%d+)$'))
- assert(y>140 and y+22<height/2-180)
- assert(y>height/2-220 or y+22<height/2-245)
+ assert(y>140 and y+22<db.reboundHudTop-78)
+ assert(db.actionbar.bar6.visibility=='[petbattle][combat] hide; show')
 end
+assert(g:HudOption('reboundIcons') and u.player.portrait.enable)
+local fade={a=1,GetAlpha=function(s)return s.a end,SetAlpha=function(s,v)s.a=v end,IsMouseOver=function(s)return s.over end}
+ElvUI_Bar2=fade
+g:UpdateHudBars(db);assert(fade.a==.8)
+combat=true;g:UpdateHudBars(db);assert(fade.a==.3)
+fade.over=true;g:UpdateHudBars(db);assert(fade.a==1)
+combat=false;fade.over=false;g:HudOption('reboundLearning');g:UpdateHudBars(db);assert(fade.a==1)
+g:UpdateHudBars(nil);ElvUI_Bar2=nil
 -- Test live mirror, charge recovery, GCD, paging and vehicle suppression.
 function GetActionTexture(slot)return slot+100 end
 function GetActionCooldown(slot)return 10,1.5,1 end

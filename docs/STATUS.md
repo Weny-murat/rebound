@@ -1,6 +1,6 @@
 # Rebound durum raporu
 
-17 Aralık 2026 · **Bridge 0.59.3 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
+18 Aralık 2026 · **Bridge 0.61.0 / lokal Flutter web** · Legion 7.3.5 build26972 · PvE.
 
 Rebound profilinde grup çerçeveleri ortak bir düzen kullanır. Varsayılan opaklık
 %90. ElvUI menzil solukluğu ve otomatik instance filtresi kapalıdır.

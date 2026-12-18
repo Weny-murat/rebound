@@ -475,3 +475,132 @@ ReboundAuraTemplates.fixedGrow = [[function(positions, active)
     positions[i]={meta.slotX,meta.slotY,true}
   end
 end]]
+
+-- The PvE preset changes the runtime grow function only for stock Rebound
+-- groups. The imported template, positions and personal groups stay untouched.
+local function hudLane(def,d,actions)
+  local meta=d.reboundAura
+  if meta.layout=='bar' or meta.layout=='rune' then return meta.layout end
+  local a=actions[def.castId]
+  local role=a and a.role
+  if (ReboundGroupTools and ReboundGroupTools.IsPersonalDefensive and ReboundGroupTools:IsPersonalDefensive(def.castId))
+    or role=='Defensive' or role=='Healing' or def.kind=='item_cd' or def.kind=='item_missing'
+    or def.kind=='pet_missing' or def.kind=='low_mana' or def.missingOnly
+    or def.key=='life_tap_buff' then return 'player' end
+  if def.kind=='debuff' then return 'target' end
+  if meta.lane=='core' or def.kind=='own_aura' or def.kind=='multi_aura'
+    or def.kind=='charges' or (def.kind=='cooldown' and (role=='Core' or role=='Frequent use'
+    or role=='Area effect' or role=='Talent' and a.raid and a.raid<=22)) then return 'core' end
+  if meta.lane=='cooldown' or def.recharge or def.kind=='cooldown' then return 'cd' end
+  return 'proc'
+end
+function ReboundAuraTemplates:HudSlots(defs,children,top)
+  local lanes={core={},cd={},player={},target={},proc={},bar={},rune={}}
+  local info=ReboundPlannerData and ReboundPlannerData[defs.specId]
+  local byKey,slots,tiers,shared={},{},{},{}
+  for _,def in ipairs(defs.trackers) do byKey[def.key]=def end
+  for _,d in ipairs(children) do
+    local m=d.reboundAura
+    local def=m and byKey[m.key]
+    if not d.width or not d.height or d.width>240 or d.height>32 then return end
+    if not def or d.uid~=def.uid or m.owner~='Rebound' or not m.slotX or not m.slotY then return end
+    local role=hudLane(def,d,info and info.actions or {})
+    local lane=lanes[role]
+    -- One active alternative per talent row. Preserve separate fallback
+    -- coordinates for options previews and stale simultaneous activations.
+    if type(def.talent)=='number' and m.layout=='icon' then
+      local key=role..'/'..math.ceil(def.talent/3)..'/'..d.width..'/'..d.height
+      local first=tiers[key]
+      if not first then tiers[key]={uid=d.uid,talent=def.talent}
+      elseif first.talent~=def.talent then shared[d.uid]=first.uid end
+    end
+    lane[#lane+1]=d
+  end
+  local function place(d,x,y)
+    slots[d.uid]={x,top+y-280}
+  end
+  -- Each row reserves space even when individual effects disappear.
+  local function row(items,limit,x,y)
+    local width,height=0,0
+    for i=1,math.min(#items,limit) do
+      local d=items[i]
+      width=width+d.width+3;height=math.max(height,d.height)
+    end
+    if width==0 then return y end
+    local left=x-(width-3)/2
+    for i=1,math.min(#items,limit) do
+      local d=table.remove(items,1)
+      place(d,left+d.width/2,y);left=left+d.width+3
+    end
+    return y+height+3
+  end
+  local cdWidth,cdCount=0,0
+  for _,d in ipairs(lanes.cd) do
+    if cdWidth+d.width>292 then break end
+    cdWidth=cdWidth+d.width+3;cdCount=cdCount+1
+  end
+  row(lanes.cd,cdCount,0,-78)
+  row(lanes.core,8,0,-43)
+  row(lanes.player,5,-235,-70)
+  row(lanes.player,5,-235,-105)
+  row(lanes.target,5,235,-98)
+  local y=-8
+  for _,d in ipairs(lanes.bar) do place(d,0,y);y=y+d.height+3 end
+  for _,key in ipairs({'rune','core','proc','cd','player','target'}) do
+    local items=lanes[key]
+    while #items>0 do y=row(items,8,0,y) end
+  end
+  return slots,shared
+end
+local live
+local function releaseHud()
+  local old=live;live=nil
+  if old and old.region.growFunc==old.grow then
+    old.region.growFunc=old.original
+    old.region:PositionChildren()
+  end
+end
+function ReboundAuraTemplates:SyncHud(db)
+  local wa=WeakAuras
+  local idx=db and GetSpecialization and GetSpecialization()
+  local defs=idx and ReboundAuraPackages[GetSpecializationInfo(idx)]
+  if not defs or not wa or not wa.GetRegion or not wa.GetData
+    or (wa.IsOptionsOpen and wa.IsOptionsOpen()) then releaseHud();return end
+  local group=wa.GetData(defs.group.id)
+  if not group or group.grow~='CUSTOM' or not group.reboundAura or group.reboundAura.owner~='Rebound'
+    or group.uid~=defs.group.uid or group.customGrow~=self.fixedGrow
+    or group.yOffset~=280 or group.xOffset~=0 or group.anchorPoint~='BOTTOM'
+    or group.selfPoint~='BOTTOM' or group.scale~=1 then releaseHud();return end
+  local region=wa.GetRegion(group.id)
+  if not region or not region.PositionChildren or type(region.growFunc)~='function' then releaseHud();return end
+  if live and live.region==region and region.growFunc==live.grow and live.top==db.reboundHudTop then return end
+  releaseHud()
+  local children={}
+  for _,id in ipairs(group.controlledChildren or {}) do
+    local child=wa.GetData(id)
+    if not child or child.parent~=group.id then return end
+    children[#children+1]=child
+  end
+  if #children==0 then return end
+  local slots,shared=self:HudSlots(defs,children,db.reboundHudTop)
+  if not slots then return end
+  local original=region.growFunc
+  local function grow(positions,active)
+    local occupied={}
+    for _,r in ipairs(active) do
+      local id=r.data.uid
+      if not slots[id] then return original(positions,active) end
+      occupied[id]=true
+    end
+    for i,r in ipairs(active) do
+      local id=r.data.uid
+      local alt=shared[id]
+      if alt and not occupied[alt] then id=alt;occupied[id]=true end
+      local pos=slots[id]
+      positions[i]={pos[1],pos[2],true}
+    end
+  end
+  live={region=region,original=original,grow=grow,top=db.reboundHudTop}
+  region.growFunc=grow
+  region:PositionChildren()
+end

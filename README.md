@@ -3,7 +3,7 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.59.3** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.61.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
 
 ## Use
 
@@ -21,7 +21,7 @@ Bar 6; pet actions use reviewed custom macros and require the matching active pe
 See the [Turkish user guide](docs/USER_GUIDE.tr.md), [feature set](docs/FEATURE_SET.md), [web delivery notes](docs/WEB_PLAN.md) and [client acceptance checklist](docs/client-verification.md). There is no public hosted URL yet.
 
 The [WeakAuras generation proposal](docs/WEAKAURAS_PLAN.tr.md) describes shared
-templates and spec-specific groups. Bridge 0.59.3 offers **all 36 Legion specs**
+templates and spec-specific groups. Bridge 0.61.0 offers **all 36 Legion specs**
 through `/rb → WeakAuras → Open WA import` for the reviewed WA 2.16.3 (schema 26) and schema 86 Legion ports.
 For a matching older schema 86 group, use **Update WA package** and confirm
 **Update** in WeakAuras. Keep **Conditions**, **Display**, **Trigger** and

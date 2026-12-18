@@ -233,12 +233,46 @@ local colors={INTERRUPT={.44,.62,.53},STUN={.71,.60,.40},CC={.71,.60,.40},
  DEFENSIVE={.46,.59,.70},MOVE={.75,.49,.46}}
 local sounds={INTERRUPT='Interrupt',STUN='Stun',CC='Control',DEFENSIVE='Watch',MOVE='Watch'}
 
+-- One surface per cast. Only actionable stops belong next to the target.
+local function positionAdvice(f,c)
+ local layout=ReboundLayout
+ local mode,x,y='free'
+ local stop=c.action=='INTERRUPT' or c.action=='STUN' or c.action=='CC'
+ if not layout.open then
+  local left,bottom,right=layout:TargetBounds()
+  if stop and right and ((c.sample and c.action=='INTERRUPT') or c.guid==UnitGUID('target')) then
+   mode,x,y='target',right+6,bottom-4
+  elseif not layout:Moved('advice') and ReboundGuide and ReboundGuide.PveProfile and ReboundGuide:PveProfile() then
+   mode,x,y='pack',UIParent:GetWidth()/2,UIParent:GetHeight()/2+124
+  end
+ end
+ local k=layout:Size('advice')/100
+ if mode=='target' and (x+42*k>UIParent:GetWidth() or y<42*k) then
+  mode,x,y='pack',UIParent:GetWidth()/2,UIParent:GetHeight()/2+124
+ end
+ if mode~=f.mode then
+  local small=mode=='target'
+  f:SetSize(small and 42 or 220,42)
+  for _,element in ipairs({f.title,f.hint,f.clock,f.band}) do
+   if small then element:Hide() else element:Show() end
+  end
+  f.progress:ClearAllPoints()
+  f.progress:SetPoint('BOTTOMLEFT',small and 3 or 45,small and 1 or 3)
+  f.mode=mode;f.lastAction=nil
+  if mode=='free' then layout:Attach(f,'advice') end
+ end
+ if mode~='free' then
+  f:ClearAllPoints()
+  f:SetPoint(mode=='target' and 'TOPLEFT' or 'TOP',UIParent,'BOTTOMLEFT',x/k,y/k)
+ end
+end
 function S:Render(f,c,now)
  if not ReboundLayout:Enabled('advice') then f:Hide();return end
+ positionAdvice(f,c)
  local left=c.finish-now
  local color=colors[c.action]
  f.clock:SetText(('%.1f'):format(left))
- f.progress:SetWidth(math.max(1,170*math.min(1,left/c.duration)))
+ f.progress:SetWidth(math.max(1,(f.mode=='target' and 36 or 170)*math.min(1,left/c.duration)))
  if f.lastAction~=c.action then
   f.lastAction=c.action
   f.edge:SetColorTexture(unpack(color))
@@ -246,7 +280,7 @@ function S:Render(f,c,now)
   f.progress:SetColorTexture(unpack(color))
   f.title:SetText(c.action)
   for i,part in ipairs(f.symbol) do
-   local box=symbols[c.action][i]
+   local box=f.mode~='target' and symbols[c.action][i]
    if box then
     part:ClearAllPoints();part:SetPoint('TOPLEFT',46+box[1],-5-box[2])
     part:SetSize(box[3],box[4]);part:Show()

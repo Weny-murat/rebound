@@ -859,8 +859,8 @@ local function pveFrames(db,top,height)
   local colors=db.unitframe.colors
   if colors then
     colors.castClassColor=false;colors.castReactionColor=false;colors.transparentCastbar=false
-    colors.castColor={r=1,g=.61,b=.09}
-    colors.castNoInterrupt={r=.82,g=.19,b=.16}
+    colors.castColor={r=.71,g=.60,b=.40}
+    colors.castNoInterrupt={r=.68,g=.36,b=.34}
   end
   for _,name in ipairs({'player','target','focus'}) do
     local u=units[name]
@@ -871,14 +871,14 @@ local function pveFrames(db,top,height)
       if not focus then
         u.orientation=player and 'LEFT' or 'RIGHT'
         u.portrait=u.portrait or {}
-        u.portrait.enable=true;u.portrait.style='2D';u.portrait.overlay=false;u.portrait.width=32
+        u.portrait.enable=db.reboundIcons==true;u.portrait.style='2D';u.portrait.overlay=false;u.portrait.width=32
       elseif u.portrait then u.portrait.enable=false end
       if u.name then
-        u.name.text_format='[name:short]';u.name.position='LEFT';u.name.yOffset=0
+        u.name.text_format=player and '' or '[name:short]';u.name.position='TOPLEFT';u.name.yOffset=-1
       end
       if u.health then
-        u.health.position='RIGHT';u.health.yOffset=0
-        u.health.text_format='[health:percent]'
+        u.health.position=player and 'RIGHT' or 'BOTTOMRIGHT';u.health.yOffset=player and 0 or 1
+        u.health.text_format='[health:current] - [health:percent-nostatus]'
       end
       if u.power then
         u.power.enable=true;u.power.detachFromFrame=false;u.power.height=focus and 3 or 6
@@ -892,12 +892,12 @@ local function pveFrames(db,top,height)
       end
       if u.debuffs then
         u.debuffs.enable=true;u.debuffs.sizeOverride=0
-        u.debuffs.anchorPoint=player and 'TOPRIGHT' or 'BOTTOMLEFT'
-        u.debuffs.yOffset=player and (u.classbar and u.classbar.enable and 18 or 5) or -5
+        u.debuffs.anchorPoint=player and 'TOPRIGHT' or focus and 'BOTTOMLEFT' or 'TOPLEFT'
+        u.debuffs.yOffset=player and (u.classbar and u.classbar.enable and 18 or 5) or focus and -5 or 5
       end
       if not player and u.buffs then
         u.buffs.attachTo='FRAME';u.buffs.sizeOverride=0
-        u.buffs.yOffset=focus and 26 or 32
+        u.buffs.yOffset=focus and 26 or 36
       end
     end
   end
@@ -905,10 +905,10 @@ local function pveFrames(db,top,height)
   m.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-235,'..(top-34)
   m.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,235,'..(top-34)
   -- Keep the cast clear of the centre-anchored Warlock reminder at -235.
-  local castY=height>=840 and 148 or math.max(142,math.floor(height/2)-210)
+  local castY=top-103
   m.ElvUF_PlayerCastbarMover='BOTTOM,ElvUIParent,BOTTOM,0,'..castY
-  m.ElvUF_TargetCastbarMover='BOTTOMLEFT,ElvUF_Target,TOPLEFT,0,4'
-  m.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,236,'..(top+92)
+  m.ElvUF_TargetCastbarMover='TOPLEFT,ElvUF_Target,BOTTOMLEFT,0,-4'
+  m.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,236,'..(top+118)
   m.ElvUF_FocusCastbarMover='BOTTOMLEFT,ElvUF_Focus,TOPLEFT,0,4'
   for _,name in ipairs({'Pet','TargetTarget'}) do
     local u=units[name:lower()]
@@ -932,7 +932,7 @@ function api:CompactGeometry(db,height)
   local m,b=db.movers,db.actionbar
   local top=math.floor(math.min(360,math.max(274,height*.355)))
   -- Existing Rebound WA packs grow upward from y=280. Leave their lane clear.
-  if db.reboundPve then top=math.floor(math.min(275,math.max(240,height*.26)))
+  if db.reboundPve then top=math.floor(math.min(275,math.max(246,height*.28)))
   elseif WeakAuras then top=274 end
   db.reboundHudTop=top
   unitFrames(db)
@@ -979,7 +979,13 @@ function api:CompactGeometry(db,height)
   m.ElvUF_PetCastbarMover='TOPLEFT,ElvUF_Pet,BOTTOMLEFT,0,-3'
   m.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,243,'..(top+99)
   m.ElvUF_FocusCastbarMover='TOPLEFT,ElvUF_Focus,BOTTOMLEFT,0,-3'
-  if db.reboundPve then pveFrames(db,top,height) end
+  if db.reboundPve then
+    pveFrames(db,top,height)
+    m.ObjectiveFrameMover='TOPRIGHT,ElvUIParent,TOPRIGHT,-110,-194'
+    db.general.objectiveFrameHeight=math.max(160,math.floor(height-405))
+    m.TooltipMover='BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-24,192'
+    if db.tooltip then db.tooltip.cursorAnchor=false end
+  end
   for _,name in ipairs({'Party','Raid','Raid40'}) do
     local left=db.reboundPve and name=='Party' and 208 or 12
     m['ElvUF_'..name..'Mover']='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,'..left..','..math.floor(height*.45)
@@ -1020,6 +1026,10 @@ function api:CompactGeometry(db,height)
   b.barPet.buttons=10;b.barPet.visibility='[petbattle] hide;[pet,novehicleui,nooverridebar,nopossessbar] show;hide'
   m.PetAB='BOTTOM,ElvUIParent,BOTTOM,0,109'
   m.ShiftAB='BOTTOM,ElvUIParent,BOTTOM,-261,109'
+  if db.reboundPve then
+    b.bar6.visibility='[petbattle][combat] hide; show'
+    m.ElvAB_6='BOTTOM,ElvUIParent,BOTTOM,384,8'
+  end
 end
 function api:SelectCompact(restore)
   if InCombatLockdown() then error('Leave combat before switching profiles.') end
@@ -1040,7 +1050,7 @@ function api:SelectCompact(restore)
   local ok,err=pcall(function()
     if old~=compactName then data:SetProfile(compactName) end
     if not exists then data:CopyProfile(old) end
-    local db=data.profile;db.reboundCompact=1;db.reboundPve=true
+    local db=data.profile;db.reboundCompact=1;db.reboundPve=true;db.reboundHudRevision=2
     self:ClearKeyColumns()
     self:CompactGeometry(db,UIParent:GetHeight())
     E:UpdateAll(true)
@@ -1677,19 +1687,87 @@ for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP'
 events:SetScript('OnEvent',function(_,event)
   if (event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED') and not InCombatLockdown() then
     local E=ElvUI and ElvUI[1]
-    if E and E.data and isCompact(E) and api:RepairCompactAuras(E.data.profile) then E:UpdateAll(true) end
+    if E and E.data and isCompact(E) then
+      local db=E.data.profile
+      local changed=api:RepairCompactAuras(db)
+      if db.reboundHudRevision==2 then
+        for _,name in ipairs({'player','target'}) do
+          local u=db.unitframe.units[name]
+          local prior=name=='player' and '[health:current-percent]' or '[health:percent]'
+          if u and u.health and u.health.text_format==prior then
+            u.health.text_format='[health:current] - [health:percent-nostatus]'
+            if name=='target' then
+              u.health.position='BOTTOMRIGHT';u.health.yOffset=1
+              if u.name then u.name.position='TOPLEFT';u.name.yOffset=-1 end
+            end
+            changed=true
+          end
+        end
+      end
+      if changed then E:UpdateAll(true) end
+    end
   end
   if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' and auraPending then api:SyncElvAuras() end
   api:Refresh();api:RefreshResources()
 end)
 local resourceElapsed,hotkeyElapsed=0,0
 -- Imports/deletions in WA do not emit a standard WoW event.
+-- Fade only our compact action bars. Keep state drivers and button bindings intact.
+local faded={}
+function api:PveProfile()
+  local E=ElvUI and ElvUI[1]
+  local db=E and E.data and E.data.profile
+  if db and db.reboundHudRevision==2 and db.reboundPve and isCompact(E) then return db end
+end
+function api:HudOption(field)
+  local db=self:PveProfile()
+  if not db or InCombatLockdown() then error('Apply PvE HUD outside combat first.') end
+  db[field]=not db[field]
+  if field=='reboundIcons' then
+    for _,name in ipairs({'player','target'}) do db.unitframe.units[name].portrait.enable=db[field] end
+    ElvUI[1]:UpdateAll(true)
+  end
+  return db[field]
+end
+function api:UpdateHudBars(db)
+  if not db then
+    for frame,saved in pairs(faded) do
+      if frame:GetAlpha()==saved.last then frame:SetAlpha(saved.before) end
+      faded[frame]=nil
+    end
+    return
+  end
+  local full=db.reboundLearning or (ElvUI_KeyBinder and ElvUI_KeyBinder.active) or (KeyBindingFrame and KeyBindingFrame:IsShown())
+    or (ReboundNativeWorkspaceFrame and ReboundNativeWorkspaceFrame:IsShown())
+    or (UnitHasVehicleUI and UnitHasVehicleUI('player'))
+    or (HasOverrideActionBar and HasOverrideActionBar())
+  local alpha=full and 1 or InCombatLockdown() and .30 or .80
+  for i=1,5 do
+    local f=_G['ElvUI_Bar'..i]
+    if f and f.GetAlpha and f.IsMouseOver then
+      local v=f:IsMouseOver() and 1 or alpha
+      local current=f:GetAlpha()
+      if not faded[f] then faded[f]={before=current} end
+      if math.abs(current-v)>.001 then f:SetAlpha(v) end
+      faded[f].last=f:GetAlpha()
+    end
+  end
+end
+local fadeElapsed=0
 events:SetScript('OnUpdate',function(_,elapsed)
+  fadeElapsed=fadeElapsed+elapsed
+  if fadeElapsed>=.1 then fadeElapsed=0;api:UpdateHudBars(api:PveProfile()) end
   hotkeyElapsed=hotkeyElapsed+elapsed
-  if hotkeyElapsed>=.25 then hotkeyElapsed=0;api:RefreshEmptyHotkeys() end
+  if hotkeyElapsed>=.25 then
+    hotkeyElapsed=0;api:RefreshEmptyHotkeys()
+    if ReboundAuras and ReboundAuras.LegacyTick then ReboundAuras:LegacyTick() end
+  end
   if auraPending and not InCombatLockdown() and ElvUI and ElvUI[1].initialized then api:SyncElvAuras() end
   resourceElapsed=resourceElapsed+elapsed
-  if resourceElapsed>=2 then resourceElapsed=0; api:RefreshResources() end
+  if resourceElapsed>=2 then resourceElapsed=0; api:RefreshResources()
+    if ReboundAuraTemplates and ReboundAuraTemplates.SyncHud then
+      ReboundAuraTemplates:SyncHud(api:PveProfile())
+    end end
 end)
 
 function api:DescribeWorkspaceAction(row)

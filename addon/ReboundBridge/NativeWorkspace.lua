@@ -347,6 +347,7 @@ function guide:WorkspacePresentation(plan)
    db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or self:CompactRow(bar))
   end
   config.buttons=math.max(config.buttons or 0,count)
+  if bar==6 and db.reboundHudRevision==2 then config.visibility='[petbattle][combat] hide; show' end
   if plan.utilityOnly and bar==6 and E.data:GetCurrentProfile()=='Rebound' then
    config.visibility='[petbattle] hide; show';config.mouseover=false;config.inheritGlobalFade=false
    if (config.alpha or 1)<=.01 then config.alpha=.9 end
@@ -569,7 +570,7 @@ function ui:Show()
  if not frame then
   frame=CreateFrame('Frame','ReboundNativeWorkspaceFrame',UIParent);self.frame=frame
   frame:SetSize(940,660);frame:SetPoint('CENTER');frame:SetFrameStrata('DIALOG');frame:EnableMouse(true);frame:SetClampedToScreen(true);ReboundUI:Panel(frame)
-  local title=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',20,-18);title:SetText('REBOUND / CONTROL CENTER')
+  local title=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',20,-18);title:SetText('REBOUND / CONTROL CENTER   |cff90aaba'..(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '')..'|r')
   status=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight');status:SetPoint('TOPLEFT',20,-58);status:SetSize(900,48);status:SetJustifyH('LEFT')
   local function button(text,x,y,w,fn)
    local b=ReboundUI:NewButton(frame);b:SetFrameLevel(frame:GetFrameLevel()+(y<=-250 and 10 or 50));b:SetPoint('TOPLEFT',x,y);b:SetSize(w,32);b:SetText(text);ReboundUI:MenuIcon(b,text)
@@ -627,7 +628,12 @@ function ui:Show()
   description('Damage, healing and combat breakdowns.',630,-376,268,40)
   button('Boss mods',630,-426,268,function()ReboundTimerTools:Show();frame:Hide()end)
   description('Test bars, review timer logs, tune local predictions and open DBM.',630,-464,268,40)
-  description('These open installed tools. Nothing is sent to the raid automatically.',630,-530,268,52)
+  button('Learning mode',630,-526,268,function()
+   status:SetText(guide:HudOption('reboundLearning') and 'Learning mode on. Action bars stay bright.' or 'Learning mode off. Bars fade in combat.')
+  end)
+  button('Class icons',630,-568,268,function()
+   status:SetText(guide:HudOption('reboundIcons') and 'Class icons on.' or 'Class icons off.')
+  end)
   scroll=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');scroll:SetPoint('TOPLEFT',20,-212);scroll:SetSize(878,380);scroll:SetFrameLevel(frame:GetFrameLevel()+30);ReboundUI:Panel(scroll);scroll:SetBackdropColor(.035,.05,.065,1)
   preview=readOnlyText(scroll,860);scroll:Hide()
   local hint=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('BOTTOMLEFT',20,20);hint:SetSize(900,35);hint:SetJustifyH('LEFT');hint:SetText('Choose a mode, review changes, then apply at the top left. Use Bind on bars to assign keys in ElvUI, then Save layout.')

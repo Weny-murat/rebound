@@ -260,8 +260,41 @@ local voices={
 }
 local pending,last={},{}
 local scheduled,nextVoice=false,0
+-- 2.16.3 exposes loaded[] and trigger states, not the schema86 callbacks.
+local function legacyActive(wa,id,key,cue)
+  if not wa.loaded or not wa.loaded[id] or not wa.GetRegion or wa.IsOptionsOpen()
+    or wa.InLoadingScreen() or not GetSpecialization() or GetSpecializationInfo(GetSpecialization())~=267 then return false end
+  local region=wa.GetRegion(id)
+  local trigger=region and region.states and region.states[1]
+  if not region or not region.toShow or not trigger or not trigger.show then return false end
+  if UnitIsDeadOrGhost('player') or IsMounted() or UnitInVehicle('player') then return false end
+  local combat=UnitAffectingCombat('player')
+  if cue.prep then
+    if combat or IsResting() then return false end
+  elseif not combat then return false end
+  if (cue.target or cue.prep) and (not UnitCanAttack('player','target') or UnitIsDeadOrGhost('target')) then return false end
+  if cue.missing then return not trigger.active end
+  if key=='soul_shards' then return (tonumber(trigger.power) or UnitPower('player',7) or 0)>=5 end
+  if key=='pet_missing' or key=='sacrifice' then
+    for i=1,255 do
+      local name,_,_,_,_,_,_,_,_,_,spell=UnitBuff('player',i)
+      if not name then break end
+      if spell==196099 or spell==108503 then return false end
+    end
+    local sacrifice=IsPlayerSpell(108503)
+    if GetTalentInfo then
+      for col=1,3 do
+        local _,_,_,selected,_,spell=GetTalentInfo(6,col,GetActiveSpecGroup() or 1)
+        if selected and spell then sacrifice=spell==108503;break end
+      end
+    end
+    if (key=='sacrifice')~=(not not sacrifice) then return false end
+  end
+  return true
+end
 local function validVoice(entry)
   local wa=WeakAuras
+  if wa and entry.index==0 then return legacyActive(wa,entry.id,entry.key,entry.cue) end
   if not wa or wa.IsOptionsOpen() or wa.InLoadingScreen() or not wa.IsAuraLoaded(entry.id) then return false end
   local region=wa.GetRegion(entry.id)
   if not region or not region.toShow or not wa.GetActiveConditions(entry.id,'')[entry.index] then return false end
@@ -305,6 +338,40 @@ function ReboundAuras:Voice(key,id,index)
   if not scheduled then
     scheduled=true
     C_Timer.After(0.05,voiceTick)
+  end
+end
+
+local activeLegacy={}
+function ReboundAuras:LegacyTick()
+  local wa=WeakAuras
+  local defs=ReboundAuraPackages and ReboundAuraPackages[267]
+  if not defs or not wa or not wa.InternalVersion or wa.InternalVersion()~=26 or not wa.GetData
+    or not wa.GetRegion or not wa.IsOptionsOpen or not wa.InLoadingScreen then return end
+  local group=wa.GetData(defs.group.id)
+  if not group or group.uid~=defs.group.uid or not group.reboundAura or group.reboundAura.owner~='Rebound'
+    or not GetSpecialization() or GetSpecializationInfo(GetSpecialization())~=267 then
+    if next(activeLegacy) then activeLegacy={} end
+    return
+  end
+  for _,def in ipairs(defs.trackers) do
+    local key,id=def.key,def.id
+    local cue=voices[key]
+    if cue then
+      local data=wa.GetData(id)
+      local meta=data and data.reboundAura
+      local ours=meta and meta.owner=='Rebound' and meta.key==key and data.uid==def.uid
+        and data.parent==group.id and meta.version==group.reboundAura.version
+      if ours and key=='soul_shards' then
+        local region=wa.GetRegion(id)
+        for _,part in ipairs(region and region.subRegions or {}) do
+          local text=part.type=='subtext' and part.text
+          if text and (text:GetText() or ''):match('^Soul Shards:') then part:Hide() end
+        end
+      end
+      local active=ours and legacyActive(wa,id,key,cue)
+      if active and not activeLegacy[key] then self:Voice(key,id,0) end
+      activeLegacy[key]=active or nil
+    end
   end
 end
 
@@ -397,6 +464,14 @@ function ReboundAuras:OpenImport(expectedSpec)
   if not loaded then error('WeakAuras options could not load. Wait for login to finish or enable WeakAurasOptions and try again.') end
   -- Build fresh data: PreAdd/Import may mutate the supplied tables.
   local payload=ReboundAuraTemplates:Build(check())
+  if reviewed.specId==267 and not modern() then
+    -- The legacy runtime reads the real trigger state. Avoid a second stock chime.
+    for _,child in ipairs(payload.c) do
+      local conditions=child.conditions
+      local tail=conditions and conditions[#conditions]
+      if tail and tail.changes[1].property=='sound' then table.remove(conditions) end
+    end
+  end
   if modern() then
     -- Legacy transport lets WA construct the group links and run its own
     -- schema26 -> schema86 migration; never relabel old data as schema86.
@@ -458,7 +533,24 @@ function ReboundAuras:ShowUI()
       if sample then allowed=tostring(allowed)..'\n\nLast combat sample: '..sample.status end
     end
   end
-  self.body:SetText(ok and message or tostring(allowed))
+  local detail=ok and message or tostring(allowed)
+  local defs=index and ReboundAuraPackages[GetSpecializationInfo(index)]
+  local wa=WeakAuras
+  if defs and wa and wa.GetData and wa.InternalVersion then
+    local group=wa.GetData(defs.group.id)
+    local m=group and group.reboundAura
+    if m and m.owner=='Rebound' and group.uid==defs.group.uid then
+      local info=('Installed v%s  /  Bundled v%s  /  WA schema %s'):format(m.version,defs.templateVersion,wa.InternalVersion())
+      if defs.specId==267 and wa.InternalVersion()==26 then
+        info=info..'  /  Bridge voice support'
+        if m.version==14 and detail:find('Older Rebound package installed',1,true) then
+          detail='Bridge handles the shard label and voice reminders at runtime. The saved v14 triggers are unchanged. This WA build cannot update the full group in place.'
+        end
+      end
+      detail=info..'\n\n'..detail
+    end
+  end
+  self.body:SetText(detail)
   self.open:SetText(update and 'Update WA package' or repair and 'Complete WA import' or 'Open WA import')
   if ok and allowed then self.open:Enable() else self.open:Disable() end
   self.frame:Show()

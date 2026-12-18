@@ -93,3 +93,45 @@ assert(count==36)
 """)
 print('PASS: all 36 layouts, stable full/sparse/empty/reversed/single slots, no overlaps, common anchor and 768px bounds (mock geometry).')
 
+
+lua.execute((ROOT/'addon/ReboundBridge/PlannerData.lua').read_text(encoding='utf-8'))
+lua.execute("""
+local T=ReboundAuraTemplates
+ReboundGroupTools={IsPersonalDefensive=function(_,id)return id==108416 end}
+for sid,defs in pairs(ReboundAuraPackages) do
+ local p=T:Build(defs)
+ local all={[p.d.id]=p.d}
+ for _,c in ipairs(p.c) do
+  c.parent=p.d.id;all[c.id]=c;table.insert(p.d.controlledChildren,c.id)
+ end
+ local old=function()end
+ local r={growFunc=old,PositionChildren=function()end}
+ WeakAuras={GetData=function(id)return all[id]end,GetRegion=function()return r end}
+ function GetSpecialization()return 1 end
+ function GetSpecializationInfo()return sid end
+ for _,top in ipairs({246,252,275}) do
+  T:SyncHud({reboundHudTop=top})
+  assert(r.growFunc~=old,defs.group.id)
+  local slots,shared=T:HudSlots(defs,p.c,top)
+  local active,full={},{}
+  for i,c in ipairs(p.c) do active[i]={data=c} end
+  r.growFunc(full,active)
+  for i,c in ipairs(p.c) do
+   local v=slots[c.uid]
+   if sid==267 and (c.reboundAura.key=='dark_pact' or c.reboundAura.key=='healthstone_cd') then assert(v[1]<-140) end
+   local pos={};r.growFunc(pos,{{data=c}})
+   local expected=slots[shared[c.uid] or c.uid]
+   assert(pos[1][1]==expected[1] and pos[1][2]==expected[2])
+   assert(full[i][1]==v[1] and full[i][2]==v[2])
+   assert(v[2]+280>136 and v[2]+280+c.height<460,defs.group.id..' '..c.id..' at '..(v[2]+280))
+   for j=1,i-1 do
+    local d=p.c[j];local w=slots[d.uid]
+    assert(math.abs(v[1]-w[1])>=(d.width+c.width)/2 or v[2]>=w[2]+d.height or w[2]>=v[2]+c.height, c.id..' overlaps '..d.id)
+   end
+  end
+ end
+ T:SyncHud(nil);assert(r.growFunc==old)
+ p.d.yOffset=333;T:SyncHud({reboundHudTop=246});assert(r.growFunc==old)
+end
+""")
+print('PASS: 36 PvE layouts, stock group guard, stable single icons, full rectangles and undo.')

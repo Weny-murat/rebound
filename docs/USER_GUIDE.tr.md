@@ -1,3 +1,48 @@
+## İki bilgisayarda sürüm kontrolü
+
+Git yalnızca proje dosyalarını taşır. Her bilgisayarda oyun klasöründeki
+ReboundBridge kopyasını ayrıca güncelle. Yeni ses dosyaları veya TOC
+değişikliği geldiyse oyunu tamamen kapatıp aç. `/rb` başlığında Bridge
+sürümünü kontrol et. `/rb → WeakAuras` panelinde **Installed** karakterdeki
+grubu, **Bundled** eklentiyle gelen paketi, **WA schema** ise WeakAuras'ın
+veri biçimini gösterir.
+
+0.60.1 ile WeakAuras 2.16.3 üzerinde mevcut Destruction v14 grubunun
+Soul Shards yazısı gizlenir. 11 sesli hatırlatma var olan göstergelerin
+tetiklenmesine bağlıdır. SFX açık olmalıdır. Bu iki özellik için grubu
+silmen gerekmez. Diğer v19 değişiklikleri eski tetikleyicilere aktarılmaz.
+
+## 0.61.0 PvE HUD
+
+Savaş dışında `/rb → PvE HUD` ile Rebound Compact profilini uygula.
+Bu işlem mevcut Compact profilindeki yerleşimi yeniden düzenler. Tuşlar ve
+bar içerikleri korunur. **Undo HUD** önceki ElvUI profiline döner.
+
+- **Learning mode** ana barları tam parlaklıkta tutar. Kapalıyken savaşta
+  %30, savaş dışında %80, fare üstündeyken %100 görünürler. Bar 6 savaşta gizlenir.
+- **Class icons** oyuncu ve hedefin sınıf simgelerini açar veya kapatır.
+- Ana beceriler, kaynaklar ve cooldown'lar ortada, kişisel savunmalar
+  oyuncunun altında, hedef etkileri hedefin altında gruplanır. Uyumlu
+  Rebound WA grubunun varsayılan konumu ve büyüme fonksiyonu gerekir.
+  Kişisel gruplar değişmez. `/wa` düzenleyicisi açıkken asıl konumlar görünür.
+  Kapatınca PvE yerleşiminin dönmesi iki saniye sürebilir.
+- Player ve Target can miktarını ve yüzdeyi birlikte gösterir. Target'ın
+  sağında 10 saniyeden uzun sayaçlar alt, yaklaşanlar üst sırada durur.
+  Hedefi bırakınca sayaçlar çalışmaya devam eder. Alan yetmezse veya
+  sayaçları elle taşıdıysan bağımsız sayaç alanı kullanılır.
+- Seçili düşmana yönelik INTERRUPT, STUN ve CC önerileri hedefin yanında
+  ikon ve tuş olarak görünür. Diğer düşmanlarda tam kart ve isim plakası
+  işareti kullanılır. MOVE ve DEFENSIVE tam kartta kalır. `/rb move`
+  ile Dungeon advice alanını taşımak tam kartın konumunu değiştirir.
+- Parti satırlarında kesme ve savunma becerileri, healer için ayrıca dispel
+  gösterilir. Kendi görünür WA savunma ikonun tekrarlanmaz. Sol üstteki
+  **Group cooldowns** parti savunmalarını, başkasına atılan korumaları,
+  savaş diriltme haklarını ve kişisel Bloodlust kilidini gösterir.
+  `/rb move` ile taşı, ölçekle veya kapat. Raid listesi ayrı kalır.
+- Bir düşmanı seçip savaş dışında `/rb test pt` yaz. İlk örnek hedef
+  yanındaki ikonu, ikincisi başka bir düşmandan gelen uyarıyı gösterir.
+- Sağ alt alan Details için ayrılmıştır. Mevcut Details pencereleri otomatik taşınmaz.
+
 ## Güncel WeakAuras kurulumu ve güncellemesi
 
 Savaş dışında istediğin spec'e geç ve `/rb → WeakAuras` aç.

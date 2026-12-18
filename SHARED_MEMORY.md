@@ -1,11 +1,48 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **17 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.59.3-local8 / Destruction WA v19 / Compact PvE HUD**.
+Son güncelleme: **18 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.61.0 / Destruction WA v19 / PvE HUD**.
 Dal `main`. Git durumunu her makinede yeniden doğrula. Kişisel profiller, WTF,
 yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında kalır.
 
+## 0.61.0 — Hedef ve grup uyarıları
+
+LearningGuide ve GroupTools iki ayrı ElvUI etiketiyle tam canda da miktar
+ve yüzde gösterir. Party satırı interrupt ve kişisel savunmalar, healer
+için ayrıca dispel içerir. Group cooldowns ayrı taşınır. TimerTools PvE
+sayaçlarını 10 saniye eşiğiyle hedefin sağında üst ve alt gruplara böler.
+DungeonStops seçili hedefte küçük durdurma ikonu, diğerlerinde tek kart
+kullanır. test_group_tools, test_compact_hud ve test_boss_mods güncellendi.
+38 betik geçti (schema86 hariç, simülasyon). ZIP güncel, 42 kurulu dosya
+eşleşti. Yedek build/before-target-alerts-20261218-093342. Canlı doğrulama
+için hedef seçili /rb test pt ve gerçek grup denemesi bekliyor.
+
+### Ev bilgisayarında 0.61.0 kontrolü
+
+- Git güncellemesinden sonra kurulum istendiğinde aktif Legion klasörünü
+  doğrula, ReboundBridge'i yedekle ve assets/downloads/ReboundBridge.zip
+  içindeki ReboundBridge klasörünü Interface/AddOns altına kur.
+  ZIP SHA-256 `3e32472b105277283b455db903ee50bac7e2ba4abfd5edf433f58516ca1de8e4`.
+  ZIP ile kurulu 42 dosyayı (11 Voice MP3 dahil) karşılaştır.
+- Evdeki WeakAuras sürümünü ve karakterdeki grup sürümünü ayrıca kontrol et.
+  Destruction v19 zaten kuruluysa yeniden aktarma. Schema86 testini evdeki
+  kaynakla çalıştır. WTF, kişisel profiller ve eski yedekler korunmalı.
+- Oyunda /rb başlığı 0.61.0 olmalı. Önceki Compact profili local8 ise yeni
+  yerleşim için PvE HUD seçilmeli. Özel konumları yeniden düzenleyebilir.
+  Hedef seçili /rb test pt ile hedef ikonu, diğer düşman kartı ve grup
+  sayaçlarını kontrol et. Elle taşınmış boss sayaçları sabit kalır.
+
 ## Güncel WA çalışma biçimi
+
+0.60.1 iş bilgisayarına kuruldu, 42 dosya eşleşti. Yedek
+build/before-legacy-voice-20261218-091155. Auras.lua ve LearningGuide.lua
+schema26 üzerindeki mevcut Destruction v14 için çalışma anında eski Soul Shards
+metnini gizler ve WA tetikleyici durumlarından 11 sesi sıraya alır. Kayıtlı
+grup v14 kalır. NativeWorkspace başlığında Bridge, WA panelinde kurulu grup,
+paket ve schema sürümleri var. ZIP yenilendi. test_legacy_voice dahil 38 betik
+geçti (schema86 harici fixture yok). Canlı ses ve yazı kontrolü bekliyor.
+Her makinede Git HEAD, kurulu eklenti dosya hash'leri ve WA grup sürümünü
+ayrı doğrula. Yerel kurulum veya push diğer bilgisayara kurulum sağlamaz.
 
 - Şablonu ReboundBridge içinde değiştir. Etkilenen paketin templateVersion
   değerini artır, mevcut UID ve anahtarları koru. İlk kurulum ve güncelleme
@@ -30,7 +67,20 @@ yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında k
 
 ## 17 Aralık doğrulaması ve kalan işler
 
-38 Python test betiği ve `tools/build_auras.py --check` geçti (36 spec, 756
+İş bilgisayarında main c21e125 üzerine 0.60.0 hazırlandı. LearningGuide,
+NativeWorkspace ve GroupTools içinde isteğe bağlı PvE HUD, Learning mode,
+Class icons, kompakt parti ve bar saydamlığı değişti. TimerTools yakın
+sayaçları merkeze taşır ve tekrarları süzer. AuraTemplates yalnızca varsayılan
+Rebound dinamik grubunun çalışma anındaki konumlarını değiştirir. Kayıtlı
+şablonlar ve UID'ler korunur. /wa düzenleyicisinde standart konuma döner.
+Details profili değiştirilmedi. README, STATUS, USER_GUIDE, TOC ve ZIP güncel.
+test_compact_hud, test_boss_mods ve test_aura_layout genişletildi. 37 betik
+ve build_auras.py --check geçti. Schema86 fixture yok. Kurulu schema26
+Destruction v14 grubunun 30 çocuk kaydı salt okunur konum kontrolünden geçti.
+42 dosya yerel Legion'a kuruldu, hash eşleşti. Yedek build/before-pve-hud-20261218-090404.
+Oyun kontrol edilmedi. /rb → PvE HUD, /rb test pt ve canlı savaş kabulü bekliyor.
+
+Evde local8 için 38 Python test betiği ve `tools/build_auras.py --check` geçti (36 spec, 756
 talent). Kurulu ElvUI ve schema86 kaynaklarıyla mock test yapıldı. Salt okunur
 v17 kayıt örneği v19 önizlemesine geçti. Ses, süre, hedef değişimi, iptal ve
 çakışma testleri simülasyondur. Kaynak, oyun kurulumu ve iki ZIP'teki 42 dosya

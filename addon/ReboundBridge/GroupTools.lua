@@ -2,8 +2,9 @@ do
 -- Standalone, per-character/spec layout. Only the editor accepts mouse input.
 ReboundLayout={targets={},handles={},rows={}}
 local L=ReboundLayout
-local order={'timers','advice','partyCD','raidCD','partyDebuff','raidDebuff'}
+local order={'timers','advice','partyCD','raidCD','partyDebuff','raidDebuff','groupCD'}
 local modules={
+ groupCD={label='Group cooldowns',base=100,min=75,max=135,step=5,w=240,h=190,x=0,y=0},
  timers={label='Boss timers',base=100,min=65,max=150,step=5,w=231,h=95,x=284,y=164},
  advice={label='Dungeon advice',base=100,min=65,max=150,step=5,w=220,h=42,x=-86,y=178},
  partyCD={label='Party cooldowns',base=22,min=16,max=32},
@@ -21,6 +22,7 @@ local function settings(key)
  local db=ReboundLayoutDB and ReboundLayoutDB[spec()]
  return db and db[key] or empty
 end
+function L:Moved(key) return settings(key).x~=nil end
 function L:Enabled(key) return not settings(key).hidden end
 function L:Size(key,default)
  local m=modules[key]
@@ -33,6 +35,7 @@ local function geometry(key)
  local scale=L:Size(key)/100
  local width,height=m.w*scale,m.h*scale
  local x,y=w/2+m.x,h/2+m.y
+ if key=='groupCD' then x,y=width/2+16,h-42 end
  if key=='advice' then x=math.max(x,476+width/2) end
  if s.x and s.y then x,y=s.x*w,s.y*h end
  return clamp(x,width/2,w-width/2),clamp(y,height,h),width,height,scale
@@ -51,6 +54,17 @@ local function shownSize(key)
   return L:Size(key,preview and preview.count==40 and 16 or healer and 20 or 18)
  end
  return L:Size(key)
+end
+function L:GroupPosition()
+ local x,y,w,h,scale=geometry('groupCD')
+ return x-w/2,y,w,scale
+end
+function L:TargetBounds()
+ local f=ElvUF_Target
+ if not f or not f.IsVisible or not f:IsVisible() or not f.GetBottom or not f:GetBottom() then return end
+ if not f:GetLeft() or not f:GetRight() or not f:GetTop() then return end
+ local k=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
+ return f:GetLeft()*k,f:GetBottom()*k,f:GetRight()*k,f:GetTop()*k
 end
 function L:Attach(f,key)
  self.targets[f]=key
@@ -86,7 +100,7 @@ local function save(key,field,a,b)
   if field=='position' then s.x,s.y=a,b else s[field]=a end
  end
  L:Refresh()
- if not modules[key].w then ReboundGroupTools:LayoutChanged() end
+ if key=='groupCD' or not modules[key].w then ReboundGroupTools:LayoutChanged() end
 end
 local function movable(f,key)
  f:SetMovable(true);f:EnableMouse(true);f:SetClampedToScreen(true)
@@ -143,7 +157,7 @@ local function addRow(panel,key,y)
 end
 local function frameControls(p)
  local box=CreateFrame('Frame',nil,p)
- box:SetSize(346,90);box:SetPoint('TOPLEFT',12,-228)
+ box:SetSize(346,90);box:SetPoint('TOPLEFT',12,-256)
  L.controls={box=box,title=label(box,0,0,264,'')}
  L.controls.title:SetJustifyH('LEFT')
  L.controls.reset=button(box,270,0,76,'Reset',function()ReboundGroupTools:AdjustFrame('reset')end)
@@ -162,11 +176,11 @@ local function frameControls(p)
 end
 local function build()
  local p=CreateFrame('Frame','ReboundLayoutEditor',UIParent)
- L.panel=p;p:SetSize(370,266);p:SetPoint('BOTTOM',UIParent,'BOTTOM',0,24)
+ L.panel=p;p:SetSize(370,294);p:SetPoint('BOTTOM',UIParent,'BOTTOM',0,24)
  p:SetFrameStrata('FULLSCREEN_DIALOG');ReboundUI:Panel(p);movable(p)
  label(p,12,6,346,'REBOUND  /  Drag to move  /  Scroll to resize  /  Auto-save')
  for i,key in ipairs(order) do addRow(p,key,34+(i-1)*28) end
- L.note=label(p,12,200,346,'')
+ L.note=label(p,12,228,346,'')
  frameControls(p)
  local function preview(n)
   ReboundGroupTools:PreviewGroup(n)
@@ -186,7 +200,7 @@ function L:Close()
  self.open=false
  if self.drag then self.drag:StopMovingOrSizing();self.drag=nil end
  self.panel:Hide()
- self.controls.box:Hide();self.panel:SetHeight(266)
+ self.controls.box:Hide();self.panel:SetHeight(294)
  for _,f in pairs(self.handles) do f:Hide() end
  ReboundGroupTools:PreviewGroup(nil)
 end
@@ -320,7 +334,7 @@ function G:Style(db,r,on)
   local style=frameStyle(db,name:lower())
   if not (style and style.moved) then set('movers.ElvUF_'..name..'Mover',value) end
  end
- set('unitframe.font','Expressway');set('unitframe.fontSize',14);set('unitframe.fontOutline','OUTLINE')
+ set('unitframe.font','Expressway');set('unitframe.fontSize',db.reboundHudRevision==2 and 12 or 14);set('unitframe.fontOutline','OUTLINE')
  set('unitframe.statusbar','ElvUI Norm');set('unitframe.smoothbars',false)
  set('unitframe.smartRaidFilter',false)
  for _,k in ipairs({'transparentHealth','transparentPower','transparentCastbar','classbackdrop','colorhealthbyvalue','customhealthbackdrop'}) do
@@ -334,6 +348,7 @@ function G:Style(db,r,on)
    local function put(k,v) set(path..k,v) end
    local style=frameStyle(db,name)
    local w,h=dimensions(def)
+   if db.reboundHudRevision==2 and name=='party' then h=math.max(34,scaled(38)) end
    if style and style.resized then w,h=unit.width,unit.height end
    put('width',w);put('height',h);put('infoPanel.enable',false)
    put('colorOverride','FORCE_ON');put('name.attachTextTo','Health')
@@ -348,9 +363,9 @@ function G:Style(db,r,on)
     put('portrait.width',insetWidth(h));put('portrait.enable',true)
     put('power.enable',true);put('power.width','fill');put('power.offset',0);put('power.height',6)
     put('castbar.width',w);put('castbar.height',18)
-    put('name.text_format','[name:short]');put('name.position','LEFT')
+    put('name.text_format',left and '' or '[name:short]');put('name.position','TOPLEFT')
     put('name.xOffset',4);put('name.yOffset',0)
-    put('health.text_format','[health:percent]');put('health.position','RIGHT')
+    put('health.text_format','[health:current] - [health:percent-nostatus]');put('health.position',left and 'RIGHT' or 'BOTTOMRIGHT')
     put('health.xOffset',-4);put('health.yOffset',0)
     if left and unit.classbar and not unit.classbar.detachFromFrame then
      put('classbar.height',6);put('classbar.spacing',2)
@@ -358,11 +373,16 @@ function G:Style(db,r,on)
    else
     local large=name=='raid40'
     local party=name=='party'
-    local gap=large and 2 or 4
+    local gap=(large or party and db.reboundHudRevision==2) and 2 or 4
     local rows=large and 10 or 5
     local root=ElvUI and ElvUI[1] and ElvUI[1].UIParent
     local y=math.min(scaled(380),(root and root:GetHeight() or 1080)-rows*(h+gap)-28)
     local offset=party and 'BOTTOM,'..scaled(-392) or 'BOTTOMLEFT,'..math.max(132,scaled(132))
+    if party and db.reboundHudRevision==2 then
+     local width=root and root:GetWidth() or 1920
+     offset='BOTTOMLEFT,'..math.max(176,math.floor(width/2)-w-345)
+     y=math.max((db.reboundHudTop or 246)+46,math.floor((root and root:GetHeight() or 900)*.39))
+    end
     anchor(def.name,'BOTTOMLEFT,ElvUIParent,'..offset..','..math.max(0,math.floor(y)))
     put('enable',true);put('showPlayer',true);put('visibility',groupVisibility[name])
     put('growthDirection','UP_RIGHT');put('startFromCenter',false)
@@ -458,6 +478,7 @@ local durations={
   [179057]=60,[20549]=90,[132469]=30,[853]=60,[5211]=50,[19577]=60,
   [108194]=45,[221562]=45}
 }
+function G:IsPersonalDefensive(id) return durations.defensive[id]~=nil end
 local categories={}
 local ordered={}
 for category,list in pairs(durations) do
@@ -724,7 +745,7 @@ local function label(x,y,width,height,texture)
  if f.lastW~=width or f.lastH~=height then
   f:SetSize(width,height);f.lastW=width;f.lastH=height
  end
- local font=width==height and math.max(8,math.floor(height/2)) or 11
+ local font=width==height and math.max(8,math.floor(height/2)) or width>=150 and math.max(10,math.min(14,math.floor(height*.55))) or 11
  if f.fontSize~=font then f.text:SetFont(STANDARD_TEXT_FONT,font,'OUTLINE');f.fontSize=font end
  if texture~=f.lastTexture or not f.initialized then
   if texture then f.icon:SetTexture(texture);f.icon:Show() else f.icon:Hide() end
@@ -826,14 +847,26 @@ local function statusForRow(m,category,now)
   end
  end
 end
+local function shownInHud(id)
+ if not WeakAuras or not WeakAuras.GetRegion or not ReboundAuraPackages then return false end
+ local defs=ReboundAuraPackages[playerSpec()]
+ for _,d in ipairs(defs and defs.trackers or {}) do
+  if d.castId==id then
+   local r=WeakAuras.GetRegion(d.id)
+   if r and r.toShow and r:IsVisible() and r:GetEffectiveAlpha()>.05 then return true end
+  end
+ end
+ return false
+end
 local function drawParty(rows,now)
+ local visibleCategories=role()=='HEALER' and {'kick','defensive','dispel'} or {'kick','defensive'}
  local size=layout:Size('partyCD')
  local stride=size+2
  for _,row in ipairs(rows) do
   local m=row.m
   if m.sample or (UnitIsConnected(m.unit) and not UnitIsDeadOrGhost(m.unit)) then
    local icons={}
-   for _,category in ipairs(columns) do
+   for _,category in ipairs(visibleCategories) do
     if m.sample or category=='kick' then
      local id,text,left=statusForRow(m,category,now)
      if id then icons[#icons+1]={id,text,left} end
@@ -848,7 +881,7 @@ local function drawParty(rows,now)
         or (category=='defensive' and m.ends[id])
         or (m.last[category]==id and not baseline and category~='cc')
       end
-      if show then icons[#icons+1]={id,timer(m,id,now)} end
+      if show and not (m.me and category=='defensive' and shownInHud(id)) then icons[#icons+1]={id,timer(m,id,now)} end
      end
     end
    end
@@ -865,8 +898,18 @@ local function drawParty(rows,now)
   end
  end
 end
-local function drawRaid(rows,now,x,top)
+local function drawRaid(rows,now,x,top,party)
  local size=layout:Size('raidCD')
+ local width=82
+ if party then
+  local w,k
+  x,top,w,k=layout:GroupPosition()
+  size=math.floor(21*k)
+  local caption=G.preview and 'TEST   Battle rez 1/3    Lust lock 1:40' or G:Shared(now)
+  label(x,top-size/2,w,size).text:SetText(caption)
+  top=top-size-3
+  width=w-size-2
+ end
  local list={}
  local rank={raid=1,external=2}
  for _,row in ipairs(rows) do
@@ -886,15 +929,17 @@ local function drawRaid(rows,now,x,top)
  end
  table.sort(list,function(a,b)
   if a.rank~=b.rank then return a.rank<b.rank end
-  if (a.left or -1)~=(b.left or -1) then return (a.left or -1)>(b.left or -1) end
+  if not party and (a.left or -1)~=(b.left or -1) then return (a.left or -1)>(b.left or -1) end
   if a.m.guid~=b.m.guid then return a.m.guid<b.m.guid end
   return a.id<b.id
  end)
  for i=1,math.min(7,#list) do
   local entry=list[i];local y=top-size/2-(i-1)*(size+2)
   badge(x,y,entry.id,entry.text,entry.left,size)
-  local f=label(x+size+2,y,82,size)
-  f.text:SetText(entry.m.name)
+  local f=label(x+size+2,y,width,size)
+  local spell=GetSpellInfo(entry.id) or ''
+  f.text:SetWordWrap(false)
+  f.text:SetText(party and (entry.m.name..'  /  '..spell) or entry.m.name)
  end
  if #list>7 then label(x,top-7*(size+2)-8,size+84,16).text:SetText('+'..(#list-7)..' more') end
 end
@@ -1055,14 +1100,14 @@ end
 local function frameValues(demo,db,cfg,w,h,percent)
  local controls=layout.controls
  if not db or not db.unitframe.units[frameTypes[demo.count].key] or cfg.enable==false then
-  controls.box:Hide();layout.panel:SetHeight(266)
+  controls.box:Hide();layout.panel:SetHeight(294)
   return
  end
  controls.title:SetText(frameTypes[demo.count].name..'  /  ElvUI profile')
  controls.width.value:SetText(w..' px')
  controls.height.value:SetText(h..' px')
  controls.opacity.value:SetText(percent..'%')
- layout.panel:SetHeight(350);controls.box:Show()
+ layout.panel:SetHeight(378);controls.box:Show()
 end
 local function groupHandle()
  local f=CreateFrame('Frame',nil,UIParent)
@@ -1162,7 +1207,7 @@ local function previewUnit(demo,db)
  f.fill:SetColorTexture(player and .12 or .55,player and .41 or .18,player and .45 or .19,.9)
  f.power:SetSize((w-2)*.62,5)
  f.text:SetFont(STANDARD_TEXT_FONT,textSize(h),'OUTLINE')
- f.text:SetText(def.name..'   85%')
+ f.text:SetText(def.name..'   2.3M - 85%')
  f:Show()
 end
 -- Unprotected sample rows use the same cooldown rendering as real members.
@@ -1178,7 +1223,7 @@ local function previewRows(demo,db)
  local def=frameTypes[demo.count]
  local w,h=cfg.width or def.width,cfg.height or def.height
  local percent=opacity(db,def.key)
- local gap=large and 2 or 4
+ local gap=(large or not raid and db and db.reboundHudRevision==2) and 2 or 4
  local dx,dy=w+(cfg.horizontalSpacing or gap),h+(cfg.verticalSpacing or gap)
  local groups=large and (cfg.groupsPerRowCol or 2) or 1
  local gutter=cfg.groupSpacing or 4
@@ -1287,10 +1332,13 @@ function G:Draw()
     local x=left-width-4
     if x<0 then x=right+4 end
     if x+width<=UIParent:GetWidth() then drawRaid(rows,now,x,top) end
-   elseif not raid and layout:Enabled('partyCD') then drawParty(rows,now) end
+   elseif not raid then
+    if layout:Enabled('partyCD') then drawParty(rows,now) end
+    if layout:Enabled('groupCD') then drawRaid(rows,now,nil,nil,true) end
+   end
    local sx=math.max(4,math.min(left,UIParent:GetWidth()-240))
    local caption=self.preview and ('TEST  /  '..(raid and 'RAID' or 'PARTY')..'  /  '..#rows..' players') or self:Shared(now)
-   label(sx,math.min(top+14,UIParent:GetHeight()-12),236,20).text:SetText(caption)
+   if raid or self.preview then label(sx,math.min(top+14,UIParent:GetHeight()-12),236,20).text:SetText(caption) end
   end
  end
  for i=used+1,#pool do if pool[i]:IsShown() then pool[i]:Hide() end end
@@ -1396,7 +1444,7 @@ function G:Show()
   end
   line('GameFontHighlightLarge',22,26):SetText('REBOUND / UNIT FRAMES & GROUP TOOLS')
   self.status=line('GameFontNormal',60,44)
-  line('GameFontHighlight',106,90):SetText('Party: kick, personal defensive, external save, dispel, crowd control and group cooldown. Raid: major group cooldowns and external saves.\nOK = off cooldown. ~ = estimated from a group cast. ? = unconfirmed. Lust lock is your exhaustion timer. Battle rez uses shared client charges when available.')
+  line('GameFontHighlight',106,90):SetText('Party: interrupts, defenses and healer dispels. Group cooldowns: raid saves, externals, battle rez and personal lust lock.\nOK = off cooldown. ~ = estimated from a group cast. ? = unconfirmed. Lust lock is your exhaustion timer. Battle rez uses shared client charges when available.')
   self.now=line('GameFontHighlightSmall',202,118)
   self.sample=partyExample(f)
   self.previous=line('GameFontHighlightSmall',368,118)

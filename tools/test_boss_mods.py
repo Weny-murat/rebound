@@ -114,6 +114,21 @@ t:Show();assert(t.auto and #ReboundServer:Record()>0)
 t.view:OnClick();assert(t.value==25)
 local last=b:Data().rows[250]
 t:Test();frames[2]:OnUpdate(.1);assert(t.visible and t.sample.shown)
+ReboundGuide={PveProfile=function()return {reboundHudTop=275} end}
+local targetVisible=true
+ElvUF_Target={GetEffectiveScale=function()return 1 end,IsVisible=function()return targetVisible end,
+ GetLeft=function()return 1110 end,GetRight=function()return 1280 end,
+ GetBottom=function()return 241 end,GetTop=function()return 275 end}
+function UIParent:GetEffectiveScale()return 1 end
+t.demo[5]={spell=t.demo[1].spell,due=t.demo[1].due+.1,duration=4,label='duplicate'}
+frames[2]:OnUpdate(.1)
+assert(frames[3].point=='BOTTOMLEFT' and frames[15].point=='TOPLEFT' and not frames[21].shown)
+assert(t.sample.mode=='target' and not t.sample.title.shown)
+targetVisible=false;frames[2]:OnUpdate(.1)
+assert(t.sample.mode=='pack' and t.sample.title.shown and frames[3].point=='BOTTOMLEFT')
+ElvUF_Target=nil
+t.demo[5]=nil;ReboundGuide=nil;frames[2]:OnUpdate(.1)
+assert(frames[3].point=='TOPLEFT')
 local hud=frames[2]
 assert(hud.width==231 and hud.height==95)
 assert(frames[3].scale==1.1 and math.abs(frames[3].width*frames[3].scale-hud.width)<.01)

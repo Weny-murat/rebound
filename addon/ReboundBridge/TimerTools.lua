@@ -61,6 +61,20 @@ local function earlier(a,b)
  return a.due<b.due
 end
 local queue={}
+-- Use screen coordinates so changing target never hides a running timer.
+local function anchorTimer(b,index,near,right,bottom,top)
+ local id=right and (near and -index or index+10) or index
+ local k=1.1*ReboundLayout:Size('timers')/100
+ if b.anchorIndex==id and b.tx==right and b.ty==bottom and b.tt==top and b.tk==k then return end
+ b.anchorIndex,b.tx,b.ty,b.tt,b.tk=id,right,bottom,top,k
+ b:ClearAllPoints()
+ if right then
+  local x=math.min(UIParent:GetWidth()-210*k-6,right+56)
+  local y=near and top+4+(index-1)*22*k or bottom-28-(index-1)*22*k
+  y=math.max(near and 0 or 20*k,math.min(UIParent:GetHeight()-(near and 20*k or 0),y))
+  b:SetPoint(near and 'BOTTOMLEFT' or 'TOPLEFT',UIParent,'BOTTOMLEFT',x/k,y/k)
+ else b:SetPoint('TOPLEFT',hud,'TOPLEFT',0,-22*(index-1)) end
+end
 hud:SetScript('OnUpdate',function(_,dt)
  elapsed=elapsed+dt
  if elapsed<.05 then return end
@@ -84,6 +98,18 @@ hud:SetScript('OnUpdate',function(_,dt)
   end
  end
  table.sort(list,earlier)
+ local compact=ReboundGuide and ReboundGuide.PveProfile and ReboundGuide:PveProfile()
+ if compact then
+  local unique,last={},{}
+  for _,entry in ipairs(list) do
+   local prev=last[entry.spell]
+   if not prev or entry.due-prev.due>.5 then
+    unique[#unique+1]=entry
+    if entry.spell then last[entry.spell]=entry end
+   end
+  end
+  list=unique
+ end
  T.visible=#list>0
  -- Keep the four nearest deadlines. Close gaps without inserting a new bar
  -- above one the player is already reading.
@@ -96,8 +122,26 @@ hud:SetScript('OnUpdate',function(_,dt)
   if selected[list[i]] then slots[#slots+1]=list[i] end
  end
  queue=slots
+ local row,soon=0,0
+ local right,bottom,top
+ if compact and not ReboundLayout:Moved('timers') and not ReboundLayout.open then
+  local left,y,x,t=ReboundLayout:TargetBounds()
+  if x then T.lastTarget={x,y,t} end
+  if T.lastTarget then right,bottom,top=unpack(T.lastTarget)
+  elseif compact.reboundHudTop then
+   right=UIParent:GetWidth()/2+320;top=compact.reboundHudTop;bottom=top-34
+  end
+  if right and (bottom<130 or top>UIParent:GetHeight()-140 or right+56+231*ReboundLayout:Size('timers')/100>UIParent:GetWidth()) then
+   right,bottom,top=nil,nil,nil
+  end
+ else T.lastTarget=nil end
  for i,b in ipairs(bars) do
-  if slots[i] and ReboundLayout:Enabled('timers') then paint(b,slots[i],now) else b:Hide() end
+  if slots[i] and ReboundLayout:Enabled('timers') then
+   local near=right and slots[i].due-now<=10
+   if near then soon=soon+1 else row=row+1 end
+   anchorTimer(b,near and soon or row,near,right,bottom,top)
+   paint(b,slots[i],now)
+  else b:Hide() end
  end
 end)
 function T:EndTest()
