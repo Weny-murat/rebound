@@ -100,11 +100,14 @@ for label,record in catalog.items():
         secondary=not anchor and definition.kind in ('cooldown','charges','item_cd','service_cd')
         assert display.reboundAura.lane==('cooldown' if secondary else 'core' if anchor else 'mechanic')
         if secondary:
-            assert display.width==24 and display.height==24 and display.load.use_combat==(True if hunter_cd else None)
-            assert trigger.genericShowOn==('showAlways' if hunter_cd else 'showOnCooldown')
+            if definition.readyReminder:
+                assert sid==267 and definition.castId==196447 and display.load.use_combat and trigger.genericShowOn=='showAlways' and trigger.use_remaining and trigger.remaining_operator=='<=' and trigger.remaining=='3'
+                assert display.triggers[2].trigger.ownOnly and display.triggers[2].trigger.auraspellids[1]=='157736'
+            assert display.width==24 and display.height==24 and display.load.use_combat==(True if hunter_cd or definition.readyReminder else None)
+            assert trigger.genericShowOn==('showAlways' if definition.readyReminder or hunter_cd else 'showOnCooldown')
         if definition.missing and trigger.unit=='player':
             personal.add((sid,definition.auraId))
-            assert defs.templateVersion==(19 if sid==267 else 14) and display.load.use_combat is None
+            assert defs.templateVersion==(21 if sid==267 else 14) and display.load.use_combat is None
             assert trigger.matchesShowOn=='showAlways' and trigger.ownOnly
             assert len(display.triggers)==2 and display.triggers[2].trigger.use_alive
             assert any(sub.text_text=='%p' for sub in display.subRegions.values())

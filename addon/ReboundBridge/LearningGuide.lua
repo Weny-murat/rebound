@@ -2,9 +2,67 @@
 BINDING_HEADER_REBOUND='Rebound'
 -- Separate Plater profile; never edit the user's source profile or scripts.
 ReboundPlater={}
+local function plateStatus()
+  local db=Plater and Plater.db
+  local profile=db and db.GetCurrentProfile and db:GetCurrentProfile() or 'unavailable'
+  local target='select an enemy'
+  if UnitExists and UnitExists('target') and UnitCanAttack('player','target') then
+    target='API unavailable'
+    if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
+      local plate=C_NamePlate.GetNamePlateForUnit('target')
+      target='absent'
+      if plate then
+        local frame=plate.UnitFrame or plate
+        target=frame:IsVisible() and 'visible' or 'hidden'
+        if frame.GetEffectiveAlpha then target=target..(' (%.0f%%)'):format(frame:GetEffectiveAlpha()*100) end
+      end
+    end
+  end
+  return ('Plater %s | enemies=%s all=%s distance=%s target=%s. /rb plater apply or /rb plater restore'):format(
+    profile,GetCVar('nameplateShowEnemies') or '?',GetCVar('nameplateShowAll') or '?',GetCVar('nameplateMaxDistance') or '?',target)
+end
+local function plateCVars()
+  return {nameplateMotion=GetCVar('nameplateMotion'),nameplateOverlapV=GetCVar('nameplateOverlapV'),
+    nameplateShowEnemies=GetCVar('nameplateShowEnemies'),nameplateShowAll=GetCVar('nameplateShowAll')}
+end
+local function enableEnemyPlates(p,backup,cvars)
+  local range,idle=p.range_check_alpha,p.not_affecting_combat_alpha
+  local ok,err=pcall(function()
+    for _,name in ipairs({'nameplateShowEnemies','nameplateShowAll'}) do
+      if cvars[name] then
+        if backup and backup.cvars[name]==nil then backup.cvars[name]=cvars[name] end
+        if cvars[name]~='1' then SetCVar(name,'1') end
+        if GetCVar(name)~='1' then error(name..' is disabled') end
+      end
+    end
+    p.range_check_alpha=math.max(range or 0,.85)
+    p.not_affecting_combat_alpha=math.max(idle or 0,.8)
+    Plater:RefreshConfig()
+  end)
+  if not ok then
+    p.range_check_alpha,p.not_affecting_combat_alpha=range,idle
+    for name,value in pairs(cvars) do
+      if GetCVar(name)~=value then pcall(SetCVar,name,value) end
+    end
+    error(err)
+  end
+  p.reboundProfileVersion=3
+  if backup then backup.visibilityVersion=3 end
+end
+-- Plater profiles are shared, but the V toggle and its backup belong to each character.
+function ReboundPlater:UpgradeVisibility()
+  local db=Plater and Plater.db
+  local backups=ReboundSettings and ReboundSettings.platerBackups
+  if not backups or not db or not db.GetCurrentProfile or not Plater.RefreshConfig or InCombatLockdown() then return end
+  if db:GetCurrentProfile()~='Rebound' or not db.profile or not db.profile.reboundProfileVersion then return end
+  local backup=backups[(UnitName('player') or '')..' - '..(GetRealmName() or '')]
+  if not backup or not backup.cvars or backup.visibilityVersion then return end
+  local ok,err=pcall(enableEnemyPlates,db.profile,backup,plateCVars())
+  if not ok then print('Rebound Plater: '..tostring(err)) end
+end
 function ReboundPlater:Run(command)
   if command~='apply' and command~='restore' then
-    return true,'Plater: /rb plater apply creates/selects Rebound (compact enemy plates, readable casts, stacking). /rb plater restore returns to your previous profile and spacing.'
+    return true,plateStatus()
   end
   if InCombatLockdown() then return false,'Leave combat before changing Plater profiles.' end
   local db=Plater and Plater.db
@@ -39,7 +97,7 @@ function ReboundPlater:Run(command)
   if not db.profile.plate_config or not db.profile.plate_config.enemynpc or not db.profile.plate_config.enemyplayer then
     return false,'Unsupported Plater plate configuration; nothing changed.'
   end
-  local cvars={nameplateMotion=GetCVar('nameplateMotion'),nameplateOverlapV=GetCVar('nameplateOverlapV')}
+  local cvars=plateCVars()
   if current~='Rebound' and not backup then
     backup={profile=current,cvars=cvars}; backups[key]=backup
   end
@@ -47,7 +105,7 @@ function ReboundPlater:Run(command)
     db:SetProfile('Rebound')
     if not exists then db:CopyProfile(current) end
     local p=db.profile
-    p.reboundProfileVersion=2; p.hide_enemy_castbars=false
+    p.reboundProfileVersion=p.reboundProfileVersion or 2; p.hide_enemy_castbars=false
     for _,kind in ipairs({'enemynpc','enemyplayer'}) do
       local plate=p.plate_config[kind]
       plate.health={120,12}; plate.health_incombat={120,12}
@@ -65,7 +123,7 @@ function ReboundPlater:Run(command)
       plate.level_text_enabled=false; plate.buff_frame_y_offset=20
     end
     SetCVar('nameplateMotion','1'); SetCVar('nameplateOverlapV','1.1')
-    Plater:RefreshConfig()
+    enableEnemyPlates(p,backup,cvars)
   end)
   if not ok then
     pcall(function() db:SetProfile(current); for name,value in pairs(cvars) do SetCVar(name,value) end end)
@@ -347,36 +405,75 @@ local function pickup(row)
   elseif row.kind then error('Unsupported action type: '..tostring(row.kind)) end
   return GetCursorInfo()~=nil
 end
-local function put(slot,row)
+-- Legion may store the base spell while the spellbook shows its replacement.
+function api:ActiveActionSpell(id)
+  local override=id and FindSpellOverrideByID and FindSpellOverrideByID(id)
+  return type(override)=='number' and override>0 and override or id
+end
+local function matchesPlacement(row,kind,id,expected)
+  if kind~=row.kind or not id then return false end
+  if kind=='spell' then return id==expected or api:ActiveActionSpell(id)==api:ActiveActionSpell(expected) end
+  if kind=='macro' and row.name then
+    local name,_,body=GetMacroInfo(id)
+    return name==row.name and (norm(body)==norm(row.body) or adaptiveBody(name,body) and adaptiveBody(name,row.body))
+  end
+  return id==expected
+end
+local function fallbackMacro(row)
+  local item=row.kind=='item'
+  local name=(item and 'RB_I' or 'RB_S')..row.id
+  local spell=not item and GetSpellInfo(row.id)
+  local body=item and ('#showtooltip item:'..row.id..'\n/use item:'..row.id) or spell and ('#showtooltip '..spell..'\n/cast '..spell)
+  local id,err,reason=ReboundCustomMacros:Check(name,body)
+  if not id and reason~='missing' then error(err) end
+  if not id then
+    local account,character=GetNumMacros()
+    local personal=character<(MAX_CHARACTER_MACROS or 18)
+    if not personal and account>=(MAX_ACCOUNT_MACROS or 120) then error('No free macro slot for '..name) end
+    if #body>255 or #name>16 then error('Macro exceeds client limit: '..name) end
+    id=CreateMacro(name,'INV_Misc_QuestionMark',body,personal)
+    if not id or ReboundCustomMacros:Check(name,body)~=id then error('Cannot create '..name) end
+  end
+  return {kind='macro',id=id,name=name,body=body}
+end
+local function put(slot,row,allowFallback)
   if row.kind then
+    local vacant=allowFallback and not GetActionInfo(slot)
     local picked=pickup(row)
     if not picked and row.kind=='spell' then
       -- Old talent spells can remain in action slots after becoming unlearned.
       -- Legion cannot pick those up by ID; preserve their cast via a macro.
-      local spell=GetSpellInfo(row.id)
-      if spell then
-        local name='RB_S'..row.id
-        local body='#showtooltip '..spell..'\n/cast '..spell
-        local id,err,reason=ReboundCustomMacros:Check(name,body)
-        if not id and reason~='missing' then error(err) end
-        if not id then
-          local account,character=GetNumMacros()
-          local perCharacter=character<(MAX_CHARACTER_MACROS or 18)
-          if not perCharacter and account>=(MAX_ACCOUNT_MACROS or 120) then error('Free a macro slot to restore unlearned spell '..spell) end
-          if #body>255 then error('Restore macro exceeds client limit: '..spell) end
-          id=CreateMacro(name,'INV_Misc_QuestionMark',body,perCharacter)
-          if not id or ReboundCustomMacros:Check(name,body)~=id then error('Could not create restore macro: '..name) end
-        end
-        row={kind='macro',id=id,name=name,body=body}
+      if GetSpellInfo(row.id) then
+        row=fallbackMacro(row)
         picked=pickup(row)
       end
     end
     if not picked then error('Could not pick up '..tostring(row.name or row.id)) end
     PlaceAction(slot); ClearCursor()
     local kind,id=GetActionInfo(slot)
+    if vacant and not kind and pickup(row) then
+      PlaceAction(slot); ClearCursor()
+      kind,id=GetActionInfo(slot)
+    end
     local expected=row.kind=='macro' and GetMacroIndexByName(row.name) or row.id
-    if kind~=row.kind or id~=expected then error('Action slot verification failed: '..slot) end
+    if not matchesPlacement(row,kind,id,expected) then
+      local detail=('Slot %d: expected %s %s (%s), got %s %s'):format(slot,row.kind,tostring(expected),
+        tostring(row.name or row.key or '-'),kind or 'empty',tostring(id or '-'))
+      if vacant and (row.kind=='spell' or row.kind=='item') then
+        -- Only undo our own failed write. Never replace a pre-existing button.
+        if kind then PickupAction(slot); ClearCursor() end
+        if GetActionInfo(slot) then error(detail..'. Failed to clear placement.') end
+        local ok,why=pcall(function() put(slot,fallbackMacro(row)) end)
+        if not ok then error(detail..'. Macro retry failed: '..tostring(why)) end
+        return
+      end
+      error(detail)
+    end
   elseif GetActionInfo(slot) then PickupAction(slot); ClearCursor() end
+end
+local function supportedAction(row)
+  return not row.kind or row.kind=='spell' or row.kind=='item' or row.kind=='macro'
+    or row.kind=='flyout' or row.kind=='summonmount'
 end
 local function validBackup(row)
   if row.kind=='summonmount' then
@@ -384,18 +481,39 @@ local function validBackup(row)
     if not ok then error(result) end
     return result
   end
-  return not row.kind or row.kind=='spell' or row.kind=='item' or row.kind=='macro' or row.kind=='flyout'
+  return supportedAction(row)
+end
+-- A full workspace snapshot observes every button, including actions that
+-- cannot be reconstructed by pickup(). Never clear or replay those buttons.
+function api:CheckProtectedSlots(backup)
+  local keep={}
+  for slot,row in pairs(backup.slots) do
+    local current=action(slot)
+    if not supportedAction(row) or not supportedAction(current) then
+      if current.kind~=row.kind or current.id~=row.id or current.subtype~=row.subtype then
+        error('Protected action changed in slot '..slot..' ('..tostring(current.kind or row.kind)..'). Restore stopped before changing bars.')
+      end
+      keep[slot]=true
+    elseif row.kind=='summonmount' and current.kind==row.kind and current.id==row.id then
+      keep[slot]=true
+    end
+  end
+  return keep
 end
 local function restoreBackup(backup)
   if InCombatLockdown() or GetCursorInfo() then error('Leave combat and clear the cursor first.') end
   if backup.set~=GetCurrentBindingSet() or backup.spec~=GetSpecialization() or backup.owner~=UnitName('player')..'-'..GetRealmName() then error('Return to the original character, spec and binding set first.') end
-  for slot,row in pairs(backup.slots) do put(slot,row) end
+  local keep=api:CheckProtectedSlots(backup)
+  api:ClearKeyColumns()
+  api:ClearPreparationDrivers()
+  for slot,row in pairs(backup.slots) do if not keep[slot] then put(slot,row) end end
   for key,command in pairs(backup.keys) do
     if not SetBinding(key,command~='' and command or nil) then error('Could not restore key '..key) end
   end
   if next(backup.keys) and SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
 end
-local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured','reboundResourceOriginal'}
+local profileFields={'actionbar','movers','reboundUtilityConfigured','reboundStanceConfigured','reboundResourceOriginal',
+  'reboundGridVersion','reboundSpareBar','reboundShowSpare'}
 local stateFields={'native','nativeBars','managedSlots','visible','utilityBar','previousProfile','previousF8','extraKeys','utilitySpells','fixedPositions','roleLayout','roleSlots','preparationButtons','emptyKeys','workspace','workspaceUtilityOverflow','workspaceSideChoices'}
 local compactName='Rebound Compact'
 -- Legion ElvUI builds secure aura buttons from even-sized XML templates.
@@ -460,6 +578,7 @@ local function restoreProfile(snapshot)
     end
   end
   E.data:SetProfile(snapshot.current)
+  if isCompact(E) then api:CompactGrid(E.data.profile) end
   E:UpdateAll(true)
   api:SyncElvAuras()
 end
@@ -470,8 +589,6 @@ function api:ClearPreparationDrivers()
  self.preparationDrivers={}
 end
 function api:RestoreSnapshot(backup)
-  self:ClearKeyColumns()
-  self:ClearPreparationDrivers()
   -- Resolve ElvUI before touching slots/keys; keep the caller's backup on any error.
   engine()
   restoreBackup(backup)
@@ -656,6 +773,18 @@ function api:Plan(rows)
     end
     return plan
   end
+  -- Add missing and Start fresh reserve every occupied button. Only
+  -- same-slot talent upgrades can replace an existing action here.
+  if plan.workspace then
+    for _,row in ipairs(rows) do
+      local old=action(row.slot)
+      if old.kind and (not row.workspaceUpgrade or not validBackup(old)) then
+        error('Occupied workspace slot '..row.slot..' ('..tostring(old.kind)..'). Preview again. No bars changed.')
+      end
+    end
+    self:WorkspaceBindings(plan)
+    return plan
+  end
   local owned=state().managedSlots or {}
   -- Migration from versions that did not record ownership: actual native bindings.
   if state().native and not state().managedSlots then
@@ -670,13 +799,13 @@ function api:Plan(rows)
   plan.clear={}; plan.clearKeys={}
   for slot,previous in pairs(owned) do
     local old=action(slot)
-    if same(old,previous) then plan.clear[slot]=true; plan.backup.slots[slot]=old end
+    if same(old,previous) and supportedAction(old) then plan.clear[slot]=true; plan.backup.slots[slot]=old end
   end
   for _,row in ipairs(rows) do
     local old=action(row.slot)
     if not validBackup(old) then error('Cannot back up slot '..row.slot..' ('..tostring(old.kind)..', ID '..tostring(old.id)..'). Move this action to an unused bar before retrying. No bars changed.') end
     local currentBoundSource=GetBindingAction(row.key)==row.command and same(old,row.sourceAction)
-    if not plan.workspace and (state().native or row.clickOnly) and old.kind and not plan.clear[row.slot] and not same(old,row) and not currentBoundSource then
+    if (state().native or row.clickOnly) and old.kind and not plan.clear[row.slot] and not same(old,row) and not currentBoundSource then
       error('Slot '..row.slot..' contains a manually placed action. Move it to another empty slot before assigning '..row.key..'. No bars changed.')
     end
     plan.backup.slots[row.slot]=old
@@ -696,8 +825,7 @@ function api:Plan(rows)
     for index=1,12 do
       local slot=(pages[bar]-1)*12+index
       local old=action(slot)
-      if old.kind and not destinations[slot] and not GetBindingKey(commands[bar]..index) then
-        if not validBackup(old) then error('Cannot back up obsolete slot '..slot..'. No bars changed.') end
+      if old.kind and not destinations[slot] and not GetBindingKey(commands[bar]..index) and validBackup(old) then
         plan.backup.slots[slot]=old; plan.clear[slot]=true
       end
     end
@@ -724,7 +852,6 @@ function api:Plan(rows)
       plan.backup.keys[key]=command;plan.clearKeys[key]=true
     end
   end
-  if plan.workspace then self:WorkspaceBindings(plan) end
   return plan
 end
 local function hasClassResourceAura()
@@ -788,7 +915,8 @@ local function unitFrames(db)
         unit.name.xOffset=4; unit.name.yOffset=-3
       end
       if unit.health then
-        unit.health.text_format=(name=='raid' or name=='raid40') and '[health:deficit]' or '[health:percent]'
+        unit.health.text_format=name=='party' and '[health:current] - [health:percent-nostatus]'
+          or (name=='raid' or name=='raid40') and '[health:deficit]' or '[health:percent]'
         unit.health.position='BOTTOMRIGHT'; unit.health.attachTextTo='Health'
         unit.health.xOffset=-4; unit.health.yOffset=3
       end
@@ -854,6 +982,70 @@ function ReboundGuide:CompactRow(bar)
 end
 -- PvE overrides are opt-in. Existing Compact profiles keep their old mirror
 -- and geometry until the user chooses PvE HUD.
+-- Preserve the inner edges and bottom baseline so the cast and WA lanes
+-- stay clear. Only migrate untouched anchors and stock dimensions at login.
+local function mainAnchors(db,top,repair)
+  local m=db.movers
+  if not m or not top then return false end
+  local changed=false
+  local function anchor(name,x,oldX)
+    local key='ElvUF_'..name..'Mover'
+    local function at(offset) return 'BOTTOM,ElvUIParent,BOTTOM,'..offset..','..(top-34) end
+    if not repair or m[key]==at(oldX) then
+      m[key]=at(x);changed=true
+    end
+  end
+  for _,name in ipairs({'Player','Target'}) do
+    local key=name:lower()
+    local u=db.unitframe.units[key]
+    local custom=db.reboundFrameStyle and db.reboundFrameStyle[key]
+    local sign=name=='Player' and -1 or 1
+    if u and (not repair or (u.width==170 and u.height==34 and m['ElvUF_'..name..'Mover']=='BOTTOM,ElvUIParent,BOTTOM,'..(sign*235)..','..(top-34)
+      and not (custom and (custom.moved or custom.resized)))) then
+      u.width=208;u.height=44
+      if u.portrait then u.portrait.width=42 end
+      if name=='Target' and u.castbar and (not repair or u.castbar.width==170) then u.castbar.width=208 end
+      anchor(name,sign*254,sign*235)
+      anchor(name=='Player' and 'Pet' or 'TargetTarget',sign*384,sign*346)
+    end
+  end
+  return changed
+end
+function api:RepairPveFrames(db)
+  if db.reboundHudRevision~=2 or not db.reboundPve or db.reboundFrameSizeVersion then return false end
+  db.reboundFrameSizeVersion=1
+  return mainAnchors(db,db.reboundHudTop,true)
+end
+-- Match the midpoint of the 32px Destruction maintenance icons. Track the
+-- last automatic center so a scale change cannot overwrite a manual move.
+function api:HudCenter(top,height)
+  return math.max(top+36,math.floor(height/2)-112)
+end
+function api:AlignPveFrames(db,height,reset)
+  local top,m=db.reboundHudTop,db.movers
+  if not top or not m or not db.reboundPve or db.reboundHudRevision~=2 then return false end
+  local center=self:HudCenter(top,height)
+  local prior=not reset and db.reboundHudCenter
+  if prior==center then return false end
+  local changed=false
+  local function move(name,x,delta,oldY)
+    local key='ElvUF_'..name..'Mover'
+    local style=db.reboundFrameStyle and db.reboundFrameStyle[name:lower()]
+    local prefix='BOTTOM,ElvUIParent,BOTTOM,'..x..','
+    if reset or (not (style and style.moved) and m[key]==prefix..(prior and prior+delta or oldY)) then
+      m[key]=prefix..(center+delta)
+      changed=true
+      return true
+    end
+  end
+  if move('Player',-254,-22,top-34) then move('Pet',-384,-17,top-34) end
+  if move('Target',254,-22,top-34) then
+    move('TargetTarget',384,-17,top-34)
+    move('Focus',236,118,top+118)
+  end
+  db.reboundHudCenter=center
+  return changed
+end
 local function pveFrames(db,top,height)
   local units,m=db.unitframe.units,db.movers
   local colors=db.unitframe.colors
@@ -866,12 +1058,12 @@ local function pveFrames(db,top,height)
     local u=units[name]
     local player,focus=name=='player',name=='focus'
     if u then
-      u.enable=true;u.width=focus and 156 or 170;u.height=focus and 30 or 34
+      u.enable=true;u.width=focus and 156 or 208;u.height=focus and 30 or 44
       u.smartAuraPosition='DISABLED'
       if not focus then
         u.orientation=player and 'LEFT' or 'RIGHT'
         u.portrait=u.portrait or {}
-        u.portrait.enable=db.reboundIcons==true;u.portrait.style='2D';u.portrait.overlay=false;u.portrait.width=32
+        u.portrait.enable=db.reboundIcons==true;u.portrait.style='2D';u.portrait.overlay=false;u.portrait.width=42
       elseif u.portrait then u.portrait.enable=false end
       if u.name then
         u.name.text_format=player and '' or '[name:short]';u.name.position='TOPLEFT';u.name.yOffset=-1
@@ -902,13 +1094,13 @@ local function pveFrames(db,top,height)
     end
   end
   -- Keep a 300px centre lane for both old and new dynamic groups.
-  m.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-235,'..(top-34)
-  m.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,235,'..(top-34)
+  mainAnchors(db,top,false)
+  db.reboundFrameSizeVersion=1
   -- Keep the cast clear of the centre-anchored Warlock reminder at -235.
   local castY=top-103
   m.ElvUF_PlayerCastbarMover='BOTTOM,ElvUIParent,BOTTOM,0,'..castY
   m.ElvUF_TargetCastbarMover='TOPLEFT,ElvUF_Target,BOTTOMLEFT,0,-4'
-  m.ElvUF_FocusMover='BOTTOM,ElvUIParent,BOTTOM,236,'..(top+118)
+  api:AlignPveFrames(db,height,true)
   m.ElvUF_FocusCastbarMover='BOTTOMLEFT,ElvUF_Focus,TOPLEFT,0,4'
   for _,name in ipairs({'Pet','TargetTarget'}) do
     local u=units[name:lower()]
@@ -922,11 +1114,48 @@ local function pveFrames(db,top,height)
       if u.portrait then u.portrait.enable=false end
       if u.castbar then u.castbar.width=126 end
     end
-    local x=name=='Pet' and -346 or 346
-    m['ElvUF_'..name..'Mover']='BOTTOM,ElvUIParent,BOTTOM,'..x..','..(top-34)
   end
 end
 -- Isolated visual preset. Never bind keys, move actions or write aura data.
+-- Bar 6 is the click-only Utility destination. Keep the entire row usable,
+-- even when an item was previously classified as out-of-combat preparation.
+function api:CombatUtility(db,repairOnly)
+  local bar=db.actionbar and db.actionbar.bar6
+  if not bar or not db.reboundPve or db.reboundHudRevision~=2 then return false end
+  if repairOnly and bar.visibility~='[petbattle][combat] hide; show' then return false end
+  bar.enabled=true;bar.buttons=12;bar.alpha=1
+  bar.mouseover=false;bar.inheritGlobalFade=false
+  bar.visibility='[petbattle] hide; show'
+  return true
+end
+-- Two real 4x3 ElvUI bars share the same baseline. Preserve button IDs,
+-- paging, bindings and both utility movers, including on existing profiles.
+function api:CompactGrid(db,reset)
+  if InCombatLockdown() or not db.reboundPve or db.reboundHudRevision~=2 or not db.movers or not db.actionbar
+    or (not reset and db.reboundGridVersion==1) then return false end
+  local b,m=db.actionbar,db.movers
+  local first=db.reboundHudBars and db.reboundHudBars[1]
+  if first~=1 and first~=2 then return false end
+  for bar=first,first+2 do if not b['bar'..bar] then return false end end
+  local anchor='BOTTOM,ElvUIParent,BOTTOM,'
+  for bar=first,first+1 do
+    local c=b['bar'..bar]
+    c.enabled=true;c.buttons=12;c.buttonsPerRow=4;c.buttonsize=34;c.buttonspacing=2
+    c.point='TOPLEFT';c.widthMult=1;c.heightMult=1;c.backdrop=false;c.showGrid=true
+    m['ElvAB_'..bar]=anchor..(bar==first and '-72' or '72')..',3'
+  end
+  local spare=first+2
+  local c=b['bar'..spare]
+  c.buttons=12;c.buttonsPerRow=4;c.buttonsize=25;c.buttonspacing=2
+  c.visibility=db.reboundShowSpare and '[petbattle] hide; show' or 'hide'
+  m['ElvAB_'..spare]=anchor..'-384,8'
+  if reset or m.PetAB==anchor..'0,109' then m.PetAB=anchor..'0,116' end
+  if first==2 and (reset or m.ElvAB_1==anchor..'0,109') then m.ElvAB_1=anchor..'0,116' end
+  db.reboundHudBars={first,first+1}
+  db.reboundSpareBar=spare
+  db.reboundGridVersion=1
+  return true
+end
 function api:CompactGeometry(db,height)
   db.movers=db.movers or {}
   local m,b=db.movers,db.actionbar
@@ -1027,8 +1256,9 @@ function api:CompactGeometry(db,height)
   m.PetAB='BOTTOM,ElvUIParent,BOTTOM,0,109'
   m.ShiftAB='BOTTOM,ElvUIParent,BOTTOM,-261,109'
   if db.reboundPve then
-    b.bar6.visibility='[petbattle][combat] hide; show'
+    self:CombatUtility(db)
     m.ElvAB_6='BOTTOM,ElvUIParent,BOTTOM,384,8'
+    self:CompactGrid(db,true)
   end
 end
 function api:SelectCompact(restore)
@@ -1266,6 +1496,7 @@ function api:Preview(imported,cleared)
     plan.freshKeys and 'START FRESH - clear action shortcuts and fill gaps. Existing buttons stay in place.' or plan.workspace and 'ADD MISSING: existing slots, keys and layout are preserved. Only unbound empty slots receive new actions.' or '',
     plan.workspace and 'Combat actions: central bars. Mounts, professions and Utility: side bars. Pet and stance actions retain their own bars.' or plan.roleLayout and 'Key layout: Normal, Shift, Alt, Ctrl; fixed physical columns. Utility stays in its corner; preparation buttons hide in combat. Talent alternatives share one conditional macro; passive choices do not cast.' or 'Legacy keyboard layout.',
     plan.workspace and 'Talent spells may become conditional macros IN THEIR CURRENT SLOT. Personal macros and duplicates are retained. No changes when nothing is missing.' or 'Only assigned rows are shown (32px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
+    plan.workspace and 'If a direct spell or item fails verification in an empty slot, Rebound may create a fallback macro.' or '',
     plan.workspace and 'Existing bar positions, unit frames and visibility settings are retained. Hidden existing actions are reported, not moved.' or 'Party/raid frames move to the left; player/target frames sit above the learning bars. Restore returns their previous positions.',
     'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
     'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
@@ -1328,7 +1559,7 @@ function api:Setup(onPrepared,review)
   saved.recovery=plan.backup
   if plan.workspace then
     local ok,err=pcall(function()
-      for _,row in ipairs(plan.rows)do put(row.slot,row) end
+      for _,row in ipairs(plan.rows)do put(row.slot,row,not plan.backup.slots[row.slot].kind) end
       if plan.utilitySource then
         local slot=12+plan.utilitySource
         put(slot,{})
@@ -1588,7 +1819,8 @@ function api:Refresh()
   if not saved.native or not ElvUI or not ElvUI[1].data or not hasLayout(ElvUI[1]) then if not InCombatLockdown() then self:ClearKeyColumns() end;return end
   if InCombatLockdown() then return end
   self:CompactKeyColumns()
-  for index in pairs((saved.roleLayout or saved.workspace) and saved.preparationButtons or {}) do
+  local hidePreparation=not self:PveProfile() and (saved.roleLayout or saved.workspace)
+  for index in pairs(hidePreparation and saved.preparationButtons or {}) do
     local button=_G['ElvUI_Bar6Button'..index]
     if button then RegisterStateDriver(button,'visibility','[petbattle][combat] hide; show');self.preparationDrivers[index]=button end
   end
@@ -1681,16 +1913,50 @@ function api:SyncElvAuras()
   end
   if E.StaticPopup_Show then E:StaticPopup_Show('PRIVATE_RL') end
 end
+-- Only touch the runtime oUF palette while the PvE preset is active.
+-- ElvUI rebuilds this table in UpdateColors before refreshing individual units.
+local accents={WARLOCK={.54,.60,1},DEMONHUNTER={.90,.29,.70}}
+local tinted={}
+function api:HudPalette()
+  for token,entry in pairs(tinted) do
+    if entry.colors[token]==entry.applied then entry.colors[token]=entry.before end
+    tinted[token]=nil
+  end
+  if not self:PveProfile() or not RAID_CLASS_COLORS then return end
+  local colors=ElvUF_Player and ElvUF_Player.colors and ElvUF_Player.colors.class
+  if not colors or colors==RAID_CLASS_COLORS then return end
+  for token,c in pairs(RAID_CLASS_COLORS) do
+    local a=accents[token]
+    local applied=a and {a[1],a[2],a[3]} or {c.r*.9+.04,c.g*.9+.04,c.b*.9+.04}
+    tinted[token]={colors=colors,before=colors[token],applied=applied}
+    colors[token]=applied
+  end
+end
+local function installPalette(E)
+  if api.paletteHook or not hooksecurefunc or not E or not E.GetModule then return end
+  local uf=E:GetModule('UnitFrames',true)
+  if not uf or not uf.UpdateColors then return end
+  api.paletteHook=true
+  hooksecurefunc(uf,'UpdateColors',function() api:HudPalette() end)
+  if api:PveProfile() and uf.Update_AllFrames then uf:Update_AllFrames() end
+end
 local events=CreateFrame('Frame')
+events:RegisterEvent('UI_SCALE_CHANGED');events:RegisterEvent('DISPLAY_SIZE_CHANGED')
 events:RegisterEvent('UPDATE_BINDINGS');events:RegisterEvent('PLAYER_ENTERING_WORLD'); events:RegisterEvent('PLAYER_REGEN_ENABLED')
 for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
 events:SetScript('OnEvent',function(_,event)
-  if (event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED') and not InCombatLockdown() then
+  if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' then ReboundPlater:UpgradeVisibility() end
+  if (event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' or event=='UI_SCALE_CHANGED' or event=='DISPLAY_SIZE_CHANGED') and not InCombatLockdown() then
     local E=ElvUI and ElvUI[1]
+    installPalette(E)
     if E and E.data and isCompact(E) then
       local db=E.data.profile
       local changed=api:RepairCompactAuras(db)
       if db.reboundHudRevision==2 then
+        if api:CompactGrid(db) then changed=true end
+        if api:CombatUtility(db,true) then changed=true end
+        if api:RepairPveFrames(db) then changed=true end
+        if api:AlignPveFrames(db,UIParent:GetHeight()) then changed=true end
         for _,name in ipairs({'player','target'}) do
           local u=db.unitframe.units[name]
           local prior=name=='player' and '[health:current-percent]' or '[health:percent]'
@@ -1722,10 +1988,20 @@ end
 function api:HudOption(field)
   local db=self:PveProfile()
   if not db or InCombatLockdown() then error('Apply PvE HUD outside combat first.') end
+  if field=='reboundShowSpare' then
+    self:CompactGrid(db)
+    if not db.reboundSpareBar then error('Apply PvE HUD first.') end
+  end
   db[field]=not db[field]
   if field=='reboundIcons' then
     for _,name in ipairs({'player','target'}) do db.unitframe.units[name].portrait.enable=db[field] end
     ElvUI[1]:UpdateAll(true)
+  elseif field=='reboundShowSpare' then
+    local spare=db.actionbar['bar'..db.reboundSpareBar]
+    spare.enabled=true
+    spare.visibility=db[field] and '[petbattle] hide; show' or 'hide'
+    ElvUI[1]:UpdateAll(true)
+    self:Refresh()
   end
   return db[field]
 end
@@ -1741,7 +2017,7 @@ function api:UpdateHudBars(db)
     or (ReboundNativeWorkspaceFrame and ReboundNativeWorkspaceFrame:IsShown())
     or (UnitHasVehicleUI and UnitHasVehicleUI('player'))
     or (HasOverrideActionBar and HasOverrideActionBar())
-  local alpha=full and 1 or InCombatLockdown() and .30 or .80
+  local alpha=full and 1 or InCombatLockdown() and .72 or .90
   for i=1,5 do
     local f=_G['ElvUI_Bar'..i]
     if f and f.GetAlpha and f.IsMouseOver then
@@ -1783,7 +2059,11 @@ function api:ResolveWorkspaceBinding(command)return self:DescribeWorkspaceAction
 function api:CaptureWorkspace()
  if InCombatLockdown() or GetCursorInfo() then error('Leave combat and clear the cursor first.') end
  local snapshot={slots={},keys=self:LiveBindingMap(),profile=captureProfile(),metadata={},firstBackup=copy(state().nativeBackup),set=GetCurrentBindingSet(),spec=GetSpecialization(),owner=UnitName('player')..'-'..GetRealmName()}
- for slot=1,72 do local row=action(slot);if not validBackup(row) then error('Cannot save action slot '..slot) end;snapshot.slots[slot]=row end
+ for slot=1,72 do
+  local row=action(slot)
+  if row.kind=='summonmount' then validBackup(row) end
+  snapshot.slots[slot]=row
+ end
  for _,key in ipairs(stateFields) do snapshot.metadata[key]=copy(state()[key]) end
  return snapshot
 end

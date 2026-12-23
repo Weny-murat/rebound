@@ -142,6 +142,7 @@ function guide:WorkspaceActionKey(row)
  local id=tonumber(self:WorkspaceIdentity(row):match('^spell:(%d+)$'))
  local group=id and ReboundActionSlots:Group(ReboundActionSlots:Spec(),id)
  if group and ReboundActionSlots:Macro(group.spec,id,function(spell)return self:SpellMacroBody(spell)end) then return 'talent:'..group.row end
+ if id then return 'spell:'..self:ActiveActionSpell(id) end
  return self:WorkspaceIdentity(row)
 end
 function guide:WorkspaceEquipment()
@@ -207,13 +208,16 @@ function ui:PlaceUtility(i,value,source)
 end
 function guide:WorkspaceRows()
  local occupied,present,reserved,upgrades={},{},{},{}
+ local hud=self:PveProfile()
+ local grid=hud and hud.reboundGridVersion==1 and hud.reboundHudBars
+ if grid and hud.reboundShowSpare then grid={grid[1],grid[2],hud.reboundSpareBar} end
  for bar=1,6 do for button=1,12 do
   local slot=(pages[bar]-1)*12+button;local row=self:ReadWorkspaceAction(slot)
   if row.kind then
    occupied[slot]=true;present[self:WorkspaceActionKey(row)]=true
    local id=tonumber(self:WorkspaceIdentity(row):match('^spell:(%d+)$'))
    local group=id and ReboundActionSlots:Group(ReboundActionSlots:Spec(),id)
-   if group and not (row.kind=='macro' and row.name and row.name:match('^RB_T')) then
+   if group and not (grid and bar==hud.reboundSpareBar) and not (row.kind=='macro' and row.name and row.name:match('^RB_T')) then
     local macro=ReboundActionSlots:Macro(group.spec,id,function(spell)return self:SpellMacroBody(spell)end)
     if macro then
      upgrades[#upgrades+1]={kind='macro',name=macro.name,body=macro.body,workspaceBar=bar,workspaceButton=button,key='BAR:'..bar..':'..button,clickOnly=true,liveKeys={},workspaceUpgrade=true}
@@ -234,7 +238,7 @@ function guide:WorkspaceRows()
  for _,row in ipairs(candidates)do
   local identity=self:WorkspaceActionKey(row)
   if not present[identity] then
-   local bars=row.workspaceUtility and (overflow and {6,5} or {6}) or (overflow and {2,3,4} or {2,3,4,5})
+   local bars=row.workspaceUtility and (overflow and {6,5} or {6}) or grid or (overflow and {2,3,4} or {2,3,4,5})
    local destination,index
    for _,bar in ipairs(bars)do
     for button=1,12 do local slot=(pages[bar]-1)*12+button
@@ -242,7 +246,10 @@ function guide:WorkspaceRows()
     end
     if destination then break end
    end
-   if not destination then error((row.workspaceUtility and 'Utility' or 'Combat')..' capacity exceeded: no unbound empty slot for '..tostring(row.name or row.id)..'. Existing actions and keys are preserved; nothing applied.') end
+   if not destination then
+    local hint=grid and not row.workspaceUtility and not hud.reboundShowSpare and ' Enable Spare bar for 12 more buttons.' or ''
+    error((row.workspaceUtility and 'Utility' or 'Combat')..' capacity exceeded: no unbound empty slot for '..tostring(row.name or row.id)..'. Existing actions and keys are preserved; nothing applied.'..hint)
+   end
    row.workspaceBar=destination;row.workspaceButton=index;row.key='BAR:'..destination..':'..index
    row.clickOnly=true;row.liveKeys={} -- Never transfer or invent a key in additive mode.
    occupied[(pages[destination]-1)*12+index]=true;present[identity]=true;rows[#rows+1]=row
@@ -347,7 +354,7 @@ function guide:WorkspacePresentation(plan)
    db.movers['ElvAB_'..bar]=db.movers['ElvAB_'..bar] or (bar==6 and 'BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-18,220' or self:CompactRow(bar))
   end
   config.buttons=math.max(config.buttons or 0,count)
-  if bar==6 and db.reboundHudRevision==2 then config.visibility='[petbattle][combat] hide; show' end
+  if bar==6 and self:PveProfile() then self:CombatUtility(db) end
   if plan.utilityOnly and bar==6 and E.data:GetCurrentProfile()=='Rebound' then
    config.visibility='[petbattle] hide; show';config.mouseover=false;config.inheritGlobalFade=false
    if (config.alpha or 1)<=.01 then config.alpha=.9 end
@@ -507,6 +514,7 @@ function ui:RestoreSaved(undo)
  local saved=store and store[scope()]
  if not saved and undo then error('No Start fresh backup for this spec / binding set.') end
  if not saved then error('No saved native layout for this spec / binding set.') end
+ guide:CheckProtectedSlots(saved)
  local before=guide:CaptureWorkspace();local restore=copy(saved)
  for key in pairs(before.keys)do if restore.keys[key]==nil then restore.keys[key]='' end end
  for key in pairs(restore.keys)do if before.keys[key]==nil then before.keys[key]='' end end
@@ -631,8 +639,11 @@ function ui:Show()
   button('Learning mode',630,-526,268,function()
    status:SetText(guide:HudOption('reboundLearning') and 'Learning mode on. Action bars stay bright.' or 'Learning mode off. Bars fade in combat.')
   end)
-  button('Class icons',630,-568,268,function()
+  button('Class icons',630,-568,130,function()
    status:SetText(guide:HudOption('reboundIcons') and 'Class icons on.' or 'Class icons off.')
+  end)
+  button('Spare bar',768,-568,130,function()
+   status:SetText(guide:HudOption('reboundShowSpare') and 'Spare bar shown on the left.' or 'Spare bar hidden. Actions and bindings retained.')
   end)
   scroll=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');scroll:SetPoint('TOPLEFT',20,-212);scroll:SetSize(878,380);scroll:SetFrameLevel(frame:GetFrameLevel()+30);ReboundUI:Panel(scroll);scroll:SetBackdropColor(.035,.05,.065,1)
   preview=readOnlyText(scroll,860);scroll:Hide()

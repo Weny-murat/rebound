@@ -1,9 +1,191 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **18 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.61.0 / Destruction WA v19 / PvE HUD**.
+Son güncelleme: **19 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.61.15 / Monk WA v14 / Destruction WA v21 / PvE HUD**.
 Dal `main`. Git durumunu her makinede yeniden doğrula. Kişisel profiller, WTF,
 yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında kalır.
+
+## 0.61.15 — Destruction v21
+
+Git teslimi için 7bbd1f1 tabanındaki 0.61.1–0.61.15 değişiklikleri birlikte
+hazırlandı. ZIP içindeki 43 dosya kaynakla birebir aynı. Üretici kontrolü
+36 paket ve 756 talent için geçti. Yeni VoiceDemonfire.mp3 pakete dahil.
+Yerel windows/flutter/ephemeral çıktıları hariç tutuldu.
+
+AuraDefinitions.lua, AuraTemplates.lua, Auras.lua. Demonfire kendi Immolate
+etkinken son 3 saniyede uyarır. Sacrifice görünürlüğü ve geri sayım tek
+UnitBuff tetikleyicisinden gelir. Yenileme eski zamanlayıcıyı iptal eder.
+TOC, iki rehber, web ZIP ve test_auras, test_auras_modern, test_aura_catalog
+güncellendi. 39 betik geçti. Kurulu WA koduyla 3 sn sınırı, simüle edilmiş
+buff ile yenileme ve 120 sn kontrol edildi. Diskteki v19 kopyasından v21
+önizlemesi açıldı, v20 geçişi de simüle edildi. Yedek
+build/addon-backups/pre-06115-destro21. Tauri 43/43 eşleşti. Canlı onay
+bekliyor. /rb → WeakAuras → Update WA package, Installed v21 kontrolü.
+Önceki kırmızı ikonun canlı nedeni kesinleşmedi.
+
+## 0.61.14 — Destruction v20
+
+AuraDefinitions.lua, AuraTemplates.lua ve Auras.lua. Channel Demonfire 45 sn
+filtresinden çıkarıldı. Seçili talent, savaş, kendi Immolate ve hazır büyü
+koşullarında ikon ve VoiceDemonfire.mp3. Sacrifice 196099/108503 için son
+120 sn WA sayacı, bir erken ses, eksikken kırmızı ikon. Diğer eşikler aynı.
+TOC, iki rehber, ZIP, test_auras.py, test_auras_modern.py ve test_aura_catalog.py
+güncellendi. 39 test betiği geçti. Schema86 v19 kayıt kopyasında 30→30
+güncelleme önizlemesi simüle edildi. Yedek build/addon-backups/pre-06114-destro20.
+Tauri 43/43 dosya eşleşti. Yeni ses için istemciyi yeniden başlatıp Destruction
+ile /rb → WeakAuras → Update WA package onayı ve canlı kontrol bekliyor.
+
+## 0.61.13 — PvE HUD 8×3
+
+LearningGuide.lua ve NativeWorkspace.lua artık iki yerel 4×3 barı yan yana
+gösterir. Butonlar 34, aralık 2, varsayılan PetAB y=116. Kısayollar ve
+slotlar taşınmaz. Üçüncü bar gizli, /rb → Spare bar ile solda açılır.
+Add missing gizli bara yeni aksiyon atamaz. Mevcut Compact PvE profilinde
+savaş dışında tek sefer geçiş var. test_compact_hud.py, test_native_workspace.py,
+TOC, USER_GUIDE ve ZIP güncel. 39 test betiği geçti. İki yerel kayıt kopyasında
+geçiş, utility ölçü/konum ve görünürlük koruması simülasyonda doğrulandı.
+Yedek build/addon-backups/pre-06113-grid. Tauri 42/42 eşleşti. Canlı /reload
+sonrasında tuşlar, pet çubuğu ve Spare bar kontrolü bekliyor.
+
+## 0.61.12 — Slot 29 yerleşim doğrulaması
+
+Canlı 0.61.11 önizlemeyi geçti, 29. yuvada doğrulama başarısız oldu, oyun
+önceki düzenin geri geldiğini bildirdi. Aksiyon kimlikleri eski hatada yok.
+LearningGuide.lua, NativeWorkspace.lua eşdeğer büyüleri override API ile
+karşılaştırır. Makro adı/gövdesi kontrol edilir. Yeni boş düğmelerde boş
+sonuçta tekrar denenir, doğrudan büyü/eşya uyuşmazlığında makro denenir.
+Başarısızlıkta beklenen ve okunan kimlikler raporlanır. test_native_workspace.py
+slot 29 için dört simülasyon ve 69 koruması içeriyor. 39 test betiği geçti.
+TOC, USER_GUIDE, ZIP ve web kopyası güncel. Tauri 42/42 eşleşti.
+Yedek build/addon-backups/pre-06112-slot29. Canlı /reload → Add missing
+→ Apply additions bekliyor. Tekrar ederse tam hata metnini incele.
+
+## 0.61.11 — Slot 69
+
+LearningGuide.lua ve NativeWorkspace.lua içinde Add missing ve Start fresh
+eski boş tuş temizliğinden ayrıldı. Yeniden oluşturulamayan eylemler yerinde
+korunur. Geri yüklemede kimlik değişmişse yazmadan durur. Ekrandaki 69.
+yuvanın gerçek türü bilinmiyor. test_native_workspace.py ve test_learning_guide.py
+ekipman seti, companion, eski önizleme, kayıt/geri alma ve hata sonrası
+kurtarmayı kapsıyor. 39 test betiği geçti (oyun API simülasyonu).
+TOC, USER_GUIDE, ZIP ve yerel web kopyası güncel. Yedek
+build/addon-backups/pre-06111-slot69. Tauri 42/42 paketle eşleşti.
+Canlı /reload ardından /rb → Add missing → Apply additions kontrolü bekliyor.
+
+## 0.61.10 — Monk v14
+
+AuraDefinitions.lua, AuraTemplates.lua ve tools/build_auras.py ile üç Monk
+paketinde saniye yazısı kaldırıldı. İkon dolumu ve kaynak/stack/yük/grup
+sayıları kaldı. WW son vuruş ikonunda yazı yok, tekrar kırmızı. Auras.lua
+schema86 WW v9 için birleşen yedi eski CD kimliğini kontrol edip standart WA
+Update önizlemesine izin verir. Kişisel ek çocuklar reddedilir. TOC,
+tools/test_auras_modern.py, USER_GUIDE ve ZIP güncellendi. 39 betik geçti.
+Kayıtlı v9 kopyasında simülasyon 37→30 güncelleme önizlemesini açtı.
+Yedek build/addon-backups/pre-0620-monk. Oyuna Bridge kuruldu, WTF değişmedi.
+Canlı /reload ve /rb → WeakAuras → Update WA package bekliyor.
+Remove Obsolete Auras seçili, Size & Position kapalı. Tekrar rengi ve
+ikon dolumlarını oyunda doğrula.
+
+## 0.61.9 — Parti can metni
+
+LearningGuide.lua ve GroupTools.lua parti için kısa can miktarı ve yüzde
+gösterir. Parti önizlemesi de güncellendi. Player ve target can yazısı isimden
+1 punto küçük, raid eksik can gösterimi aynı. TOC ve web ZIP güncellendi.
+tools/test_group_tools.py genişletildi, 39 test betiği geçti. Kayıtlı Compact
+profil kopyasıyla Lua simülasyonunda parti etiketi ve can/isim 14/15 doğrulandı.
+Yedek build/addon-backups/pre-0619-party-health. Kurulum 42/42 paketle uyumlu.
+Canlı /reload sonrası /rb test pt ve gerçek partide okunabilirlik bekliyor.
+
+## 0.61.8 — Plater düşman görünürlüğü
+
+Fellick DH kaydında Rebound etkin, ElvUI plakaları ve kişisel çubuk kapalı.
+Düşman plakalarının kaybolma nedeni canlı doğrulanmadı. LearningGuide.lua
+Plater v3 ile düşman ve sürekli görünürlük ayarlarını yedekleyip açar,
+menzil dışı / savaş dışı opaklık ayarlarına %85 / %80 alt sınır koyar.
+Aktif Rebound profilinde eski karakter yedeği varsa savaş dışında bir kez
+geçiş yapılır. Sonraki V seçimi korunur. /rb plater hedef durumunu gösterir.
+TOC, docs/USER_GUIDE.tr.md, tools/test_ui_policy.py ve paket güncellendi.
+39 Python test betiği geçti (Plater taklit API), git diff --check temiz.
+Yerel yedek build/addon-backups/pre-0618-20261219-114600. Web ZIP yenilendi,
+Tauri kurulumu 42/42 paket dosyasıyla eşleşti (satır sonları normalize).
+Kalan kontrol DH ile girişte yakındaki düşmanları savaş içinde ve dışında
+gözlemlemek, gerekirse hedef seçiliyken /rb plater çıktısını almak.
+
+## 0.61.7 — Conflag
+
+Evde kuruldu. Yedek build/addon-backups/pre-0617-20261219-014407.
+Trinket ile karışmaması için VoiceProc.mp3 artık Conflag diyor. Auras.lua
+Test voice ve Last cue içinde Conflagration of Chaos (196546) adını gösteriyor.
+Tetikleyici ve WA v19 aynı. TOC, rehber, ZIP ve dinleme örneği güncellendi.
+test_legacy_voice ve test_auras_modern geçti. Üç dosya doğrulandı.
+Oyun içi dinleme bekliyor.
+
+## 0.61.6 — Destruction erken ses uyarıları
+
+Evde kuruldu. Yedek build/addon-backups/pre-0616-20261219-014208.
+Auras.lua, TOC, ZIP, iki rehber ve modern/legacy ses testleri güncellendi.
+Savaşta ilk Shard 3,5 seviyesinde, tekrar yalnızca 5 tam shard varsa.
+Immolate, seçili Empowered Life Tap ve Eradication bitmeden 5 saniye önce
+uyarılır. Yeni hedefte baştan eksik Immolate 2, Eradication 4 sn bekler.
+v19 aktarımı gerekmez. Test voice her tıklamada sonraki kelimeyi çalar.
+Yerel dinleme örneği build/Destruction-11-ses.mp3. 39 test geçti.
+42 dosya satır sonları hariç eşleşti. Canlı savaş zamanlaması bekliyor.
+
+## 0.61.5 — Player ve Target hizası
+
+Evde kuruldu. Yedek build/addon-backups/pre-0615-20261219-005442.
+LearningGuide, AuraTemplates, TimerTools, GroupTools ve TOC değişti.
+PvE HUD Player ve Target merkezleri Destruction WA ana sırasıyla hizalı.
+Pet, TargetTarget, Focus, savunma ikonları ve grup boşluğu uyarlandı.
+Özel çerçeve konumları korunuyor. WA v19 tekrar import gerektirmiyor.
+Kılavuz, testler ve ZIP güncel. 39 betik geçti. Kayıtlı profillerin kopyasıyla
+960 yükseklikte iki ana çerçeve de 368 merkezine geldi. 42 dosya satır sonları
+hariç eşleşti. Canlı görünüm kontrolü bekliyor.
+
+## 0.61.4 — PvE HUD oranları
+
+Evde kuruldu. Yedek build/addon-backups/pre-0614-20261219-004925.
+LearningGuide, GroupTools, TimerTools ve TOC güncellendi. Standart Player ve
+Target girişte savaş dışında 170×34 yerine 208×44 olur. İç kenarlar ve alt
+hiza sabit. Pet ve TargetTarget dışa taşındı. Özel boyut ve konumlar korunur.
+AuraTemplates ve Auras içinde standart Destruction v19 PvE shard barı çalışma
+anında 22 yerine 10 yüksekliğinde, beş bölmeli, dolunca altın çerçeve yok.
+Ses korundu. WA aktarımı gerekmez. Rehberler, testler ve ZIP güncel.
+39 test geçti, kurulu 42 dosya satır sonları hariç eşleşti. Canlı kontrol bekliyor.
+
+## 0.61.3 — Destruction PvE HUD
+
+Evde 0.61.3 kuruldu. Yedek build/addon-backups/pre-0613-20261219-004446.
+AuraTemplates.lua kayıtlı standart Rebound grubunda savaş göstergelerini
+karakterin altında topluyor. Life Tap veya Eradication solda, Immolate sağda,
+shard barı hemen altta. Konumlar ekran yüksekliğine uyarlanır. Savunmalar
+oyuncu altında, uzun CD'ler cast üstünde. v19 aynı kaldı, import gerekmez.
+TOC, iki ZIP, USER_GUIDE ve test_aura_layout güncel. 10 betik geçti.
+36 spec, Destruction için 5 ekran yüksekliği ve salt okunur v19 kaydıyla
+simülasyon geçti. 42 dosya satır sonları hariç eşleşti. Canlı savaş kontrolü bekliyor.
+
+## 0.61.2 — PvE renkleri ve Destruction uyarıları
+
+Evde 0.61.2 kuruldu. Yedek build/addon-backups/pre-0612-20261219-001711.
+LearningGuide.lua PvE profilinde ElvUI UpdateColors sonrası koyulaştırmayı
+hafifletir. Warlock açık lavanta, DH fuşya, ana barlar savaşta %72, dışarıda %90.
+Auras.lua kayıtlı schema86 v19 koşullarını izler, kaçan ses çağrılarını telafi eder.
+Eksik etkiler ve düşük mana için altın çerçeve var. 11 Voice MP3
+güçlendirildi. Master kanalında /rb → WeakAuras → Test voice ve Last cue eklendi.
+Diskteki ana ses %9, değiştirilmedi. v19 için yeniden aktarım gerekmez.
+TOC, ZIP, rehberler ve üç test güncellendi. 39 betik geçti. 42 dosya satır
+sonları hariç eşleşti. ElvUI kaynağı, WTF ve DesktopImport korunuyor.
+Canlı ses, çerçeve ve renk kontrolü bekliyor. Duyulmama sebebi kesinleşmedi.
+
+## 0.61.1 — PvE HUD Utility
+
+Evde 0.61.1 kuruldu. 0.61.0 yedeği build/addon-backups/pre-0611-20261218-204059.
+LearningGuide ve NativeWorkspace artık PvE HUD sağdaki Bar 6'yı savaşta ve F8
+kapalıyken tam görünür tutuyor. Hazırlık düğmeleri de görünür. Eski 0.61.0
+gizleme kuralı girişte veya /reload sonrası savaş dışında onarılır. Bar 5
+kişisel kuralını korur, bu profilde savaşta gizlenir. Tuş ve eşya taşınmadı.
+TOC, ZIP, kılavuz ve test_compact_hud güncel. 39 betik geçti. Kurulu 42 dosya
+satır sonları hariç paketle eşleşti. Canlı savaşta Bar 6 tıklama kontrolü bekliyor.
 
 ## 0.61.0 — Hedef ve grup uyarıları
 
@@ -19,15 +201,18 @@ için hedef seçili /rb test pt ve gerçek grup denemesi bekliyor.
 
 ### Ev bilgisayarında 0.61.0 kontrolü
 
-- Git güncellemesinden sonra kurulum istendiğinde aktif Legion klasörünü
-  doğrula, ReboundBridge'i yedekle ve assets/downloads/ReboundBridge.zip
-  içindeki ReboundBridge klasörünü Interface/AddOns altına kur.
-  ZIP SHA-256 `3e32472b105277283b455db903ee50bac7e2ba4abfd5edf433f58516ca1de8e4`.
-  ZIP ile kurulu 42 dosyayı (11 Voice MP3 dahil) karşılaştır.
-- Evdeki WeakAuras sürümünü ve karakterdeki grup sürümünü ayrıca kontrol et.
-  Destruction v19 zaten kuruluysa yeniden aktarma. Schema86 testini evdeki
-  kaynakla çalıştır. WTF, kişisel profiller ve eski yedekler korunmalı.
-- Oyunda /rb başlığı 0.61.0 olmalı. Önceki Compact profili local8 ise yeni
+18 Aralık ev incelemesi. main ve origin/main 7bbd1f1, c21e125 üzerinden
+fast-forward. Kurulu schema86 ve ElvUI kaynaklarıyla 39 Python betiği geçti.
+build_auras.py --check 36 spec ve 756 talent için geçti. Bunlar simülasyondur.
+Ev kurulumu tamamlandı. ReboundBridge 0.61.0 ZIP SHA-256
+`3e32472b105277283b455db903ee50bac7e2ba4abfd5edf433f58516ca1de8e4`.
+Önceki 0.59.3-local8 yedeği build/addon-backups/pre-0610-20261218-193608.
+8 içerik ve 10 satır sonu farkı güncellendi. 42 dosya ZIP ile birebir eşleşti.
+DesktopImport.lua ve 52 ReboundBridge/ElvUI/WeakAuras kayıt dosyası değişmedi.
+Diskteki Destruction v19, schema86, x=0, y=280, ölçek 1. WA aktarımı gerekmez.
+Oyun içi profil seçimi ve canlı test bekliyor.
+
+- Oyunda /rb başlığı 0.61.11 olmalı. Önceki Compact profili local8 ise yeni
   yerleşim için PvE HUD seçilmeli. Özel konumları yeniden düzenleyebilir.
   Hedef seçili /rb test pt ile hedef ikonu, diğer düşman kartı ve grup
   sayaçlarını kontrol et. Elle taşınmış boss sayaçları sabit kalır.

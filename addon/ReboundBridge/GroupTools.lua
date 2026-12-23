@@ -381,7 +381,7 @@ function G:Style(db,r,on)
     if party and db.reboundHudRevision==2 then
      local width=root and root:GetWidth() or 1920
      offset='BOTTOMLEFT,'..math.max(176,math.floor(width/2)-w-345)
-     y=math.max((db.reboundHudTop or 246)+46,math.floor((root and root:GetHeight() or 900)*.39))
+     y=math.max((db.reboundHudCenter or 0)+32,(db.reboundHudTop or 246)+46,math.floor((root and root:GetHeight() or 900)*.39))
     end
     anchor(def.name,'BOTTOMLEFT,ElvUIParent,'..offset..','..math.max(0,math.floor(y)))
     put('enable',true);put('showPlayer',true);put('visibility',groupVisibility[name])
@@ -434,7 +434,7 @@ function G:Style(db,r,on)
   option('health.position','BOTTOMRIGHT');option('health.yOffset',compact and 1 or 3)
   option('name.xOffset',compact and 3 or healer and 11 or 4)
   option('health.xOffset',side and visible and (-size-(compact and 5 or 6)) or healer and -11 or -4)
-  option('health.text_format',party and '[health:percent]' or '[health:deficit]')
+  option('health.text_format',party and '[health:current] - [health:percent-nostatus]' or '[health:deficit]')
   option('buffIndicator.enable',healer)
   option('buffIndicator.size',8)
   option('debuffs.enable',party and visible)
@@ -1021,7 +1021,7 @@ local function compactText(label,on,wanted)
  local face,size,flags=label:GetFont()
  if not face or not size then return end
  local managed=label.reboundAppliedSize and math.abs(size-label.reboundAppliedSize)<.1
- if on and (managed or math.abs(size-14)<.1) then
+ if on and (managed or math.abs(size-14)<.1 or (type(on)=="table" and on.reboundPve and math.abs(size-12)<.1)) then
   if not managed then label.reboundOriginalSize=size end
   if size~=wanted then label:SetFont(face,wanted,flags) end
   label.reboundAppliedSize=wanted
@@ -1038,7 +1038,7 @@ local function mainFrame(f,unit,db)
  local cfg=db and db.unitframe and db.unitframe.units[unit]
  local font=textSize(cfg and cfg.height)
  compactText(f.Name,db,font)
- compactText(f.Health and f.Health.value,db,font)
+ compactText(f.Health and f.Health.value,db,font-1)
  compactText(f.Power and f.Power.value,db,font)
  if db then soften(f) end
 end
@@ -1271,7 +1271,8 @@ local function previewRows(demo,db)
    bar.value:SetFont(STANDARD_TEXT_FONT,large and 10 or 11,'OUTLINE')
   end
   bar.fill:SetSize((w-2)*hp/100,h-2);bar.fill:SetColorTexture(color.r,color.g,color.b,.78)
-  bar.name:SetText(name);bar.value:SetText(raid and (hp==100 and '' or '-'..(100-hp)..'k') or hp..'%')
+  bar.name:SetText(name)
+  bar.value:SetText(raid and (hp==100 and '' or '-'..(100-hp)..'k') or string.format('%.1fM - %d%%',3*hp/100,hp))
   bar.debuff:Hide()
   if visible and (index==2 or index==4) then
    bar.debuff:ClearAllPoints()

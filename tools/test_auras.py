@@ -57,7 +57,7 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==19)
+  assert(data.internalVersion==26 and data.reboundAura.version==21)
   assert(not data.load.use_combat)
 end
 for i,data in ipairs(p.c) do
@@ -115,25 +115,47 @@ assert(byKey.demonfire_channel.triggers[1].trigger.event=='Cast')
 assert(byKey.demonfire_channel.triggers[1].trigger.spellId=='196447')
 assert(byKey.low_mana.triggers[1].trigger.percentpower=='20')
 assert(byKey.low_mana.load.use_talent==nil) -- low mana is not the talent buff reminder
-assert(byKey.sacrifice.load.use_combat==false and byKey.sacrifice.load.talent.single==18)
+assert(byKey.sacrifice.load.use_combat==nil and byKey.sacrifice.load.talent.single==18)
 assert(byKey.pet_missing.load.talent.multi[16] and byKey.pet_missing.load.talent.multi[17])
 assert(not byKey.pet_missing.load.talent.multi[18]) -- no pet alarm with Sacrifice selected
 do
  local pet,missing=byKey.pet_missing.triggers,byKey.sacrifice.triggers
  assert(pet.disjunctive=='all' and missing.disjunctive=='all' and pet[1].trigger.use_HasPet==false)
- local spell,buff,known=108503,nil,true
+ local spell,buff,known,expires=108503,nil,true,nil
  local env={GetSpecialization=function()return 3 end,GetSpecializationInfo=function()return 267 end,
   GetActiveSpecGroup=function()return 1 end,IsPlayerSpell=function()return known end,
   GetTalentInfo=function(row,col)return nil,nil,nil,col==2,nil,spell end,
-  UnitBuff=function(u,i)if buff then return 'test',nil,nil,nil,nil,nil,nil,nil,nil,nil,buff end end}
+  UnitBuff=function(u,i)if buff and i==1 then return 'test',nil,nil,nil,nil,3600,expires,nil,nil,nil,buff end end}
  local function gate(ts)return setfenv(assert(loadstring('return '..ts[2].trigger.custom)),env)() end
  local p,s=gate(pet),gate(missing)
  assert(not p() and s())
- buff=196099;assert(not p() and not s())
+ buff=196099;assert(not p() and s())
  spell=111859;known=false;assert(not p() and not s())
  buff=nil;assert(p() and not s())
  spell=nil;known=true;assert(not p() and s())
- buff=108503;assert(not p() and not s())
+ local now,states,timer=100,{},nil
+ env.aura_env={};env.GetTime=function()return now end
+ env.GetSpellInfo=function()return 'Demonic Power' end
+ env.GetSpellTexture=function()return 'icon' end
+ env.C_Timer={NewTimer=function(delay,fn)
+  timer={at=now+delay,run=fn,Cancel=function(self)self.cancelled=true end}
+  return timer
+ end}
+ local scan=setfenv(assert(loadstring('return '..missing[1].trigger.custom)),env)()
+ env.WeakAuras={ScanEvents=function(event)scan(states,event)end}
+ for _,id in ipairs({108503,196099}) do
+  buff=nil;scan(states,'UNIT_AURA')
+  assert(states[''].show and not states[''].buffed)
+  buff=id;expires=now+3600;assert(not p() and s())
+  scan(states,'UNIT_AURA');assert(not states[''].show and timer.at>now+3480)
+  local first=timer
+  now=now+10;expires=now+3600;scan(states,'UNIT_AURA')
+  assert(first.cancelled and not states[''].show)
+  now=timer.at;timer.run()
+  assert(states[''].show and states[''].buffed and states[''].expirationTime==expires)
+  expires=now+3600;scan(states,'UNIT_AURA');assert(not states[''].show)
+  expires=0;scan(states,'UNIT_AURA');assert(not states[''].show)
+ end
 end
 assert(byKey.command_demon.triggers[2].trigger.use_HasPet==true)
 assert(#byKey.service_cd.triggers==5 and byKey.service_cd.triggers.disjunctive=='custom')

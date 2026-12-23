@@ -171,6 +171,7 @@ combat=true; ReboundGuide:Toggle(); assert(not ElvUI_Bar2.shown); combat=false
 ReboundGuide:Refresh(); assert(ElvUI_Bar2.shown)
 -- Obsolete unbound slots are backed up; occupied destinations still stop safely.
 slots[63]={kind='spell',id=99}
+slots[69]={kind='equipmentset',id=27}
 profiles.Rebound.movers.ElvUF_PartyMover='BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,285,310'
 profiles.Rebound.movers.ElvUF_PlayerMover='BOTTOM,ElvUIParent,BOTTOM,-300,270'
 profiles.Rebound.movers.ElvUF_TargetMover='BOTTOM,ElvUIParent,BOTTOM,300,270'
@@ -178,6 +179,7 @@ profiles.Rebound.reboundFrameStyle={player={resized=true,moved=true},target={mov
 profiles.Rebound.unitframe.units.player.width=204
 profiles.Rebound.unitframe.units.player.castbar.width=204
 ReboundGuide:Setup(); assert(slots[63]==nil)
+assert(slots[69].id==27 and not ReboundGuide:GetState().nativeBackup.slots[69])
 assert(profiles.Rebound.movers.ElvUF_PlayerMover=='BOTTOM,ElvUIParent,BOTTOM,-300,270')
 assert(profiles.Rebound.movers.ElvUF_TargetMover=='BOTTOM,ElvUIParent,BOTTOM,300,270')
 assert(profiles.Rebound.unitframe.units.player.width==204 and profiles.Rebound.unitframe.units.player.castbar.width==204)

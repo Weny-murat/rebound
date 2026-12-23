@@ -108,6 +108,65 @@ combat=true;assert(not pcall(ui.PlaceUtility,ui,8,29722));combat=false
 assert(not g.utilityEdit and not ui.busy)
 sid=267
 E.UpdateAll=oldUpdate;E.data.GetCurrentProfile=oldProfile
+-- Reproduce slot 29 with a Legion override, wrong spell, empty button and a failed retry.
+do
+ local rows,place,override=g.WorkspaceRows,PlaceAction,FindSpellOverrideByID
+ function g:WorkspaceRows()
+  return {{kind='spell',id=29722,name='Incinerate',workspaceBar=5,workspaceButton=5,
+    key='BAR:5:5',clickOnly=true,liveKeys={}}}
+ end
+ local mode
+ function PlaceAction(slot)
+  if slot==29 and cursor.kind=='spell' then
+   if mode=='empty' then mode='again';return end
+   if mode~='again' then cursor.id=999001 end
+  elseif slot==29 and mode=='fail' then return end
+  place(slot)
+ end
+ reset()
+ FindSpellOverrideByID=function(id)return id==999001 and 29722 or id end
+ ui:Apply(ui:Preview())
+ assert(slots[29].id==999001 and g:WorkspaceActionKey(slots[29])=='spell:29722')
+ FindSpellOverrideByID=override
+ reset();mode='empty';ui:Apply(ui:Preview())
+ assert(slots[29].id==29722 and not cursor)
+ reset();mode='wrong';ui:Apply(ui:Preview())
+ assert(slots[29].kind=='macro' and g:WorkspaceActionKey(g:ReadWorkspaceAction(29))=='spell:29722')
+ reset();mode='fail';slots[69]={kind='equipmentset',id=3}
+ local ok,why=pcall(ui.Apply,ui,ui:Preview())
+ assert(not ok and tostring(why):find('Slot 29: expected spell 29722',1,true) and tostring(why):find('got spell 999001',1,true),why)
+ assert(not slots[29] and slots[69].id==3 and not g:GetState().recovery and not cursor)
+ g.WorkspaceRows=rows;PlaceAction=place
+end
+-- An unbound action without a reliable pickup API is occupied, not obsolete.
+do
+ reset()
+ local protected={kind='equipmentset',id=27}
+ slots[69]=protected
+ local oldPickup,oldPlace=PickupAction,PlaceAction
+ function PickupAction(slot) assert(slot~=69);return oldPickup(slot) end
+ function PlaceAction(slot) assert(slot~=69);return oldPlace(slot) end
+ local review=ui:Preview()
+ slots[69]={kind='companion',id=27}
+ assert(not pcall(ui.Apply,ui,review) and not slots[1])
+ slots[69]=protected
+ ui:Apply(review)
+ assert(slots[69]==protected and #g:WorkspaceRows()==0)
+ ui:Save()
+ local changed={kind='spell',id=29722}
+ slots[69]=changed
+ local ok,why=pcall(ui.RestoreSaved,ui)
+ assert(not ok and tostring(why):find('Protected action changed in slot 69',1,true))
+ assert(slots[69]==changed and not g:GetState().recovery)
+ slots[69]=protected
+ ui:RestoreSaved()
+ bindings.Q='MULTIACTIONBAR2BUTTON1'
+ ui:Apply(ui:Preview(true))
+ assert(slots[69]==protected and not bindings.Q)
+ ui:RestoreSaved(true)
+ assert(slots[69]==protected and bindings.Q=='MULTIACTIONBAR2BUTTON1')
+ PickupAction,PlaceAction=oldPickup,oldPlace
+end
 reset()
 slots[49]={kind='spell',id=29722};slots[50]={kind='spell',id=29722} -- preserve duplicate and position
 macros[1]={name='Personal',body='/use 13\n/cast Incinerate'};slots[13]={kind='macro',id=1}
@@ -165,9 +224,11 @@ reset();for slot=25,72 do slots[slot]={kind='spell',id=900000+slot}end
 assert(not pcall(ui.Preview,ui));assert(slots[49].id==900049)
 -- Profile-update failure restores slots and existing keys.
 reset();slots[49]={kind='spell',id=29722};bindings.E='MULTIACTIONBAR2BUTTON1'
+slots[69]={kind='companion',id=42}
 local rollback=g:CaptureWorkspace();local called=0
 ElvUI[1].UpdateAll=function()called=called+1;if called==1 then error('profile failure')end end
 assert(not pcall(ui.Apply,ui,ui:Preview()));assert(same(rollback.slots,g:CaptureWorkspace().slots));assert(bindings.E=='MULTIACTIONBAR2BUTTON1')
+assert(not g:GetState().recovery and slots[69].kind=='companion')
 -- All specs: reserve all active-capable tiers; upgrade in place; repeat/talent swap is stable.
 local tiers=0
 ReboundSpellbook.Collect=function()return {}end
@@ -188,6 +249,31 @@ for spec in pairs(ReboundPlannerData)do
  function GetTalentInfo()return nil,nil,nil,false end
 end
 assert(tiers==195);workspaceTalentCases=tiers
+-- The compact grid must not silently spill onto the hidden third or utility bars.
+do
+ sid=267;reset()
+ local profile,candidates,equipment=g.PveProfile,g.WorkspaceCandidates,g.WorkspaceEquipment
+ local hud={reboundGridVersion=1,reboundHudBars={1,2},reboundSpareBar=3}
+ function g:PveProfile()return hud end
+ function g:WorkspaceEquipment()return {}end
+ local count=24
+ function g:WorkspaceCandidates()
+  local rows={}
+  for i=1,count do rows[i]={kind='spell',id=900000+i,name='Test '..i} end
+  return rows
+ end
+ local rows=g:WorkspaceRows()
+ assert(#rows==24 and rows[1].workspaceBar==1 and rows[24].workspaceBar==2 and rows[24].workspaceButton==12)
+ count=25
+ local ok,err=pcall(g.WorkspaceRows,g)
+ assert(not ok and tostring(err):find('Spare bar',1,true))
+ hud.reboundShowSpare=true
+ assert(g:WorkspaceRows()[25].workspaceBar==3)
+ hud.reboundHudBars={2,3};hud.reboundSpareBar=4;hud.reboundShowSpare=false
+ count=24;rows=g:WorkspaceRows()
+ assert(rows[1].workspaceBar==2 and rows[24].workspaceBar==3)
+ g.PveProfile=profile;g.WorkspaceCandidates=candidates;g.WorkspaceEquipment=equipment
+end
 -- Native ElvUI binding delegation; registered slash handlers may live in __index.
 sid=267;reset();local bound=false;ElvUI[1].GetModule=function()return {ActivateBindMode=function()bound=true end}end
 ui:Bind();assert(bound)

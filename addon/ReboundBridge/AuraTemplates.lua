@@ -44,14 +44,64 @@ local function trigger(data,t)
 end
 -- Legion ports can ignore legacy talent indexes. Check the learned spell and
 -- the actual player aura independently, so the two reminders cannot coexist.
+local function sacrificeTimer(data,seconds)
+  data.subRegions={text('%p','CENTER',12)}
+  data.color={1,.8,.35,1}
+  trigger(data,{type='custom',custom_type='stateupdate',check='event',
+    events='UNIT_AURA:player UNIT_PET:player PLAYER_ENTERING_WORLD PLAYER_TALENT_UPDATE PLAYER_SPECIALIZATION_CHANGED REBOUND_SACRIFICE_WINDOW',
+    customVariables='{buffed={display="Demonic Power",type="bool"}}',
+    custom=([=[function(states,event)
+      if event=='OPTIONS' then return false end
+      local now,window=GetTime(),%d
+      local buffName=GetSpellInfo(196099)
+      local expires,duration,icon
+      for i=1,255 do
+        local name,_,texture,_,_,length,finish,_,_,_,id=UnitBuff('player',i)
+        if not name then break end
+        if id==196099 or id==108503 or name==buffName then
+          if not expires or (finish or 0)>expires then
+            expires,duration,icon=finish or 0,length,texture
+          end
+        end
+      end
+      local env=aura_env
+      if env.reboundExpires~=expires then
+        if env.reboundTimer then env.reboundTimer:Cancel();env.reboundTimer=nil end
+        env.reboundExpires=expires
+        if expires and expires-now>window then
+          env.reboundTimer=C_Timer.NewTimer(expires-now-window+.05,function()
+            env.reboundTimer=nil
+            WeakAuras.ScanEvents('REBOUND_SACRIFICE_WINDOW')
+          end)
+        end
+      end
+      local old=states['']
+      if expires and (expires==0 or expires-now>window) then
+        if not old or not old.show then return false end
+        old.show=false;old.changed=true;return true
+      end
+      local active=expires~=nil and expires>now
+      if old and old.show and old.buffed==active and old.expirationTime==(active and expires or nil) then return false end
+      states['']={show=true,changed=true,active=active,buffed=active,
+        icon=icon or GetSpellTexture(108503),spellId=108503,
+        progressType=active and 'timed' or 'static',value=1,total=1,
+        duration=active and (duration or window) or nil,expirationTime=active and expires or nil}
+      return true
+    end]=]):format(seconds)})
+  data.conditions={{check={trigger=1,variable='buffed',value=0},changes={
+    {property='desaturate',value=true},{property='color',value={1,.25,.25,1}},
+    {property='sub.1.text_visible',value=false}}}}
+end
 local function petReminder(data,wantSacrifice)
   local source=[=[function()
     local spec=GetSpecialization()
     if not spec or GetSpecializationInfo(spec)~=267 then return false end
-    for i=1,255 do
-      local name,_,_,_,_,_,_,_,_,_,id=UnitBuff('player',i)
-      if not name then break end
-      if id==196099 or id==108503 then return false end
+    if not %s then
+      for i=1,255 do
+        local name,_,_,_,_,_,_,_,_,_,id=UnitBuff('player',i)
+        if not name then break end
+        if id==196099 or id==108503 then return false end
+      end
     end
     local group=GetActiveSpecGroup() or 1
     local sacrifice=IsPlayerSpell(108503)
@@ -62,7 +112,7 @@ local function petReminder(data,wantSacrifice)
     return ]=]
   trigger(data,{type='custom',custom_type='status',check='event',
     events='UNIT_AURA:player UNIT_PET:player PLAYER_TALENT_UPDATE ACTIVE_TALENT_GROUP_CHANGED PLAYER_SPECIALIZATION_CHANGED SPELLS_CHANGED PLAYER_ENTERING_WORLD',
-    custom=source..(wantSacrifice and 'sacrifice' or 'not sacrifice')..' end'})
+    custom=source:format(tostring(wantSacrifice))..(wantSacrifice and 'sacrifice' or 'not sacrifice')..' end'})
 end
 local function durationGate(data,checks)
   trigger(data,{type='custom',custom_type='status',check='event',
@@ -103,13 +153,15 @@ local function combineEffect(data,def,defs,hunter)
     check={trigger=-2,variable='AND',checks={check,exhausted}}
   end
   data.conditions={{check=check,changes={{property='desaturate',value=true}}}}
-  if #data.subRegions>1 then
+  if #data.subRegions>1 or (defs.class=='MONK' and #data.subRegions==1) then
     data.conditions[2]={check={trigger=1,variable='show',value=0},
       changes={{property='sub.1.text_visible',value=false}}}
   end
   if charges then
     local time=data.subRegions[#data.subRegions]
-    time.text_anchorPoint=#data.subRegions==2 and 'CENTER' or 'INNER_TOPRIGHT';time.text_fontSize=10
+    if time then
+      time.text_anchorPoint=#data.subRegions==2 and 'CENTER' or 'INNER_TOPRIGHT';time.text_fontSize=10
+    end
     local count=text('%{2.charges}/%{2.maxCharges}','INNER_BOTTOMLEFT',9)
     -- Fit stacks, duration and charges in three distinct bands (Dire Frenzy).
     if #data.subRegions==2 then
@@ -224,10 +276,15 @@ function ReboundAuraTemplates:Build(defs)
           use_genericShowOn=true,genericShowOn='showAlways'})
         data.conditions={{check={trigger=1,variable='onCooldown',value=1},changes={{property='desaturate',value=true},{property='color',value={0.4,0.4,0.4,1}}}}}
       elseif def.kind=='combo' then
-        data.subRegions={text('%n','OUTER_BOTTOM',11)}
+        data.subRegions={}
+        data.conditions={{check={trigger=1,variable='repeated',value=1},
+          changes={{property='color',value={1,.22,.18,1}}}}}
         trigger(data,{type='custom',custom_type='stateupdate',check='event',
+          customVariables='{repeated={display="Repeated attack",type="bool"}}',
           events='COMBAT_LOG_EVENT_UNFILTERED PLAYER_ENTERING_WORLD PLAYER_SPECIALIZATION_CHANGED PLAYER_DEAD',
           custom=ReboundAuraTemplates.comboTrigger})
+      elseif def.refreshSeconds then
+        sacrificeTimer(data,def.refreshSeconds)
       elseif def.kind=='buff' or def.kind=='debuff' or def.kind=='multi_aura' or def.kind=='group_aura' then
         local unit=def.kind=='group_aura' and 'group' or def.kind=='multi_aura' and 'multi'
           or def.unit or (def.kind=='buff' and 'player' or 'target')
@@ -264,7 +321,15 @@ function ReboundAuraTemplates:Build(defs)
           use_exact_spellName=true,use_genericShowOn=true,genericShowOn=(hunter or def.kind=='charges') and 'showAlways' or 'showOnCooldown',
           track=(def.showCharges or def.kind=='charges') and 'charges' or 'auto',use_showgcd=false,use_ignoreSpellKnown=false,
           use_matchedRune=defs.class=='DEATHKNIGHT'})
-        if hunter then
+        if def.readyReminder then
+          local cd=data.triggers[1].trigger
+          cd.genericShowOn='showAlways'
+          cd.use_remaining=true;cd.remaining_operator='<=';cd.remaining=tostring(def.readyReminder)
+          data.subRegions={}
+          trigger(data,{type='aura2',unit='multi',debuffType='HARMFUL',ownOnly=true,
+            useExactSpellId=true,auraspellids={'157736'},useName=false,matchesShowOn='showOnActive',
+            useMatch_count=true,match_countOperator='>',match_count='0',showClones=false,combineMode='showLowest'})
+        elseif hunter then
           data.progressPrecision=0
           if def.showCharges then
             data.subRegions={text('%charges/%maxCharges','INNER_TOPRIGHT',11),text('%p','INNER_BOTTOMLEFT',10)}
@@ -328,9 +393,6 @@ function ReboundAuraTemplates:Build(defs)
       for _,sub in ipairs(data.subRegions) do
         if sub.type~='subtext' or sub.text_anchorPoint~='OUTER_BOTTOM' then
           kept[#kept+1]=sub
-        elseif def.kind=='combo' then
-          sub.text_anchorPoint='INNER_BOTTOM'; sub.text_fontSize=8
-          kept[#kept+1]=sub
         end
       end
       for _,sub in ipairs(kept) do
@@ -358,7 +420,7 @@ function ReboundAuraTemplates:Build(defs)
       if defs.specId==253 and def.castId==120679 then
         data.load.use_talent=false;data.load.talent={multi={[4]=true,[6]=true}}
       end
-    elseif def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd' then
+    elseif not def.readyReminder and (def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd') then
       -- Keep native cooldown timing. A separate duration gate suppresses short
       -- rotational CDs without hiding the last seconds of a major cooldown.
       local ids=def.spellIds or {def.castId}
@@ -375,6 +437,12 @@ function ReboundAuraTemplates:Build(defs)
         data.triggers.customTriggerLogic='function(t) return ('..table.concat(terms,' or ')..') and t['..(count+1)..'] end'
       end
     end
+    -- Strip only timers before charge conditions bind their subregion indices.
+    if defs.class=='MONK' then
+      for i=#data.subRegions,1,-1 do
+        if data.subRegions[i].text_text=='%p' then table.remove(data.subRegions,i) end
+      end
+    end
     if def.recharge then combineEffect(data,def,defs,hunter) end
     data.reboundAura.lane=secondary and 'cooldown' or 'mechanic'
     if def.combatAnchor or (def.recharge and def.recharge.combatAnchor) then data.reboundAura.lane='core' end
@@ -382,7 +450,7 @@ function ReboundAuraTemplates:Build(defs)
       data.width=24; data.height=24
       -- Native showOnCooldown hides ready icons on its own. Unloading at
       -- combat end loses the countdown. Hunter ready references stay combat-only.
-      data.load.use_combat=hunter and def.kind=='cooldown' or nil
+      data.load.use_combat=(def.readyReminder or hunter and def.kind=='cooldown') and true or nil
       for _,sub in ipairs(data.subRegions or {}) do
         if sub.type=='subtext' then sub.text_fontSize=def.kind=='charges' and 9 or 10 end
       end
@@ -432,7 +500,7 @@ ReboundAuraTemplates.comboTrigger = [[function(states,event,...)
   if aura_env.lastStamp==timestamp and aura_env.lastAttack==spellID then return false end
   local repeated=aura_env.lastAttack==spellID
   aura_env.lastAttack=spellID; aura_env.lastStamp=timestamp
-  states['']={show=true,changed=true,progressType='static',value=1,total=1,
+  states['']={show=true,changed=true,progressType='static',value=1,total=1,repeated=repeated,
     icon=GetSpellTexture(spellID),name=repeated and 'Repeated\nchange attack' or 'Last attack\navoid repeat',spellId=spellID}
   return true
 end]]
@@ -494,6 +562,55 @@ local function hudLane(def,d,actions)
   if meta.lane=='cooldown' or def.recharge or def.kind=='cooldown' then return 'cd' end
   return 'proc'
 end
+-- Destruction: one reading line just below the character. Reserve the
+-- two inner slots for maintenance even as targets and talent choices change.
+local destroSlots={
+  low_mana={-126,8},conflagrate={-90,8},backdraft={-54,8},
+  life_tap_buff={-18,8},immolate={18,8},havoc_active={54,8},
+  rift={90,8},conflagration_proc={126,8},
+  soul_shards={0,-18},demonfire_channel={0,44},
+  -- Spare positions also keep stale simultaneous talent states separate.
+  eradication={-108,-54},harvest_buff={-72,-54},cataclysm={-36,-54},
+  demonfire={0,-54},shadowburn={36,-54},burning_rush={72,-54},
+  -- Lower cooldown strip above the player cast, then player-side defenses.
+  soulstone_cd={-108,-78,true},command_demon={-81,-78,true},
+  service_cd={-54,-78,true},doomguard={-27,-78,true},infernal={0,-78,true},
+  coil_cd={27,-78,true},shadowfury_cd={54,-78,true},circle_cd={81,-78,true},
+  resolve={-289,-70,true},dark_pact={-253,-70,true},healthstone_cd={-217,-70,true},
+  sacrifice={-271,-105,true},pet_missing={-235,-105,true},healthstone_missing={-199,-105,true},
+}
+local function readingLine(top)
+  local height=UIParent and UIParent.GetHeight and UIParent:GetHeight()
+  if height and ReboundGuide and ReboundGuide.HudCenter then return ReboundGuide:HudCenter(top,height)-24 end
+  return math.max(top+12,height and math.floor(height/2)-136 or top+12)
+end
+local function destroLayout(children,top)
+  local slots,byKey={},{}
+  local line=readingLine(top)
+  for _,d in ipairs(children) do
+    local key=d.reboundAura.key
+    local pos=destroSlots[key]
+    if not pos or (d.width>32 and key~='soul_shards' and key~='demonfire_channel')
+      or (key=='soul_shards' and d.height>22) or (pos[2]==-78 and (d.width>24 or d.height>24)) then return end
+    local y=pos[2]+(pos[3] and top or line)
+    -- Reserve space for the pet cast directly below the new player row.
+    if pos[1]<-150 then y=line+24+pos[2] end
+    if pos[2]==8 then y=y+(32-d.height)/2 end
+    slots[d.uid]={pos[1],y-280}
+    byKey[key]=d.uid
+  end
+  local shared={}
+  local function alternative(key,primary)
+    if byKey[key] and byKey[primary] then shared[byKey[key]]=byKey[primary] end
+  end
+  alternative('eradication','life_tap_buff')
+  alternative('shadowburn','backdraft')
+  alternative('cataclysm','harvest_buff')
+  alternative('pet_missing','sacrifice')
+  alternative('shadowfury_cd','coil_cd')
+  alternative('circle_cd','coil_cd')
+  return slots,shared
+end
 function ReboundAuraTemplates:HudSlots(defs,children,top)
   local lanes={core={},cd={},player={},target={},proc={},bar={},rune={}}
   local info=ReboundPlannerData and ReboundPlannerData[defs.specId]
@@ -515,6 +632,10 @@ function ReboundAuraTemplates:HudSlots(defs,children,top)
       elseif first.talent~=def.talent then shared[d.uid]=first.uid end
     end
     lane[#lane+1]=d
+  end
+  if defs.specId==267 then
+    local focus,alternatives=destroLayout(children,top)
+    if focus then return focus,alternatives end
   end
   local function place(d,x,y)
     slots[d.uid]={x,top+y-280}
@@ -552,9 +673,24 @@ function ReboundAuraTemplates:HudSlots(defs,children,top)
   end
   return slots,shared
 end
+-- Apply only to stock bars in the live PvE layout. Restore the WA dimensions
+-- when the editor opens or the HUD is released, without changing saved data.
+local function shardHeight(region,data,small)
+  if not region or not region.SetRegionHeight or not data or data.width~=240 or data.height~=22 then return end
+  if region.width~=240 or region.height~=(small and 22 or 10) then return end
+  region:SetRegionHeight(small and 10 or 22)
+  for i,part in ipairs(region.subRegions or {}) do
+    local spec=data.subRegions and data.subRegions[i]
+    if spec and spec.text_text=='|' and spec.text_fontSize==30 and part.SetTextHeight then
+      part:SetTextHeight(small and 14 or 30)
+    end
+  end
+  return true
+end
 local live
 local function releaseHud()
   local old=live;live=nil
+  if old and old.shard then shardHeight(old.shard,old.data,false) end
   if old and old.region.growFunc==old.grow then
     old.region.growFunc=old.original
     old.region:PositionChildren()
@@ -573,7 +709,9 @@ function ReboundAuraTemplates:SyncHud(db)
     or group.selfPoint~='BOTTOM' or group.scale~=1 then releaseHud();return end
   local region=wa.GetRegion(group.id)
   if not region or not region.PositionChildren or type(region.growFunc)~='function' then releaseHud();return end
-  if live and live.region==region and region.growFunc==live.grow and live.top==db.reboundHudTop then return end
+  if not db.reboundHudTop then releaseHud();return end
+  local line=defs.specId==267 and readingLine(db.reboundHudTop)
+  if live and live.region==region and region.growFunc==live.grow and live.top==db.reboundHudTop and live.line==line then return end
   releaseHud()
   local children={}
   for _,id in ipairs(group.controlledChildren or {}) do
@@ -584,6 +722,18 @@ function ReboundAuraTemplates:SyncHud(db)
   if #children==0 then return end
   local slots,shared=self:HudSlots(defs,children,db.reboundHudTop)
   if not slots then return end
+  local shard,shardData
+  if defs.specId==267 then
+    for _,d in ipairs(children) do
+      if d.reboundAura.key=='soul_shards' then
+        local bar=wa.GetRegion(d.id)
+        if shardHeight(bar,d,true) then
+          shard,shardData=bar,d
+          slots[d.uid][2]=slots[d.uid][2]+6
+        end
+      end
+    end
+  end
   local original=region.growFunc
   local function grow(positions,active)
     local occupied={}
@@ -600,7 +750,7 @@ function ReboundAuraTemplates:SyncHud(db)
       positions[i]={pos[1],pos[2],true}
     end
   end
-  live={region=region,original=original,grow=grow,top=db.reboundHudTop}
+  live={region=region,original=original,grow=grow,top=db.reboundHudTop,line=line,shard=shard,data=shardData}
   region.growFunc=grow
   region:PositionChildren()
 end

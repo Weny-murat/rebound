@@ -9,17 +9,56 @@ veri biçimini gösterir.
 
 0.60.1 ile WeakAuras 2.16.3 üzerinde mevcut Destruction v14 grubunun
 Soul Shards yazısı gizlenir. 11 sesli hatırlatma var olan göstergelerin
-tetiklenmesine bağlıdır. SFX açık olmalıdır. Bu iki özellik için grubu
+tetiklenmesine bağlıdır. Oyun sesi açık olmalıdır. Bu iki özellik için grubu
 silmen gerekmez. Diğer v19 değişiklikleri eski tetikleyicilere aktarılmaz.
 
-## 0.61.0 PvE HUD
+## Destruction v21
+
+Bridge 0.61.15 ile savaşta kendi Immolate etkinken Channel Demonfire hazır olmadan 3 sn önce
+ikon ve ses gelir. Sacrifice son iki dakikada geri sayar. Yeni ses dosyasını henüz yüklemediysen oyunu yeniden başlat.
+Destruction aktifken `/rb → WeakAuras → Update WA package`
+ile v21 güncellemesini onayla.
+
+## 0.61.6 PvE HUD
+
+Destruction savaşta Immolate, Empowered Life Tap ve Eradication bitmeden 5 saniye önce uyarır. Sesler için [ayrıntılı tabloya](WEAKAURAS_DESTRUCTION.tr.md#destruction-v21-sesleri) bak.
+
+Player ve Target merkezleri Destruction ana ikon sırasıyla aynı yüksekliktedir.
+Pet ve hedefin hedefi de bu hizayı izler. Varsayılan konumlar savaş dışında
+`/reload` ile güncellenir. Elle taşınan çerçeveler korunur. WA aktarımı gerekmez.
+
+Player ve Target 208×44 boyutunda. Önceki 170×34 varsayılan çerçeveler
+oyuna girişte veya savaş dışında `/reload` sonrasında güncellenir. Elle
+taşınmış ya da yeniden boyutlandırılmış çerçeveler korunur. Beş bölmeli
+Soul Shard barı 10 birim yüksekliğindedir. 0.61.6 ile ilk ses 3,5 shard seviyesinde gelir.
+
+
+Destruction için karakterin altında, soldan sağa düşük mana, Conflagrate,
+Backdraft veya Shadowburn, Life Tap veya Eradication, Immolate, Havoc, Rift
+ve Conflagration bulunur. Yalnız etkin göstergeler görünür. İkonlar yer
+değiştirmez. Shard barı hemen altta, uzun bekleme süreleri cast barının üstünde,
+savunmalar oyuncu çerçevesinin altındadır. Varsayılan v21 grubuyla yeniden
+aktarım gerekmez. `/wa` düzenleyicisini kapattıktan sonra iki saniye bekle.
+
+Oyuncu ve grup can çubuklarında Warlock açık lavanta, Demon Hunter fuşyadır.
+Destruction v21 eksiklerinde altın çerçeve görünür.
+`/rb → WeakAuras → Test voice` ile 12 sesi sırayla dinle. Her tıklamada bir sonraki kelime çalar ve sohbette adı görünür. **Last cue** bu oturumdaki
+son otomatik ses isteğini gösterir. Oyundaki Master ses düzeyi geçerlidir.
+
 
 Savaş dışında `/rb → PvE HUD` ile Rebound Compact profilini uygula.
 Bu işlem mevcut Compact profilindeki yerleşimi yeniden düzenler. Tuşlar ve
 bar içerikleri korunur. **Undo HUD** önceki ElvUI profiline döner.
 
+Merkezde iki ElvUI barı yan yana durur. Her yarıda 4 sütun ve 3 satır,
+toplam 24 düğme vardır. İlk bar solda, ikinci bar sağda kendi tuş sırasını
+korur. Üçüncü barın içeriği silinmez. **Spare bar** ile solda açıp
+kapatabilirsin. **Add missing** gizli bara yeni beceri yerleştirmez.
+
 - **Learning mode** ana barları tam parlaklıkta tutar. Kapalıyken savaşta
-  %30, savaş dışında %80, fare üstündeyken %100 görünürler. Bar 6 savaşta gizlenir.
+  %72, savaş dışında %90, fare üstündeyken %100 görünürler. 0.61.1 ile en sağdaki **Bar 6** savaşta
+  tam görünür ve tıklanabilir kalır. Paraşüt gibi acil eşyaları bu bara koy.
+  Pet savaşında gizlenir. Bar 5 mevcut görünürlük ayarını korur.
 - **Class icons** oyuncu ve hedefin sınıf simgelerini açar veya kapatır.
 - Ana beceriler, kaynaklar ve cooldown'lar ortada, kişisel savunmalar
   oyuncunun altında, hedef etkileri hedefin altında gruplanır. Uyumlu
@@ -45,6 +84,12 @@ bar içerikleri korunur. **Undo HUD** önceki ElvUI profiline döner.
 
 ## Güncel WeakAuras kurulumu ve güncellemesi
 
+Monk v14 süreyi ikon üzerindeki dolumla gösterir. Kaynaklar, birikimler,
+yükler ve etkilenen grup üyesi sayısı görünür kalır. Windwalker son saldırıyı
+ikonla gösterir. Aynı saldırı tekrarlanırsa ikon kırmızıya döner.
+Windwalker v9 güncellemesinde **Remove Obsolete Auras** seçili kalsın.
+Efektlerle birleşen yedi eski cooldown ikonu böylece ikinci kez görünmez.
+
 Savaş dışında istediğin spec'e geç ve `/rb → WeakAuras` aç.
 
 1. İlk kurulumda **Open WA import** ile önizlemeyi aç ve **Import** seç.
@@ -56,8 +101,8 @@ Savaş dışında istediğin spec'e geç ve `/rb → WeakAuras` aç.
 3. Çakışma veya eksik grup uyarısı alırsan `/wa` içinde grubu dışa aktararak
    yedekle ve bağlantıları incele. Schema26 yerinde güncellemeyi desteklemez.
 
-Destruction v19 sesleri için ReboundBridge ve SFX açık olmalı.
-[Sesler, tekrar aralıkları ve koşullar](WEAKAURAS_DESTRUCTION.tr.md#destruction-v19-sesleri).
+Destruction v21 sesleri için ReboundBridge ve oyun sesi açık olmalı.
+[Sesler, tekrar aralıkları ve koşullar](WEAKAURAS_DESTRUCTION.tr.md#destruction-v21-sesleri).
 
 ## Önceki sürümlerin notları
 
@@ -371,6 +416,15 @@ tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
 oyuncuya ayrılmıştır. Yeni eylem uygun bölümdeki tuşsuz boş slota girer; yer
 kalmazsa yazmadan durur. Gizli/yanlış yerdeki mevcut eylem otomatik taşınmaz.
 
+Rebound'un yeniden yerleştiremediği eylemler kendi yuvalarında korunur.
+Yedek bu yuvaların konumunu ve kimliğini kaydeder. Böyle bir yuvayı
+değiştirdiysen geri yükleme barlara dokunmadan durur.
+
+Boş bir yuvada büyü veya eşya yerleşimi doğrulanamazsa Rebound aynı
+eylem için bir RB_S veya RB_I makrosu oluşturabilir. Bu makro bir makro
+yuvası kullanır ve geri yükleme sonrasında da kalır. Makro da doğrulanamazsa
+hata mesajında beklenen ve okunan aksiyon kimlikleri görünür.
+
 Talent spelleri gerekirse aynı slotta koşullu RB_T makrosuna dönüşür. Aktif
 seçeneği bulunan tier'lar pasif seçimde bile ayrılır; seçim değişince slot/key
 aynı kalır. Kişisel makrolar değiştirilmez. Tüm 36 spec aynı yolu kullanır.
@@ -667,8 +721,8 @@ update/merge veya kullanıcı değişikliklerini üzerine yazma özelliği deği
 Kaynak barı beş eşit bölümdür; her tam dolu bölüm bir shard. Örneğin 3.4,
 üç dolu bölüm ve dördüncünün %40 dolumudur. Barın üzerinde yazı veya sayı yoktur.
 
-Destruction aktifken savaş dışında `/reload` yapın. Schema 86 üzerinde tam v14–v18
-grubunu v19'a geçirmek için `/rb → WeakAuras → Update WA package` yolunu izleyin.
+Destruction aktifken savaş dışında `/reload` yapın. Schema 86 üzerinde tam v14–v20
+grubunu v21'e geçirmek için `/rb → WeakAuras → Update WA package` yolunu izleyin.
 WeakAuras önizlemesinde **Update** seçin. Conditions, Display, Trigger ve Load Conditions
 seçili kalsın. Yerleşimi korumak için Size & Position kapalı kalsın. Seçilen
 alanlardaki kişisel değişiklikler değiştirilebilir. İptal ederseniz eski grup korunur.
@@ -813,11 +867,18 @@ API birimi: [GetSpellBaseCooldown](https://warcraft.wiki.gg/wiki/API:GetSpellBas
 milisaniye; cooldown/charge süreleri saniye. Sunucuya ait tooltip metadata'sı
 bazı spellerde tutarsız olduğundan süre eşiği canlı API'den değerlendirilir.
 
-`/rb plater` açıklama; `/rb plater apply` ayrı **Rebound** Plater profilini oluşturur
+`/rb plater` etkin profili, düşman görünürlüğünü, mesafeyi ve seçili düşmanın
+plaka durumunu gösterir. `absent` plakayı oyun oluşturmamış, `hidden` ise
+plaka oluşturulmuş ama çerçevesi gizli demektir.
+`/rb plater apply` ayrı **Rebound** Plater profilini oluşturur
 ve seçer. Eski profil kopyalanıp korunur. Düşman sağlık barı 120×12, cast 120×14,
 okunabilir isim/süre, stacking ve 1.1 dikey aralık uygulanır. Dost plate ayarları,
 aura filtreleri ve kişisel scriptler korunur; bunlar görünümü ayrıca etkileyebilir.
-`/rb plater restore` bu karakterin önceki profilini ve stacking/aralık ayarlarını
+`apply` düşman plakalarını savaş dışında da açar. Menzil dışı opaklık en az
+%85, savaşa katılmayanların opaklık ayarı en az %80 olur. Önceki Rebound
+profilinde karakter yedeği varsa ilk savaş dışı girişte bir kez uygulanır.
+Sonrasında V ile yaptığın seçim korunur. Kişisel kaynak çubuğu ayrı ayarlanır.
+`/rb plater restore` bu karakterin önceki profilini, görünürlük ve stacking/aralık ayarlarını
 getirir. Combat sırasında değişiklik yok; aynı adlı kullanıcı profili ezilmez.
 Bunlar kurulu Legion Plater yapısına yönelik ayarlardır; tüm Plater sürümleri için
 uyumluluk iddiası yok. Canlı dungeon/raid görsel kabulü bekliyor.

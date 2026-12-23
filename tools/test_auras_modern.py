@@ -112,19 +112,37 @@ for _,defs in pairs(ReboundAuraPackages) do
   end
   assert(child.parent==captured.d.id and child.internalVersion==86)
   assert(child.load.use_class_and_spec and child.load.class_and_spec.single==activeSpec)
+  if activeClass=='MONK' then
+   assert(child.version==14)
+   if child.regionType=='icon' then assert(child.cooldownTextDisabled and child.cooldownSwipe) end
+   local texts={}
+   for _,part in ipairs(child.subRegions) do
+    if part.type=='subtext' and part.text_visible then
+     assert(part.text_text~='%p' and part.text_text~='%n',child.id)
+     texts[part.text_text]=true
+    end
+   end
+   local key=child.reboundAura.key
+   if key=='last_attack' then
+    assert(not next(texts) and child.conditions[1].check.variable=='repeated')
+    assert(assert(loadstring('return '..child.triggers[1].trigger.customVariables))().repeated.type=='bool')
+   elseif key=='hit_combo' then assert(texts['%s'])
+   elseif key=='sef_buff' then assert(texts['%{2.charges}/%{2.maxCharges}'])
+   elseif key=='aura_116849' then assert(texts['%unitCount']) end
+  end
   if activeSpec==267 then
    local def
    for _,item in ipairs(defs.trackers) do if item.uid==child.uid then def=item end end
    assert(def)
    local k=def.key
-   if k=='immolate' or k=='life_tap_buff' or k=='eradication' then
+   if k=='immolate' or k=='life_tap_buff' or k=='eradication' or k=='sacrifice' then
     local changes=child.conditions[1].changes
     assert(changes[2].property=='color' and changes[2].value[2]<0.5)
     local hide=changes[3]
     assert(hide.property:match('text_visible$') and hide.value==false)
     local timer=child.subRegions[tonumber(hide.property:match('sub%.(%d+)'))]
     assert(timer.text_text=='%p' and timer.text_visible)
-   elseif k=='pet_missing' or k=='sacrifice' or k=='healthstone_missing' or k=='low_mana' then
+   elseif k=='pet_missing' or k=='demonfire' or k=='healthstone_missing' or k=='low_mana' then
     for _,sub in ipairs(child.subRegions) do assert(sub.type~='subtext' or not sub.text_visible,k) end
    end
    if def.talent or def.talents then
@@ -149,19 +167,24 @@ for _,defs in pairs(ReboundAuraPackages) do
      if ts.disjunctive=='custom' then
       local flags={};for j=1,#ts do flags[j]=true end
       local check=assert(loadstring('return '..ts.customTriggerLogic))()
-      assert(check(flags));flags[#ts]=false;assert(not check(flags))
+      assert(check(flags));flags[pet and 2 or #ts]=false;assert(not check(flags))
      end
     end
    end
   end
   for _,entry in ipairs(child.triggers) do
    if entry.trigger.type=='custom' and entry.trigger.custom_type=='stateupdate' then
-    assert(entry.trigger.events:find('COMBAT_LOG_EVENT_UNFILTERED:SPELL_CAST_SUCCESS',1,true))
+    if child.reboundAura.key=='sacrifice' then
+     assert(entry.trigger.events:find('UNIT_AURA:player',1,true))
+     assert(assert(loadstring('return '..entry.trigger.customVariables))().buffed.type=='bool')
+    else
+     assert(entry.trigger.events:find('COMBAT_LOG_EVENT_UNFILTERED:SPELL_CAST_SUCCESS',1,true))
+    end
    end
   end
  end
  if activeSpec==267 then
-  assert(count==11 and cues.low_mana and cues.soul_shards and cues.havoc_active and cues.harvest_buff and cues.conflagration_proc)
+  assert(count==12 and cues.low_mana and cues.soul_shards and cues.havoc_active and cues.harvest_buff and cues.conflagration_proc)
  end
  -- Preview/cancel leaves saved data intact; simulated completion is detected.
  assert(WeakAurasSaved.displays.Personal==personal and not WeakAurasSaved.displays[defs.group.id])
@@ -170,6 +193,31 @@ for _,defs in pairs(ReboundAuraPackages) do
  assert(not ReboundAuras:Review())
 end
 assert(previews==36 and personal.sentinel)
+do
+ activeSpec=269;activeClass='MONK'
+ local defs=ReboundAuraPackages[269]
+ local displays=WeakAurasSaved.displays
+ local group=displays[defs.group.id]
+ local function old(d) d.version=9;d.reboundAura.version=9 end
+ old(group)
+ for _,id in ipairs(group.controlledChildren) do old(displays[id]) end
+ local extra
+ for _,def in ipairs(defs.trackers) do
+  local cd=def.recharge
+  if cd then
+   extra={id=cd.id,uid=cd.uid,regionType='icon',internalVersion=86,parent=group.id,
+    reboundAura={owner='Rebound',key=cd.key,compatibility=86}}
+   old(extra);displays[cd.id]=extra;table.insert(group.controlledChildren,cd.id)
+  end
+ end
+ assert(#group.controlledChildren==37)
+ extra.reboundAura.owner='Personal'
+ fails(function() ReboundAuras:Review() end,'extra links')
+ extra.reboundAura.owner='Rebound'
+ assert(select(2,ReboundAuras:Review()):find('Remove Obsolete Auras',1,true))
+ assert(ReboundAuras:OpenImport(269) and captured.target==group and #captured.c==30)
+ assert(displays[extra.id]==extra and group.version==9)
+end
 WeakAurasSaved.displays={Personal=personal};activeSpec=267;activeClass='WARLOCK'
 local before=previews
 local ok=ReboundAuras:OpenImport(269);assert(not ok and previews==before)
@@ -190,7 +238,7 @@ local function install(data)
  WeakAurasSaved.displays[data.id]=data
 end
 local function downgrade(data)
- data.version=18;data.reboundAura.version=18;install(data)
+ data.version=20;data.reboundAura.version=20;install(data)
 end
 downgrade(previous.d)
 for _,child in ipairs(previous.c) do downgrade(child) end
@@ -201,7 +249,7 @@ fails(function() ReboundAuras:OpenImport(267) end,'extra links')
 table.remove(group.controlledChildren)
 previous.c[1].reboundAura.version=14
 fails(function() ReboundAuras:Review() end,'Mixed Rebound')
-previous.c[1].reboundAura.version=18
+previous.c[1].reboundAura.version=20
 for attempt=1,2 do
  assert(ReboundAuras:OpenImport(267))
  local shard=captured.c[1]
@@ -211,8 +259,8 @@ for attempt=1,2 do
   if region.type=='subtext' then assert(region.text_text=='|');ticks=ticks+1 end
  end
  assert(ticks==4)
- assert(captured.target==group and captured.d.version==19 and #captured.c==30)
- assert(WeakAurasSaved.displays[group.id]==group and group.version==18 and personal.sentinel)
+ assert(captured.target==group and captured.d.version==21 and #captured.c==30)
+ assert(WeakAurasSaved.displays[group.id]==group and group.version==20 and personal.sentinel)
 end
 install(captured.d)
 for _,child in ipairs(captured.c) do install(child) end
@@ -324,6 +372,28 @@ end
 print('PASS: actual schema86 placement methods, all Retri three/two/one child transitions, all-spec stack/time text bands (mock frames).')
 
 generic=(wa/'GenericTrigger.lua').read_text(encoding='utf-8-sig')
+protos=(wa/'Prototypes.lua').read_text(encoding='utf-8-sig')
+start=protos.index('init = function(trigger)',protos.index('name = L["Cooldown/Charges/Count"]'))
+end=protos.index('GetNameAndIcon = GetNameAndIconForSpellName',start)
+lua.execute(generic[generic.index('local function singleTest('):generic.index('function ConstructFunction(')]
+    +'\nlocal proto={'+protos[start:end]+'}\n'+"""
+local cd
+for _,d in ipairs(captured.c) do
+ if d.reboundAura.key=='demonfire' then cd=d.triggers[1].trigger;assert(d.load.use_combat) end
+end
+local test=ConstructTest(cd,{name='remaining',type='number'}, {})
+local check=assert(loadstring('return function(state) '..proto.init(cd)..' return genericShowOn and '..test..' end'))()
+local now,scheduled=100,nil
+function GetTime() return now end
+Private.ExecEnv={GetEffectiveSpellId=function(id)return id end,GetSpellInfo=function()return 'Demonfire' end,
+ ScheduleScan=function(t,event)assert(event=='COOLDOWN_REMAINING_CHECK:196447');scheduled=t end}
+function WeakAuras.GetSpellCharges()end
+function WeakAuras.GetSpellCooldown()if now>=115 then return 0,0 end return 100,15 end
+assert(not check({}) and scheduled==112)
+now=111.99;assert(not check({}))
+now=112;assert(check({}))
+now=115;assert(check({}))
+""")
 a=generic.index('function Private.ScanEvents(event,')
 b=generic.index('function WeakAuras.ScanEvents(event,',a)
 lua.execute("""
@@ -341,7 +411,7 @@ lua.execute("""
 Private.ScanEvents('COMBAT_LOG_EVENT_UNFILTERED',100,'SPELL_CAST_SUCCESS',false,'player-guid','player',0,0,'target','target',0,0,100780)
 assert(comboStates[''].spellId==100780)
 Private.ScanEvents('COMBAT_LOG_EVENT_UNFILTERED',101,'SPELL_CAST_SUCCESS',false,'player-guid','player',0,0,'target','target',0,0,100780)
-assert(comboStates[''].name:find('Repeated',1,true))
+assert(comboStates[''].repeated and comboStates[''].name:find('Repeated',1,true))
 Private.ScanEvents('COMBAT_LOG_EVENT_UNFILTERED',102,'SPELL_DAMAGE',false,'player-guid','player',0,0,'target','target',0,0,100784)
 assert(comboStates[''].spellId==100780)
 Private.ScanEvents('COMBAT_LOG_EVENT_UNFILTERED',103,'SPELL_CAST_SUCCESS',false,'pet-guid','pet',0,0,'target','target',0,0,100784)
@@ -380,7 +450,7 @@ function WeakAuras.IsAuraLoaded(id) return regions[id]~=nil end
 function WeakAuras.GetActiveConditions(id) return active[id] end
 function WeakAuras.GetRegion(id) return regions[id] end
 function PlaySoundFile(path,channel)
- assert(soundExists(path) and channel=='SFX',path)
+ assert(soundExists(path) and channel=='Master',path)
  if #hits>0 then assert(now-hits[#hits].time>=1) end
  hits[#hits+1]={time=now,path=path}
 end
@@ -419,18 +489,85 @@ for _,d in ipairs(captured.c) do
    step(false,true);advance(5);step(true,false);advance(5);assert(#hits==before)
    step(true,true);advance(4.5);assert(#hits==before+1,key)
    step(true,true);advance(17)
-   local once=key=='havoc_active' or key=='harvest_buff' or key=='conflagration_proc'
+   local once=key=='demonfire' or key=='havoc_active' or key=='harvest_buff' or key=='conflagration_proc'
    if once then assert(#hits==before+1) elseif key~='healthstone_missing' then assert(#hits>before+1,key) end
    step(true,false);before=#hits;advance(25);assert(not timer and #hits==before)
   end
  end
 end
-assert(count==11)
+assert(count==12)
 local n=#hits
 update.soul_shards(true,true);update.life_tap_buff(true,true);advance(1.5)
 assert(#hits==n+2)
 update.soul_shards(true,false);update.life_tap_buff(true,false);advance(1)
 update.immolate(true,true);advance(1);guid='B';advance(1.5)
 update.immolate(true,false);advance(3);assert(#hits==n+2 and not timer)
+-- Simulate the stored active condition even when WA never calls RunCode.
+advance(5)
+local d=captured.c[1]
+local r=regions[d.id]
+local edges={}
+function r:CreateTexture()
+ local t={SetPoint=no,SetColorTexture=no,SetHeight=no,SetWidth=no,SetShown=function(self,v) self.shown=v end}
+ table.insert(edges,t);return t
+end
+ReboundAuras:LegacyTick()
+local before=#hits
+active[d.id][1]=true;r.states[1].power=5
+ReboundAuras:LegacyTick();advance(.3);ReboundAuras:LegacyTick();advance(1)
+assert(#hits==before+1 and #edges==0)
+active[d.id][1]=nil;r.states[1].power=4
+ReboundAuras:LegacyTick();advance(6)
+assert(#edges==0 and #hits==before+1 and not timer)
+update.soul_shards(true,true);ReboundAuras:LegacyTick();advance(1.2)
+ReboundAuras:LegacyTick();advance(3.5)
+assert(#hits==before+2)
+update.soul_shards(true,false);ReboundAuras:LegacyTick();advance(1)
+-- Use the v19 conditions unchanged. The Bridge tick must anticipate them.
+advance(6)
+local raw=34
+function UnitPower(_,id,fraction) assert(id==7 and fraction);return raw end
+function UnitPowerMax() return 50 end
+local function poll(dt) ReboundAuras:LegacyTick();advance(dt) end
+local base=#hits
+raw=35;poll(1);assert(#hits==base) -- outside combat
+function UnitAffectingCombat() return true end
+raw=34;poll(1);assert(#hits==base)
+raw=35;poll(.3);assert(#hits==base+1 and hits[#hits].path:find('VoiceShard'))
+raw=40;poll(6);assert(#hits==base+1)
+raw=50;update.soul_shards(true,true);poll(.4);assert(#hits==base+2)
+raw=10;update.soul_shards(true,false);poll(6);assert(not timer and #hits==base+2)
+for _,key in ipairs({'immolate','life_tap_buff','eradication'}) do
+ local id
+ for _,child in ipairs(captured.c) do if child.reboundAura.key==key then id=child.id end end
+ local s=regions[id].states[1]
+ local start=#hits
+ s.active=true;s.show=true;s.expirationTime=now+5.5
+ poll(.5);assert(#hits==start)
+ poll(.3);assert(#hits==start+1,key)
+ s.expirationTime=now+18;poll(13);assert(#hits==start+1 and not timer)
+ poll(.3);assert(#hits==start+2)
+ advance(4.7);s.active=false;update[key](true,true);poll(1.2)
+ assert(#hits==start+2,key..' repeated at expiry')
+ s.expirationTime=now+20;s.active=true;update[key](true,false);poll(6)
+ assert(not timer)
+ s.show=false
+end
+-- Demonic Power: the early cue works without a target and is not repeated.
+advance(6)
+for _,child in ipairs(captured.c) do
+ if child.reboundAura.key=='sacrifice' then
+  local s=regions[child.id].states[1]
+  local start=#hits
+  UnitCanAttack=no
+  s.active=true;s.show=true;s.expirationTime=now+121
+  poll(1);assert(#hits==start)
+  poll(.5);assert(#hits==start+1 and hits[#hits].path:find('VoiceSacrifice'))
+  poll(20);poll(.5);assert(#hits==start+1 and not timer)
+  s.expirationTime=now+3600;poll(1)
+  s.expirationTime=now+119;poll(0);s.expirationTime=now+3600;advance(1)
+  assert(#hits==start+1 and not timer)
+ end
+end
 """)
-print('PASS: schema86 compiler, 11 voice files, simulated timing, repeat, cancellation and target switch')
+print('PASS: schema86 compiler, 12 voice files, simulated timing, repeat, cancellation and target switch')

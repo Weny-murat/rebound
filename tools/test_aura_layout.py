@@ -130,6 +130,51 @@ for sid,defs in pairs(ReboundAuraPackages) do
    end
   end
  end
+ if sid==267 then
+  local icons={}
+  for _,d in ipairs(p.c) do icons[d.reboundAura.key]={data=d} end
+  for _,height in ipairs({768,900,960,1080,1440}) do
+   UIParent={GetHeight=function()return height end}
+   local top=math.floor(math.min(275,math.max(246,height*.28)))
+   T:SyncHud({reboundHudTop=top})
+   local a,b={},{}
+   r.growFunc(a,{icons.life_tap_buff,icons.immolate,icons.soul_shards,icons.backdraft,icons.havoc_active})
+   r.growFunc(b,{icons.eradication,icons.immolate,icons.soul_shards,icons.shadowburn})
+   for i=1,4 do assert(a[i][1]==b[i][1] and a[i][2]==b[i][2]) end
+   assert(a[1][1]==-18 and a[2][1]==18 and a[1][2]==a[2][2])
+   assert(a[3][1]==0 and a[3][2]+26==a[1][2])
+   assert(a[1][2]+280+16==math.max(top+12,height/2-136)+24)
+   local active,positions={},{}
+   for i,d in ipairs(p.c) do active[i]={data=d} end
+   r.growFunc(positions,active)
+   for i,d in ipairs(p.c) do
+    local x,y=positions[i][1],positions[i][2]+280
+    assert(y>136 and y+d.height<=height/2-60)
+    assert(math.abs(x)-d.width/2>110 or y>=top-80)
+    assert(math.abs(x)+d.width/2<150 or y+d.height<=math.max(top+36,height/2-112)-38)
+    for j=1,i-1 do
+     local other=p.c[j];local w=positions[j]
+     assert(math.abs(x-w[1])>=(d.width+other.width)/2 or y>=w[2]+280+other.height or w[2]+280>=y+d.height)
+    end
+   end
+  end
+  UIParent=nil
+  T:SyncHud(nil)
+  local shard=icons.soul_shards.data
+  local bar={width=240,height=22,subRegions={},SetRegionHeight=function(self,h)self.height=h end}
+  for i=1,#shard.subRegions do
+    bar.subRegions[i]={SetTextHeight=function(self,h)self.h=h end}
+  end
+  WeakAuras.GetRegion=function(id) if id==shard.id then return bar else return r end end
+  T:SyncHud({reboundHudTop=268})
+  assert(bar.height==10 and shard.height==22 and bar.subRegions[2].h==14)
+  local pos={};r.growFunc(pos,{icons.soul_shards,icons.immolate})
+  assert(pos[2][2]-pos[1][2]==20)
+  WeakAuras.IsOptionsOpen=function()return true end
+  T:SyncHud({reboundHudTop=268})
+  assert(bar.height==22 and bar.subRegions[2].h==30)
+  WeakAuras.IsOptionsOpen=nil
+ end
  T:SyncHud(nil);assert(r.growFunc==old)
  p.d.yOffset=333;T:SyncHud({reboundHudTop=246});assert(r.growFunc==old)
 end

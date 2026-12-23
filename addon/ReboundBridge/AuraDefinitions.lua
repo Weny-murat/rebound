@@ -1,6 +1,6 @@
 -- Reviewed against the local Legion WeakAuras 2.16.3 port. No executable payloads.
 ReboundAuraDefinitions = {
-  templateVersion=19, specId=267, specIndex=3, class='WARLOCK',
+  templateVersion=21, specId=267, specIndex=3, class='WARLOCK',
   group={id='Rebound / Warlock / Destruction',uid='RB267Group1',key='warlock.destruction'},
   trackers={
     {id='Rebound / Destruction / Soul Shards',uid='RB267Shard1',key='soul_shards',kind='power',powerType=7},
@@ -23,7 +23,7 @@ add('eradication','Eradication','debuff',196412,196414,-108,-104,{talent=5,talen
 add('havoc_active','Havoc active','multi_aura',80240,80240,-36,-104)
 add('havoc_cd','Havoc CD','cooldown',80240,nil,36,-104,{cooldownOnly=true})
 add('rift','Dimensional Rift','charges',196586,nil,108,-104,{combat=true})
-add('demonfire','Demonfire CD','cooldown',196447,nil,144,-166,{talent=20,talentId=196447,combat=true})
+add('demonfire','Demonfire CD','cooldown',196447,nil,144,-166,{talent=20,talentId=196447,combat=true,readyReminder=3})
 add('demonfire_channel','Demonfire channel','channel',196447,nil,0,-216,{talent=20,talentId=196447})
 add('cataclysm','Cataclysm','cooldown',152108,nil,-72,-166,{talent=10,talentId=152108,combat=true})
 add('harvest_cd','Soul Harvest CD','cooldown',196098,nil,0,-166,{talent=12,talentId=196098,combat=true})
@@ -32,7 +32,7 @@ add('shadowburn','Shadowburn','cooldown',17877,nil,-144,-166,{talent=3,talentId=
 add('burning_rush','Burning Rush','buff',111400,111400,-180,-270,{talent=14,talentId=111400})
 add('dark_pact','Dark Pact active','buff',108416,108416,-108,-270,{talent=15,talentId=108416})
 add('resolve','Resolve active','buff',104773,104773,-36,-270)
-add('sacrifice','Sacrifice buff','buff',108503,196099,-108,-334,{talent=18,talentId=108503,combat=false,missingOnly=true})
+add('sacrifice','Sacrifice buff','buff',108503,196099,-108,-334,{talent=18,talentId=108503,refreshSeconds=120})
 add('pet_missing','Pet missing','pet_missing',688,nil,-108,-334,{talents={16,17},combat=false})
 add('low_mana','Low mana','low_mana',1454,nil,36,-270,{combat=true})
 add('healthstone_missing','Healthstone missing','item_missing',6201,nil,-36,-334,{combat=false,itemId=5512})
@@ -68,6 +68,7 @@ local function package(spec,index,class,label)
   end
 end
 local ww=package(269,3,'MONK','Monk / Windwalker')
+ReboundAuraPackages[269].templateVersion=14
 ww('energy','Energy','resource',nil,nil,{powerType=3,x=0,y=24})
 ww('chi','Chi','resource',nil,nil,{powerType=12,x=0,y=-12})
 ww('last_attack','Last attack - avoid repeat','combo',100780,nil,{x=-38,y=-78})
@@ -142,7 +143,7 @@ frost("hungering","Hungering active","buff",207127,207127,{talent=21,talentId=20
 
 ReboundAuraPackages[269].summary=[[WINDWALKER - MECHANIC TRACKERS
 
-Energy/Chi, Hit Combo stacks, Blackout Kick proc, Transfer the Power, channels, offensive and defensive cooldowns, talent-gated effects.
+Energy/Chi, stacks and charges remain visible. Swipes show time. The last attack icon turns red on a repeat.
 
 Last attack uses ONE custom Lua trigger, reading your successful combat-log casts. It excludes pets, ticks and failed attempts. This is an experimental repeat reminder, not a rotation recommendation. Hit Combo is read from the actual buff separately. Reload/spec/death clears the uncertain history.]]
 ReboundAuraPackages[251].summary=[[FROST DK - MECHANIC TRACKERS
@@ -962,7 +963,7 @@ ReboundAuraPackages[266] = {templateVersion=13,specId=266,specIndex=2,label="War
     {key="cd_157695",label="Demonbolt CD",kind="cooldown",uid="C2660157695",castId=157695,cooldownOnly=true,combat=true,talent=20,talentId=157695,id="Rebound / Warlock / Demonology / Demonbolt CD"},
   }
 }
-ReboundAuraPackages[268] = {templateVersion=13,specId=268,specIndex=1,label="Monk / Brewmaster",group={id="Rebound / Monk / Brewmaster",uid="RB268Group1",key="MONK.268"},summary="MONK / BREWMASTER - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: Purify efficiency/recent-damage prediction and Gift of the Ox orb counts.\n\nGear/set interactions and live-client acceptance remain pending.",class="MONK",
+ReboundAuraPackages[268] = {templateVersion=14,specId=268,specIndex=1,label="Monk / Brewmaster",group={id="Rebound / Monk / Brewmaster",uid="RB268Group1",key="MONK.268"},summary="MONK / BREWMASTER - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Icon swipes without countdown text with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: Purify efficiency/recent-damage prediction and Gift of the Ox orb counts.\n\nGear/set interactions and live-client acceptance remain pending.",class="MONK",
   trackers={
     {key="power_3",label="Energy",kind="resource",uid="P2680000003",castId=nil,powerType=3,x=0,y=38,id="Rebound / Monk / Brewmaster / Energy"},
     {key="power_99",label="Stagger / max health",kind="resource",uid="P2680000099",castId=nil,powerType=99,x=0,y=6,id="Rebound / Monk / Brewmaster / Stagger / max health"},
@@ -993,7 +994,7 @@ ReboundAuraPackages[268] = {templateVersion=13,specId=268,specIndex=1,label="Mon
     {key="cd_132578",label="Invoke Niuzao, the Black Ox CD",kind="cooldown",uid="C2680132578",castId=132578,cooldownOnly=true,combat=true,talent=17,talentId=132578,id="Rebound / Monk / Brewmaster / Invoke Niuzao, the Black Ox CD"},
   }
 }
-ReboundAuraPackages[270] = {templateVersion=13,specId=270,specIndex=2,label="Monk / Mistweaver",group={id="Rebound / Monk / Mistweaver",uid="RB270Group1",key="MONK.270"},summary="MONK / MISTWEAVER - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: Sheilun cloud counts, channel interaction and per-player Essence Font details.\n\nGear/set interactions and live-client acceptance remain pending.",class="MONK",
+ReboundAuraPackages[270] = {templateVersion=14,specId=270,specIndex=2,label="Monk / Mistweaver",group={id="Rebound / Monk / Mistweaver",uid="RB270Group1",key="MONK.270"},summary="MONK / MISTWEAVER - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Icon swipes without countdown text with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: Sheilun cloud counts, channel interaction and per-player Essence Font details.\n\nGear/set interactions and live-client acceptance remain pending.",class="MONK",
   trackers={
     {key="power_0",label="Mana",kind="resource",uid="P2700000000",castId=nil,powerType=0,x=0,y=38,id="Rebound / Monk / Mistweaver / Mana"},
     {key="aura_116680",label="Thunder Focus Tea",kind="buff",uid="B2700116680",castId=116680,auraId=116680,stacks=false,evidenceLine=2944,unit="player",id="Rebound / Monk / Mistweaver / Thunder Focus Tea (buff)"},

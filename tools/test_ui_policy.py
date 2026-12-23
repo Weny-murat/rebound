@@ -27,7 +27,7 @@ lua.execute('''
 function InCombatLockdown() return combat end
 function UnitName() return 'Tester' end
 function GetRealmName() return 'Realm' end
-cvars={nameplateMotion='0',nameplateOverlapV='0.7'}
+cvars={nameplateMotion='0',nameplateOverlapV='0.7',nameplateShowEnemies='0',nameplateShowAll='0',nameplateShowSelf='0',nameplateShowFriends='1'}
 function GetCVar(k) return cvars[k] end
 function SetCVar(k,v) cvars[k]=v end
 function copy(t) if type(t)~='table' then return t end local r={} for k,v in pairs(t) do r[k]=copy(v) end return r end
@@ -54,10 +54,33 @@ assert(plate.buff_frame_y_offset>=plate.actorname_text_size+6)
 assert(original.plate_config.enemynpc.health[1]==92 and not original.reboundProfileVersion)
 assert(Plater.db.profile.scripts.personal and Plater.db.profile.plate_config.friendlyplayer.sentinel==42)
 assert(cvars.nameplateMotion=='1')
+assert(cvars.nameplateShowEnemies=='1' and cvars.nameplateShowAll=='1')
+assert(Plater.db.profile.range_check_alpha==.85 and Plater.db.profile.not_affecting_combat_alpha==.8)
+function UnitExists() return true end
+function UnitCanAttack() return true end
+C_NamePlate={GetNamePlateForUnit=function() return targetPlate end}
+assert(select(2,ReboundPlater:Run(nil)):find('target=absent'))
+targetPlate={UnitFrame={IsVisible=function() return true end,GetEffectiveAlpha=function() return .85 end}}
+assert(select(2,ReboundPlater:Run(nil)):find('target=visible (85%)',1,true))
+local old=ReboundSettings.platerBackups['Tester - Realm']
+old.visibilityVersion=nil;old.cvars.nameplateShowEnemies=nil;old.cvars.nameplateShowAll=nil
+cvars.nameplateShowEnemies='0';cvars.nameplateShowAll='0'
+Plater.db.profile.reboundProfileVersion=2
+Plater.db.profile.range_check_alpha=.4
+combat=true;ReboundPlater:UpgradeVisibility();combat=false
+assert(cvars.nameplateShowEnemies=='0' and not old.visibilityVersion)
+fail=true;ReboundPlater:UpgradeVisibility();fail=false
+assert(cvars.nameplateShowEnemies=='0' and not old.visibilityVersion and Plater.db.profile.range_check_alpha==.4)
+ReboundPlater:UpgradeVisibility()
+assert(old.visibilityVersion==3 and cvars.nameplateShowEnemies=='1' and cvars.nameplateShowAll=='1')
+assert(cvars.nameplateShowSelf=='0' and cvars.nameplateShowFriends=='1')
+cvars.nameplateShowEnemies='0';ReboundPlater:UpgradeVisibility()
+assert(cvars.nameplateShowEnemies=='0')
 assert(ReboundPlater:Run('apply'))
 assert(ReboundSettings.platerBackups['Tester - Realm'].profile=='Personal')
 assert(ReboundPlater:Run('restore'))
 assert(Plater.db.current=='Personal' and cvars.nameplateMotion=='0' and cvars.nameplateOverlapV=='0.7')
+assert(cvars.nameplateShowEnemies=='0' and cvars.nameplateShowAll=='0' and not original.range_check_alpha)
 fail=true;assert(not ReboundPlater:Run('apply'));fail=false
 assert(Plater.db.current=='Personal' and cvars.nameplateMotion=='0')
 assert(ReboundPlater:Run('restore'))

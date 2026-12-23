@@ -1,6 +1,6 @@
 # Destruction takip matrisi — Legion 7.3.5
 
-17 Aralık 2026 · spec 267 · v19 · 30 gösterge. [Ortak altyapı](WEAKAURAS_PLAN.tr.md).
+19 Aralık 2026 · spec 267 · v21 · 30 gösterge. [Ortak altyapı](WEAKAURAS_PLAN.tr.md).
 **0.19.0: kendi başına kullanılacak Destruction kapsamı genişletildi; canlı kabul bekliyor.** Cast ve aura ID'leri
 ayrı tutulur. Aşağıdaki aura ID'leri yerel WA şablonundan adaydır; canlı doğrulama
 bekler. Tooltip placeholder yüzdeleri/süreleri runtime'a yazılmayacak.
@@ -16,8 +16,8 @@ nedeniyle hepsi aynı anda görünmez. Eski kişisel auralar hiçbir takip için
 | Mana | Ayrı, talentten bağımsız %20 altı düşük mana bildirimi; otomatik Life Tap/can harcama tavsiyesi değil |
 | Backdraft / Eradication | Seçili talent kapısı; gerçek stack/süre veya kendi hedef debuff'ı. Eradication doğru index5 |
 | Havoc | Tek ikonda önce kendi etkinin süresi, sonra kalan CD. NPC adı yok. Çok hedefli takibin görüş sınırları canlı doğrulanmalı. |
-| Rift / aktif talentler | Rift charges; Shadowburn, Cataclysm, Harvest, Demonfire CD; Harvest buff ve gerçek Demonfire channel |
-| Pet/Sacrifice/Service | Sacrifice seçiliyken savaş dışında eksik Demonic Power; Supremacy/Service'de pet yok bildirimi; mevcut pet şartlı Command Demon; dört Service CD tek ikon |
+| Rift / aktif talentler | Rift charges; Shadowburn, Cataclysm, Harvest, Demonfire son 3 sn; Harvest buff ve gerçek Demonfire channel |
+| Pet/Sacrifice/Service | Sacrifice seçiliyken son iki dakika Demonic Power sayacı, eksikken kırmızı ikon; Supremacy/Service'de pet yok bildirimi; mevcut pet şartlı Command Demon; dört Service CD tek ikon |
 | Hazırlık ve yardımcılar | Çantada Healthstone yok, Healthstone CD; Supremacy dışındaki Doomguard/Infernal CD |
 | Savunma / control | Burning Rush aktif, Resolve/Dark Pact aktif ve CD; Coil/Shadowfury/Circle teleport ve Soulstone kişisel CD |
 | Artifact proc | Yerel şablondaki Conflagration of Chaos aura196546 yalnız gerçek buff görünürken |
@@ -29,31 +29,42 @@ Shadowburn gibi sunucuya özgü learned/replacement davranışı. İlgili pasif 
 proc/timer üretmez. Kaynak/absorbu değiştiren etkilerin tamamı canlı doğrulanmış
 sayılmaz. Bütün Warlock specleri veya bütün sınıflar için eksiksizlik iddiası yok.
 
-Destruction aktifken savaş dışında `/reload` yapın. Schema 86 üzerinde tam v14–v18
-grubunu v19'a geçirmek için `/rb → WeakAuras → Update WA package` yolunu izleyin.
+Destruction aktifken savaş dışında `/reload` yapın. Schema 86 üzerinde tam v14–v20
+grubunu v21'e geçirmek için `/rb → WeakAuras → Update WA package` yolunu izleyin.
 WeakAuras önizlemesinde **Update** seçin. Conditions, Display, Trigger ve Load Conditions
 seçili kalsın. Yerleşimi korumak için Size & Position kapalı kalsın. Seçilen
 alanlardaki kişisel değişiklikler değiştirilebilir. İptal ederseniz eski grup korunur.
 İlk kurulum için **Open WA import** kullanın.
 
-## Destruction v19 sesleri
+## Destruction v21 sesleri
 
-ReboundBridge açık olmalı. Sesler SFX kanalını kullanır. Yeni MP3 dosyaları
+ReboundBridge açık olmalı. 0.61.2 ile sesler Master kanalını kullanır. `/rb → WeakAuras → Test voice` ses dosyasını doğrudan çalar. Yeni MP3 dosyaları
 oyun açıkken eklendiyse ve ses duyulmuyorsa istemciyi tamamen yeniden başlatın.
 WeakAuras Conditions içindeki kısa Lua çağrıları ReboundAuras:Voice üzerinden
 sıraya girer. Sesli hatırlatmaların çalışması için güncellemede Conditions seçili kalmalıdır.
 Sesler arasında en az bir saniye vardır. Koşul biterse bekleyen tekrarlar durur.
+Schema86 üzerinde kayıtlı v19, v20 veya v21 ses koşulu etkin olduğu halde çağrı kaçırılırsa
+Bridge bunu 250 ms aralıkla kontrol eder. Eksik etkilerde altın çerçeve görünür.
+PvE HUD içinde shard barı 10 birim yüksekliğinde ve çerçevesizdir. Demonfire ve Sacrifice için v21 gerekir.
 
 | Ses | Koşul | Tekrar |
 | --- | --- | --- |
-| Shard | Savaşta beş tam shard | 5 sn |
-| Tap | Savaşta seçili Empowered Life Tap eksik | 8 sn |
+| Shard | Savaşta 3,5 shard | Yalnızca 5 tam shard varken 5 sn |
+| Tap | Empowered Life Tap bitimine 5 sn kaldı veya buff eksik | 8 sn |
 | Mana | Savaşta mana %20 altında | 10 sn |
-| Immolate | Savaşta aynı canlı düşmanda 2 sn eksik | 9 sn |
-| Bolt | Eradication seçili ve savaşta aynı canlı düşmanda 4 sn eksik | 12 sn |
-| Havoc, Harvest, Proc | Havoc, Soul Harvest veya Conflagration aktifleşti | Bir kez |
+| Immolate | Bitimine 5 sn kaldı veya yeni hedefte 2 sn eksik | 9 sn |
+| Bolt | Eradication bitimine 5 sn kaldı veya seçili talent yeni hedefte 4 sn eksik | 12 sn |
+| Havoc, Harvest | Havoc veya Soul Harvest aktifleşti | Bir kez |
+| Conflag | Conflagration of Chaos (196546) buffı aktifleşti | Bir kez |
+| Demonfire | Savaşta kendi Immolate etkin, talent seçili ve Channel Demonfire bekleme süresi 3 sn veya daha az | Pencere açıldığında bir kez |
+| Sacrifice geri sayımı | Demonic Power oyuncu buff kaydına göre son 120 saniyede, dinlenme alanı dışında, hedef gerektirmez | Bir kez |
 | Pet veya Sacrifice | Savaş dışında canlı düşman seçiliyken ilgili hazırlık eksik | 15 sn |
 | Stone | Aynı hazırlık koşullarında Healthstone yok | 20 sn |
+
+0.61.6 erken uyarıları savaşta mevcut v19 grubundan okur. Yeni hedefte henüz
+uygulanmamış etkilerin kısa beklemesi devam eder. Erken uyarıdan sonra süre
+dolduğunda ikinci bir ses eklenmez. Yenileme bekleyen tekrarı iptal eder.
+Test voice düğmesi her tıklamada sıradaki kelimeyi çalar ve sohbete yazar.
 
 Hazırlık sesleri dinlenme alanında kapalıdır. Bu süreler ilk deneme ayarlarıdır.
 

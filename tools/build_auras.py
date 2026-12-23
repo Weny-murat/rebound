@@ -126,6 +126,9 @@ def render():
         if any(t.get('missing') and 'combat' not in t for t in trackers):
             p['templateVersion']=14
             p['summary']+='\n\nPersonal maintenance buffs show remaining time or Missing between pulls without a target.'
+        if token=='MONK':
+            p['templateVersion']=14
+            p['summary']=p['summary'].replace('Native timers','Icon swipes without countdown text')
         # Keep the Hunter combat reference small. These spells are not long-CD alerts.
         anchors={253:{34026,120679,217200},254:{204147,214579},255:{190928,202800,200163,212436}}
         if sid in anchors:

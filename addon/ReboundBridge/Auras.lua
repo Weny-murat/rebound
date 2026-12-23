@@ -55,6 +55,26 @@ local function check()
   end
   return defs
 end
+-- Windwalker v9 kept seven cooldowns separate. Only offer WA's own
+-- Update preview for the exact original set, never for arbitrary extras.
+local function mergedWindwalkerChildren(defs,version,linked)
+  if defs.specId~=269 or version~=9 then return 0 end
+  local count=0
+  for _,def in ipairs(defs.trackers) do
+    local cd=def.recharge
+    if cd then
+      local child=WeakAuras.GetData(cd.id)
+      local marker=child and child.reboundAura
+      if not linked[cd.id] or not marker or marker.owner~='Rebound' or marker.key~=cd.key
+          or marker.version~=version or marker.compatibility~=86 or child.version~=version
+          or child.id~=cd.id or child.uid~=cd.uid or child.parent~=defs.group.id
+          or child.internalVersion~=86 or child.regionType~='icon' or child.controlledChildren
+          or ReboundAuras:FindByUID(cd.uid)~=child then return 0 end
+      count=count+1
+    end
+  end
+  return count
+end
 local function installed(defs)
   local expected={defs.group}
   for _,def in ipairs(defs.trackers) do expected[#expected+1]=def end
@@ -105,6 +125,7 @@ local function installed(defs)
   end
   local linked,count={},0
   for _,id in pairs(group.controlledChildren or {}) do
+    if linked[id] then error('Group contains duplicate links. Nothing overwritten.') end
     if not WeakAuras.GetData(id) then error('Partial Rebound group: a linked display is missing. Inspect it in /wa.') end
     count=count+1
     linked[id]=true
@@ -116,7 +137,7 @@ local function installed(defs)
     end
   end
   if version<defs.templateVersion then
-    if group.parent or count~=#defs.trackers then
+    if group.parent or (count~=#defs.trackers and count~=#defs.trackers+mergedWindwalkerChildren(defs,version,linked)) then
       error('Group contains extra links or is nested. Nothing overwritten. Inspect it in /wa.')
     end
     for _,child in pairs(WeakAurasSaved.displays) do
@@ -188,11 +209,12 @@ function ReboundAuras:Review()
   if update then
     return true,([[%s
 
-Update v%d to v%d  /  %d trackers
+Update v%d to v%d  /  %d trackers%s
 
 Choose Update in WeakAuras. Keep Conditions (including sounds), Display, Trigger and Load Conditions selected. Leave Size & Position unchecked to keep your placement.
 
-Custom edits to selected categories may be replaced. Cancel in WeakAuras to keep the existing group unchanged.]]):format(defs.group.id,update.reboundAura.version,defs.templateVersion,#defs.trackers),nil,update
+Custom edits to selected categories may be replaced. Cancel in WeakAuras to keep the existing group unchanged.]]):format(defs.group.id,update.reboundAura.version,defs.templateVersion,#defs.trackers,
+      #update.controlledChildren>#defs.trackers and '\nKeep Remove Obsolete Auras selected for the seven merged cooldown icons.' or ''),nil,update
   end
   if repair and modern() then
     return false,'Incomplete Rebound group. Export a backup if needed, delete only this spec group with its children in /wa, then import again. Automatic repair is unavailable for schema 86.'
@@ -253,11 +275,41 @@ local voices={
   immolate={word='Immolate',missing=true,target=true,delay=2,every=9},
   eradication={word='Bolt',missing=true,target=true,delay=4,every=12},
   sacrifice={word='Sacrifice',prep=true,delay=2,every=15},
+  demonfire={word='Demonfire'},
   pet_missing={word='Pet',prep=true,delay=2,every=15},
   healthstone_missing={word='Stone',prep=true,delay=4,every=20},
   havoc_active={word='Havoc'},harvest_buff={word='Harvest'},
   conflagration_proc={word='Proc'},
 }
+local samples={'Shard','Tap','Immolate','Bolt','Mana','Havoc','Harvest','Proc','Sacrifice','Pet','Stone','Demonfire'}
+local seenVoice={}
+-- Read fractional Destruction power directly when available. The installed
+-- v19 native conditions still fire at cap/expiry, so both paths use one queue.
+local function shards(state)
+  if UnitPower and UnitPowerMax then
+    local raw,max=UnitPower('player',7,true),UnitPowerMax('player',7,true)
+    if raw and max and max>5 then return raw*5/max end
+  end
+  return tonumber(state and state.power) or 0
+end
+local function early(key,state)
+  if not state or not state.show then return false end
+  if key=='soul_shards' then return shards(state)>=3.5 end
+  if key=='sacrifice' then
+    local left=(tonumber(state.expirationTime) or 0)-GetTime()
+    return state.active and left>0 and left<=120 or false
+  end
+  if not voices[key].missing or not state.active or state.paused then return false end
+  local expires=tonumber(state.expirationTime)
+  return expires and expires>0 and expires-GetTime()<=5 or false
+end
+local function speak(word)
+  local ok,played=pcall(PlaySoundFile,[[Interface\AddOns\ReboundBridge\Voice]]..word..'.mp3','Master')
+  local result=not ok and 'error' or played==false and 'failed' or played and 'started' or 'requested'
+  -- Keep the existing VoiceProc file path for installed clients.
+  local label=word=='Proc' and 'Conflag - Conflagration of Chaos' or word
+  return label..' ('..result..')'
+end
 local pending,last={},{}
 local scheduled,nextVoice=false,0
 -- 2.16.3 exposes loaded[] and trigger states, not the schema86 callbacks.
@@ -268,13 +320,14 @@ local function legacyActive(wa,id,key,cue)
   local trigger=region and region.states and region.states[1]
   if not region or not region.toShow or not trigger or not trigger.show then return false end
   if UnitIsDeadOrGhost('player') or IsMounted() or UnitInVehicle('player') then return false end
+  if key=='sacrifice' and early(key,trigger) then return not IsResting() end
   local combat=UnitAffectingCombat('player')
   if cue.prep then
     if combat or IsResting() then return false end
   elseif not combat then return false end
   if (cue.target or cue.prep) and (not UnitCanAttack('player','target') or UnitIsDeadOrGhost('target')) then return false end
-  if cue.missing then return not trigger.active end
-  if key=='soul_shards' then return (tonumber(trigger.power) or UnitPower('player',7) or 0)>=5 end
+  if cue.missing then return not trigger.active or early(key,trigger) end
+  if key=='soul_shards' then return early(key,trigger) end
   if key=='pet_missing' or key=='sacrifice' then
     for i=1,255 do
       local name,_,_,_,_,_,_,_,_,_,spell=UnitBuff('player',i)
@@ -297,7 +350,13 @@ local function validVoice(entry)
   if wa and entry.index==0 then return legacyActive(wa,entry.id,entry.key,entry.cue) end
   if not wa or wa.IsOptionsOpen() or wa.InLoadingScreen() or not wa.IsAuraLoaded(entry.id) then return false end
   local region=wa.GetRegion(entry.id)
-  if not region or not region.toShow or not wa.GetActiveConditions(entry.id,'')[entry.index] then return false end
+  if not region or not region.toShow then return false end
+  if entry.key=='sacrifice' and entry.early then
+    return early(entry.key,region.states and region.states[1]) and not IsResting()
+      and not UnitIsDeadOrGhost('player') and not IsMounted() and not UnitInVehicle('player')
+  end
+  if not wa.GetActiveConditions(entry.id,'')[entry.index] and not
+    (UnitAffectingCombat('player') and early(entry.key,region.states and region.states[1])) then return false end
   if UnitIsDeadOrGhost('player') or IsMounted() or UnitInVehicle('player') then return false end
   if entry.cue.prep and (IsResting() or UnitAffectingCombat('player')) then return false end
   if (entry.cue.target or entry.cue.prep) and (not UnitCanAttack('player','target') or UnitIsDeadOrGhost('target')) then return false end
@@ -310,19 +369,27 @@ local function voiceTick()
   for key,entry in pairs(pending) do
     if not validVoice(entry) then
       pending[key]=nil
-    elseif (entry.cue.target or entry.cue.prep) and entry.guid~=UnitGUID('target') then
+    elseif (entry.cue.target or entry.cue.prep) and not (entry.key=='sacrifice' and entry.early) and entry.guid~=UnitGUID('target') then
       entry.guid=UnitGUID('target')
       entry.at=now+entry.cue.delay
     elseif entry.at<=now and (not due or entry.at<due.at) then
-      due=entry
+      -- One warning at 3.5. Repeat only if the resource is actually capped.
+      local canPlay=true
+      if entry.key=='soul_shards' and entry.repeatCue then
+        local r=WeakAuras.GetRegion(entry.id)
+        canPlay=shards(r and r.states and r.states[1])>=5
+      end
+      if canPlay then due=entry end
     end
   end
   if due and now>=nextVoice then
     local cue=due.cue
-    PlaySoundFile([[Interface\AddOns\ReboundBridge\Voice]]..cue.word..'.mp3','SFX')
+    ReboundAuras.lastCue=speak(cue.word)
     nextVoice=now+1
     last[due.key]=now
-    if cue.every then due.at=now+cue.every else pending[due.key]=nil end
+    if cue.every and not (due.key=='sacrifice' and due.early) then
+      due.repeatCue=true;due.at=now+cue.every
+    else pending[due.key]=nil end
   end
   if next(pending) then
     scheduled=true
@@ -333,18 +400,87 @@ function ReboundAuras:Voice(key,id,index)
   local cue=voices[key]
   if not cue or not id or not C_Timer or not WeakAuras or WeakAuras.IsOptionsOpen() then return end
   local now=GetTime()
+  if index~=0 then seenVoice[key]=true end
+  local region=WeakAuras.GetRegion(id)
+  local state=region and region.states and region.states[1]
+  local soon=early(key,state)
+  local previous=pending[key]
+  if previous and previous.id==id and previous.index==index and
+    (not cue.target or previous.guid==UnitGUID('target')) and previous.early then return end
   pending[key]={key=key,id=id,index=index,cue=cue,guid=(cue.target or cue.prep) and UnitGUID('target'),
-    at=math.max(now+(cue.delay or 0),(last[key] or -10)+3)}
+    early=soon,at=math.max(now+(soon and 0 or cue.delay or 0),(last[key] or -10)+3)}
   if not scheduled then
     scheduled=true
     C_Timer.After(0.05,voiceTick)
   end
 end
 
+-- Recover a missed WA callback only while the installed voice condition is
+-- actually active. A removed condition or an unloaded tracker stays silent.
+local borders={}
+local function mark(region,on)
+  local lines=borders[region]
+  if not lines and on and region.CreateTexture then
+    lines={}
+    for _,edge in ipairs({'TOP','BOTTOM','LEFT','RIGHT'}) do
+      local t=region:CreateTexture(nil,'OVERLAY',nil,6)
+      t:SetColorTexture(1,.60,.10,1)
+      if edge=='TOP' or edge=='BOTTOM' then
+        t:SetPoint(edge..'LEFT',region,edge..'LEFT');t:SetPoint(edge..'RIGHT',region,edge..'RIGHT');t:SetHeight(2)
+      else
+        t:SetPoint('TOP'..edge,region,'TOP'..edge);t:SetPoint('BOTTOM'..edge,region,'BOTTOM'..edge);t:SetWidth(2)
+      end
+      lines[#lines+1]=t
+    end
+    borders[region]=lines
+  end
+  if lines then for _,t in ipairs(lines) do t:SetShown(on) end end
+end
+local function modernFeedback(self,wa,defs)
+  local group=wa.GetData(defs.group.id)
+  local enabled=group and group.uid==defs.group.uid and group.reboundAura and group.reboundAura.owner=='Rebound'
+    and (group.reboundAura.version==19 or group.reboundAura.version==20 or group.reboundAura.version==defs.templateVersion)
+    and GetSpecialization() and GetSpecializationInfo(GetSpecialization())==267
+    and not wa.IsOptionsOpen() and not wa.InLoadingScreen()
+  local marked={}
+  if enabled then
+    for _,def in ipairs(defs.trackers) do
+      local key,id=def.key,def.id
+      local cue=voices[key]
+      if cue then
+        local active
+        local data=wa.GetData(id)
+        local r=data and data.uid==def.uid and data.parent==group.id and wa.IsAuraLoaded(id) and wa.GetRegion(id)
+        if r and r.toShow then
+          local state=r.states and r.states[1]
+          if state and state.show and ((cue.missing and state.active==false) or cue.prep or key=='low_mana' or key=='demonfire') then
+            marked[r]=true;mark(r,true)
+          end
+          for i,c in ipairs(data.conditions or {}) do
+            local change=c.changes and c.changes[1]
+            local code=change and change.property=='customcode' and change.value and change.value.custom
+            if code and code:find("ReboundAuras:Voice('"..key.."'",1,true) and
+              (wa.GetActiveConditions(id,'')[i] or ((key=='sacrifice' or UnitAffectingCombat('player')) and early(key,state))) then
+              active=true
+              if not seenVoice[key] and not pending[key] then self:Voice(key,id,i) end
+              break
+            end
+          end
+        end
+        if not active then seenVoice[key]=nil end
+      end
+    end
+  else
+    seenVoice={}
+  end
+  for r in pairs(borders) do if not marked[r] then mark(r,false) end end
+end
 local activeLegacy={}
 function ReboundAuras:LegacyTick()
   local wa=WeakAuras
   local defs=ReboundAuraPackages and ReboundAuraPackages[267]
+  if defs and wa and wa.InternalVersion and wa.InternalVersion()==86 and wa.GetData and wa.IsAuraLoaded
+    and wa.GetActiveConditions and wa.GetRegion then return modernFeedback(self,wa,defs) end
   if not defs or not wa or not wa.InternalVersion or wa.InternalVersion()~=26 or not wa.GetData
     or not wa.GetRegion or not wa.IsOptionsOpen or not wa.InLoadingScreen then return end
   local group=wa.GetData(defs.group.id)
@@ -368,7 +504,7 @@ function ReboundAuras:LegacyTick()
           if text and (text:GetText() or ''):match('^Soul Shards:') then part:Hide() end
         end
       end
-      local active=ours and legacyActive(wa,id,key,cue)
+      local active=ours and (key~='demonfire' or meta.version==20 or meta.version==21) and legacyActive(wa,id,key,cue)
       if active and not activeLegacy[key] then self:Voice(key,id,0) end
       activeLegacy[key]=active or nil
     end
@@ -384,7 +520,7 @@ local function prepareVoice(data,key)
     table.remove(conditions)
   end
   local active={trigger=1,variable='show',value=1}
-  if cue.missing then active={trigger=1,variable='buffed',value=0}
+  if cue.missing or key=='sacrifice' then active={trigger=1,variable='buffed',value=0}
   elseif key=='soul_shards' then active={trigger=1,variable='power',op='>=',value=5} end
   local gate=cue.prep and 'attackabletarget' or 'incombat'
   local callback=("if ReboundAuras and ReboundAuras.Voice then ReboundAuras:Voice('%s',aura_env.id,%d) end"):format(key,#conditions+1)
@@ -519,6 +655,15 @@ function ReboundAuras:ShowUI()
       body:SetText(msg)
       if opened then f:Hide() end
     end)
+    local test=ReboundUI:NewButton(f)
+    test:SetSize(130,28);test:SetPoint('BOTTOMRIGHT',-22,20);test:SetText('Test voice')
+    test:SetScript('OnClick',function()
+      self.sampleIndex=(self.sampleIndex or 0)%#samples+1
+      local result=speak(samples[self.sampleIndex])
+      test:SetText(('Test voice %d/%d'):format(self.sampleIndex,#samples))
+      print('Rebound: '..result..' / Master '..math.floor(100*(tonumber(GetCVar('Sound_MasterVolume')) or 0)+.5)..'%')
+    end)
+    self.testVoice=test
     self.frame=f; self.body=body; self.open=open
   end
   local ok,allowed,message,repair,update=pcall(self.Review,self)
@@ -549,6 +694,10 @@ function ReboundAuras:ShowUI()
       end
       detail=info..'\n\n'..detail
     end
+  end
+  self.testVoice:SetShown(defs and defs.specId==267 or false)
+  if defs and defs.specId==267 and GetCVar then
+    detail=detail..('\nVoice: Master %d%%   /   Last cue: %s'):format(math.floor(100*(tonumber(GetCVar('Sound_MasterVolume')) or 0)+.5),self.lastCue or 'none this session')
   end
   self.body:SetText(detail)
   self.open:SetText(update and 'Update WA package' or repair and 'Complete WA import' or 'Open WA import')

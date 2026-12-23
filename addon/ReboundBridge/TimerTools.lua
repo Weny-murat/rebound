@@ -129,7 +129,10 @@ hud:SetScript('OnUpdate',function(_,dt)
   if x then T.lastTarget={x,y,t} end
   if T.lastTarget then right,bottom,top=unpack(T.lastTarget)
   elseif compact.reboundHudTop then
-   right=UIParent:GetWidth()/2+320;top=compact.reboundHudTop;bottom=top-34
+   local wide=compact.unitframe and compact.unitframe.units.target.width==208
+   right=UIParent:GetWidth()/2+(wide and 358 or 320)
+   bottom=wide and compact.reboundHudCenter and compact.reboundHudCenter-22 or compact.reboundHudTop-34
+   top=bottom+(wide and 44 or 34)
   end
   if right and (bottom<130 or top>UIParent:GetHeight()-140 or right+56+231*ReboundLayout:Size('timers')/100>UIParent:GetWidth()) then
    right,bottom,top=nil,nil,nil
