@@ -115,6 +115,37 @@ local function dock(f,point,x,y,scale)
     f:SetScale(scale*UIParent:GetEffectiveScale()/f:GetParent():GetEffectiveScale())
     f:SetPoint(point,UIParent,point,x/scale,y/scale)
 end
+-- Legion uses separate secure frames for extra actions and zone spells.
+-- Keep Blizzard in charge of visibility, input, cooldowns and action IDs.
+local questOriginal={}
+local function questAnchor(f,key,on)
+    if not f or not f:GetParent() then return end
+    local c=on and ReboundLayout:MapTool(key)
+    local old=questOriginal[f]
+    if not c or not c.enabled then
+        if old then
+            f.ignoreFramePositionManager=old.ignore
+            restore(f,old)
+            questOriginal[f]=nil
+        end
+        return
+    end
+    if not old then
+        old={parent=f:GetParent(),scale=f:GetScale(),points={},ignore=f.ignoreFramePositionManager}
+        for i=1,f:GetNumPoints() do old.points[i]={f:GetPoint(i)} end
+        questOriginal[f]=old
+    end
+    f.ignoreFramePositionManager=true
+    local scale=c.size/100
+    f:ClearAllPoints()
+    f:SetScale(scale*UIParent:GetEffectiveScale()/f:GetParent():GetEffectiveScale())
+    f:SetPoint("CENTER",UIParent,"CENTER",c.x/scale,c.y/scale)
+end
+local function layoutQuest(on)
+    if InCombatLockdown() then B.pending=true;return end
+    questAnchor(ExtraActionBarFrame,"questAction",on)
+    questAnchor(ZoneAbilityFrame,"zoneAbility",on)
+end
 local oldMouse,petMouse
 local function layoutChrome()
     trim(MainMenuBarArtFrame)
@@ -307,6 +338,7 @@ function B:Refresh()
     self.pending=nil
     local on=config().standalone==true or self.binding~=nil
     if not on then
+        layoutQuest(false)
         if not self.running then return end
         for b in pairs(hiddenButtons) do setHidden(b,false) end
         for b,t in pairs(self.original) do
@@ -368,6 +400,7 @@ function B:Refresh()
     end
     layoutPet()
     layoutChrome()
+    layoutQuest(true)
     self:RefreshKeys()
     self:Paint()
 end
@@ -379,7 +412,7 @@ function B:Set(on)
     local ok,err=pcall(self.Refresh,self)
     if not ok then s.standalone=old;self:Refresh();error(err) end
 end
-local barKeys={"mainBars","extraBars","sideBar","utilityBar","petBar","stanceBar"}
+local barKeys={"mainBars","extraBars","sideBar","utilityBar","petBar","stanceBar","questAction","zoneAbility"}
 local function copyBar(value)
     if not value then return end
     local result={}
@@ -388,7 +421,7 @@ local function copyBar(value)
 end
 function B:Capture()
     local db=ReboundLayoutDB and ReboundLayoutDB[ReboundHUD:Spec()]
-    local snapshot={standalone=config().standalone==true,positions={},commands=true}
+    local snapshot={standalone=config().standalone==true,positions={},commands=true,quest=true}
     for _,key in ipairs(barKeys) do snapshot.positions[key]=copyBar(db and db[key]) end
     return snapshot
 end
@@ -398,7 +431,7 @@ function B:Restore(snapshot)
     ReboundLayoutDB=ReboundLayoutDB or {}
     ReboundLayoutDB[id]=ReboundLayoutDB[id] or {}
     for i,key in ipairs(barKeys) do
-        if i<=4 or snapshot.commands then ReboundLayoutDB[id][key]=copyBar(snapshot.positions[key]) end
+        if i<=4 or (i<=6 and snapshot.commands) or snapshot.quest then ReboundLayoutDB[id][key]=copyBar(snapshot.positions[key]) end
     end
     self:Set(snapshot.standalone)
 end
@@ -538,19 +571,33 @@ local function settle()
             local c=ReboundLayout:MapTool(key)
             f:ClearAllPoints();f:SetPoint("CENTER",UIParent,"CENTER",c.x,c.y)
         end
-        layoutChrome();layoutPet()
+        layoutChrome();layoutPet();layoutQuest(true)
     end
     if ReboundTrackers then ReboundTrackers:Refresh() end
 end
 local function queueLayout()
     if not queued and C_Timer then queued=true;C_Timer.After(.15,settle) end
 end
+local watchedQuest={}
+local function watchQuest(f)
+    if not f or watchedQuest[f] then return end
+    watchedQuest[f]=true
+    f:HookScript("OnShow",function()if B.running then queueLayout() end end)
+end
+events:RegisterEvent("UPDATE_EXTRA_ACTIONBAR")
 for _,e in ipairs({"UPDATE_SHAPESHIFT_FORMS","UNIT_EXITED_VEHICLE","PET_BATTLE_CLOSE","PLAYER_LEVEL_UP","UPDATE_FACTION","UNIT_PET"}) do
     events:RegisterEvent(e)
 end
 for _,e in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED",
     "PLAYER_SPECIALIZATION_CHANGED","UPDATE_BINDINGS","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do events:RegisterEvent(e) end
 events:SetScript("OnEvent",function(_,e,unit)
+    if e=="PLAYER_ENTERING_WORLD" or e=="UPDATE_EXTRA_ACTIONBAR" then
+        watchQuest(ExtraActionBarFrame);watchQuest(ZoneAbilityFrame)
+        if e=="UPDATE_EXTRA_ACTIONBAR" then
+            if B.running then layoutQuest(true) end
+            return
+        end
+    end
     if e=="PLAYER_SPECIALIZATION_CHANGED" and unit and unit~="player" then return end
     if (e=="UNIT_EXITED_VEHICLE" or e=="UNIT_PET") and unit~="player" then return end
     if e=="UPDATE_SHAPESHIFT_FORMS" or e=="UNIT_PET" or e=="UNIT_EXITED_VEHICLE" or e=="PET_BATTLE_CLOSE" or e=="PLAYER_LEVEL_UP" or e=="UPDATE_FACTION" then

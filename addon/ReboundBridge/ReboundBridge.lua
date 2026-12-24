@@ -22,6 +22,7 @@ function ReboundUI:Button(b)
 end
 function ReboundUI:NewButton(parent)
  local b=CreateFrame('Button',nil,parent);self:Button(b)
+ b:EnableMouse(true);b:RegisterForClicks('LeftButtonUp')
  b:HookScript('OnShow',function()self:MenuIcon(b,b:GetText())end);return b
 end
 function ReboundUI:MenuIcon(b,label)
@@ -501,7 +502,19 @@ SLASH_REBOUNDBRIDGE1='/rb'
 SLASH_REBOUNDBRIDGE2='/rebound'
 SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
+  if (command=='keep' or command=='cancel') and ReboundPreferences then
+    if not ReboundPreferences.deadline then print('Rebound: no appearance preview is active.');return end
+    if command=='keep' then ReboundPreferences:Keep() else ReboundPreferences:Cancel() end
+    return
+  end
   if command=='lock' and ReboundHUD then ReboundHUD:Commit();return end
+  if command=='compact' and ReboundPreferences then ReboundPreferences:CompactPreview();return end
+  if (command=='quest' or command=='zone') and ReboundHUD then
+    if InCombatLockdown() then print('Rebound: leave combat before moving quest buttons.');return end
+    if not ReboundBars.running then print('Rebound: enable bars from /rb first.');return end
+    local zone=command=='zone' or (ZoneAbilityFrame and ZoneAbilityFrame:IsVisible() and not (ExtraActionBarFrame and ExtraActionBarFrame:IsVisible()))
+    ReboundHUD:Unlock(zone and 'zoneAbility' or 'questAction');return
+  end
   local page=({settings="Display",chat="Chat",skins="Skins",profiles="Profiles",plates="Combat"})[command]
   if page and ReboundPreferences then ReboundPreferences:Open(page);return end
   if command=='tools' and ReboundNativeWorkspace then ReboundNativeWorkspace:ShowTools();return end

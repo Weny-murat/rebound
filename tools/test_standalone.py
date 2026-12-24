@@ -90,6 +90,11 @@ for bar,n in ipairs({'ActionButton','MultiBarBottomRightButton','MultiBarBottomL
  end
 end
 CreateFrame('Frame','PetActionBarFrame',UIParent):EnableMouse(true)
+for _,name in ipairs({'ExtraActionBarFrame','ZoneAbilityFrame'})do
+ local f=CreateFrame('Frame',name,UIParent)
+ f:SetSize(52,52);f:SetPoint('CENTER',0,-200);f.secure=true
+end
+ZoneAbilityFrame:Hide()
 SlidingActionBarTexture0=PetActionBarFrame:CreateTexture()
 for i=1,10 do
  local b=CreateFrame('Button','PetActionButton'..i,PetActionBarFrame)
@@ -104,6 +109,14 @@ lua.execute("""
 local B,H,T=ReboundBars,ReboundHUD,ReboundTrackers
 assert(not ElvUI)
 B:Set(true)
+assert(ExtraActionBarFrame.x>=230 and ZoneAbilityFrame.x>=ExtraActionBarFrame.x+68)
+assert(ExtraActionBarFrame.ignoreFramePositionManager and not ZoneAbilityFrame:IsShown())
+combat=true
+B.events:OnEvent('UPDATE_EXTRA_ACTIONBAR')
+assert(B.pending)
+combat=false
+B.events:OnEvent('PLAYER_REGEN_ENABLED')
+assert(not B.pending)
 assert(MainMenuBarLeftEndCap.alpha==0 and MainMenuBarArtFrame.art.alpha==0)
 assert(not MainMenuBar.mouse and MainMenuBarArtFrame:IsVisible())
 assert(MainMenuExpBar.scale<.5 and MainMenuExpBar.y<ReputationWatchBar.y)
@@ -147,6 +160,8 @@ B:Bind();pad:OnEnter();B.panel:OnKeyDown('G')
 combat=true;B.events:OnEvent('PLAYER_REGEN_DISABLED');assert(not B.binding and not keys.G)
 combat=false;B.events:OnEvent('PLAYER_REGEN_ENABLED')
 local s=B:Capture();B:Set(false)
+assert(ExtraActionBarFrame.x==0 and ExtraActionBarFrame.y==-200 and not ExtraActionBarFrame.ignoreFramePositionManager)
+assert(ZoneAbilityFrame.x==0 and not ZoneAbilityFrame:IsShown())
 assert(MainMenuBarLeftEndCap.alpha==.65 and MainMenuBarArtFrame.art.alpha==1 and MainMenuBar.mouse)
 assert(MainMenuExpBar.scale==1 and MainMenuExpBar.x==88 and MainMenuBarBackpackButton.x==88)
 assert(not B.running and B:Button(2,1):GetParent()==MultiBarBottomRightButtonParent and B:Button(2,1).x==27)
@@ -381,8 +396,11 @@ lua.execute("""
 function ReboundGuide:WorkspaceCoverage()return {text="check"} end
 function ReboundGuide:SelectCompact(restore)ReboundBars:Set(not restore)end
 local ui,H=ReboundNativeWorkspace,ReboundHUD
+local methods=getmetatable(UIParent).__index
+function methods:RegisterForClicks(event)self.clickEvent=event end
 ui:Show()
 local q=ReboundQuickMenu
+assert(q.settings.mouse and q.settings.clickEvent=='LeftButtonUp')
 assert(q.unlock.visible and q.bars.text=='Restore bars')
 q.bars:OnClick();assert(q.bars.text=='Enable bars' and not ReboundBars.running)
 q.bars:OnClick();assert(q.bars.text=='Restore bars' and ReboundBars.running)
@@ -439,6 +457,17 @@ local anchor,urgent=BigWigsAnchor,BigWigsEmphasizeAnchor
 local ax,ay,ux,uy=anchor.x,anchor.y,urgent.x,urgent.y
 local function drag(k,x,y)
  local f=H.handles[k];f:OnDragStart();f.x=x;f.y=y;f:OnDragStop()
+end
+do
+ local oldX,oldZone=ExtraActionBarFrame.x,ZoneAbilityFrame.x
+ H:Unlock('questAction');drag('questAction',-272,96);H:Close()
+ assert(ExtraActionBarFrame.x==oldX)
+ H:Unlock('questAction');drag('questAction',-272,96)
+ local expected=H.draft.questAction.x
+ H:Commit()
+ assert(math.abs(ExtraActionBarFrame.x-expected)<.01 and expected<0 and ZoneAbilityFrame.x==oldZone)
+ H:Unlock('zoneAbility');drag('zoneAbility',300,160);H:Commit()
+ assert(ZoneAbilityFrame.x~=oldZone and not ZoneAbilityFrame:IsShown())
 end
 H:Unlock();drag('bwNormal',-450,149);assert(anchor.x==ax and anchor.y==ay)
 H:Close();assert(anchor.x==ax and not ReboundLayoutDB[267].bwNormal)
@@ -562,6 +591,8 @@ print('PASS: native bars, staged bindings, combat, casts, buffs, ICD, raid opt-i
 for file in ('LayoutProfiles','Appearance','Preferences'):
     assert file+'.lua' in toc
     lua.execute((addon/(file+'.lua')).read_text(encoding='utf8'))
+    if file=='Appearance':
+        lua.execute('appearanceTicker=watcher')
 lua.execute("""
 local ui,H,P,L=ReboundNativeWorkspace,ReboundHUD,ReboundPreferences,ReboundProfiles
 spec=267;UIParent:SetSize(1920,1080)
@@ -583,7 +614,21 @@ local writes=0
 function GetCVar(k)return vars[k]end
 function SetCVar(k,v)writes=writes+1;vars[k]=tostring(v)end
 ChatFrame1=CreateFrame('Frame',nil,UIParent)
-ChatTypeInfo={PARTY={colorNameByClass=false}}
+ChatTypeInfo={PARTY={id=1,colorNameByClass=false},INSTANCE_CHAT={id=2},GUILD={id=3},
+ WHISPER_INFORM={id=4},CHANNEL2={id=5},LOOT={id=6},RAID_WARNING={id=7}}
+function m:SetMaxLines(n)self.maxLines=n end
+function m:SetFading()end
+function m:SetHyperlinksEnabled()end
+function m:ScrollToBottom()end
+function m:GetNumMessages()return #(self.messages or {})end
+function m:AddMessage(msg,r,g,b,id)
+ self.messages=self.messages or {}
+ table.insert(self.messages,{msg,r,g,b,id})
+ if self.maxLines and #self.messages>self.maxLines then table.remove(self.messages,1) end
+end
+function m:GetMessageInfo(i)return unpack(self.messages[i]) end
+function m:Clear()self.messages={} end
+ChatFrame1:AddMessage("prior",1,1,1,1)
 local prefix
 function ChatFrame_OpenChat(s)prefix=s end
 watcher:OnEvent('PLAYER_ENTERING_WORLD')
@@ -601,11 +646,43 @@ assert(writes==0)
 panel.tabs[2]:OnClick();panel.rows[1].value:OnClick();panel.rows[8].right:OnClick()
 assert(P.draft.channels=='WSPRIG')
 panel.preview:OnClick()
+assert(not panel.visible and P.prompt.visible and P.prompt.keep.mouse and P.prompt.cancel.mouse)
+assert(P.prompt.keep.clickEvent=='LeftButtonUp' and P.prompt.cancel.clickEvent=='LeftButtonUp')
 assert(P.deadline and UIParent.scale==.98 and vars.ffxGlow=='0' and ChatTypeInfo.PARTY.colorNameByClass)
 for _,b in ipairs(objects)do if b.text=='P' and b.visible and b.w==27 then b:OnClick() end end
 assert(prefix=='/p ')
+do
+ local tabs,streams={},{}
+ for _,b in ipairs(objects)do
+  if b.dot and b.mark then tabs[b.text]=b end
+  if b.kind=='ScrollingMessageFrame' and b.parent==ChatFrame1 then streams[#streams+1]=b end
+ end
+ assert(#streams==5 and tabs.All.mark.visible)
+ tabs.Group:OnClick()
+ local function current()
+  for _,v in ipairs(streams)do if v.visible then return v end end
+ end
+ assert(current():GetMessageInfo(1)=='prior')
+ for i=2,7 do ChatFrame1:AddMessage('line'..i,1,1,1,i) end
+ assert(current():GetNumMessages()==3 and current():GetMessageInfo(3)=='line7')
+ assert(tabs.Guild.dot.visible)
+ for key,id in pairs({Guild=3,Whisper=4,World=5,Loot=6})do
+  tabs[key]:OnClick()
+  assert(current():GetNumMessages()==1 and current():GetMessageInfo(1)=='line'..id and not tabs[key].dot.visible)
+ end
+ tabs.All:OnClick();assert(not current() and ChatFrame1:GetNumMessages()==7)
+end
 P.deadline=99;P:Countdown()
 assert(not P.deadline and UIParent.scale==1 and vars.ffxGlow=='1' and not ChatTypeInfo.PARTY.colorNameByClass)
+assert(not P.prompt.visible and panel.visible)
+P:CompactPreview();ui:Show()
+assert(not P.deadline and not panel.visible and not P.prompt.visible and ReboundQuickMenu.visible)
+ReboundQuickMenu.settings:OnClick()
+assert(panel.visible and not ReboundQuickMenu.visible)
+assert(H:MatteClass('PRIEST'))
+P.draft.matteFrames=false;P:Preview()
+assert(not H:MatteClass('PRIEST'))
+P.prompt.cancel:OnClick();assert(H:MatteClass('PRIEST'))
 assert(not ReboundSettings.pendingGlow)
 P:Open('Skins')
 GameTooltip=CreateFrame('Frame',nil,UIParent)
@@ -613,9 +690,10 @@ local last=#objects
 P.draft.tooltip=true;P:Preview()
 local border=objects[last+1]
 assert(border and border.parent==GameTooltip and border.visible)
-P:Cancel();assert(not border.visible)
+P.prompt.cancel:OnClick();assert(not border.visible and not P.prompt.visible)
 GameTooltip=nil
-P:Open('Chat');P.draft.chat=true;P:Preview();P:Keep()
+P:Open('Chat');P.draft.chat=true;P:Preview();P.prompt.keep:OnClick()
+assert(not P.prompt.visible and not P.deadline)
 assert(ReboundLayoutDB.appearance[267].chat and P.current.chat)
 P:Open();P.glow='0';P:Preview()
 combat=true;watcher:OnEvent('PLAYER_REGEN_DISABLED')
@@ -643,6 +721,128 @@ assert(ReboundBars:Included(1,1) and ActionButton1.alpha==1 and keys.Q==savedKey
 spec=253;H:Event('PLAYER_SPECIALIZATION_CHANGED','player')
 watcher:OnEvent('PLAYER_SPECIALIZATION_CHANGED','player')
 assert(not P.current.chat)
+do
+ local frames={}
+ function m:SetBlendMode(mode)self.blend=mode end
+ function m:SetDesaturated(v)self.desaturated=v end
+ function m:SetTexture(t)self.texture=t end
+ function m:GetFrameStrata()return self.strata or 'MEDIUM' end
+ function m:SetFrameStrata(v)self.strata=v end
+ function m:GetFrameLevel()return self.frameLevel or 7 end
+ function m:SetFrameLevel(n)self.frameLevel=n end
+ local sorted=0
+ function SortBags()sorted=sorted+1 end
+ function GetContainerItemInfo(bag,id)
+  if bag==0 and id==1 then return 1,1,false,4,nil,nil,'item:100' end
+  if bag==1 and id==2 then return 2,2,false,0,nil,nil,'item:200' end
+ end
+ function GetItemInfo(link)
+  if link=='item:100' then return 'Ring',link,4,810,nil,'Armor','Other',1,'INVTYPE_FINGER',1,30 end
+  return 'Stone',link,0,1,nil,'Trash','Other',20,'',1,25
+ end
+ function GetDetailedItemLevelInfo()return 860 end
+ function GetItemQualityColor()return .7,.3,.9 end
+ function GetMoney()return 123 end
+ function GetCoinTextureString(n)return tostring(n)end
+ function ReboundUI:Input()end
+ function m:SetMaxLetters()end
+ function m:SetFontObject()end
+ function m:SetAutoFocus()end
+ function m:ClearFocus()end
+ ChatFrame1Tab=CreateFrame('Frame',nil,UIParent)
+ ChatFrame1EditBox=CreateFrame('Frame',nil,UIParent);ChatFrame1EditBox:Hide()
+ function ChatFrame1:AtBottom()return self.scrolled end
+ function ChatFrame1:ScrollToBottom()self.scrolled=true end
+ function m:GetID()return self.id end
+ function m:GetName()return self.testName end
+ function m:IsMouseEnabled()return self.mouse~=false end
+ function m:EnableMouse(v)self.mouse=v end
+ function m:GetChildren()return self.control end
+ for i=1,5 do
+  local name='ContainerFrame'..i
+  local f=CreateFrame('Frame',name,UIParent)
+  f.id=i-1;f.testName=name;frames[f.id]=f
+  f.control=CreateFrame('Button',nil,f)
+  f.art=CreateFrame('Texture',nil,f)
+  for j=1,16 do
+   local b=CreateFrame('Button',name..'Item'..j,f)
+   b.id=17-j;b.testName=name..'Item'..j;b:SetSize(36,36);b:SetPoint('CENTER',17,24)
+  end
+  f:Hide()
+ end
+ function IsBagOpen(id)return frames[id]:IsShown()end
+ function OpenBag(id)
+  local f=frames[id]
+  if not f:IsShown() then f:Show();if f.OnShow then f:OnShow() end end
+ end
+ function CloseBag(id)frames[id]:Hide()end
+ function GetContainerNumSlots()return 16 end
+ function GetContainerNumFreeSlots()return 4 end
+ ChatFrame1:SetSize(410,175);ChatFrame1:SetPoint('CENTER',66,77)
+ frames[0]:SetAlpha(.32)
+ OpenBag(0);P:CompactPreview()
+ assert(frames[0].alpha==1)
+ local art,stack
+ for _,o in ipairs(objects)do
+  if o.parent==ReboundInventory and o.image then
+   if o.image.texture==1 then art=o elseif o.image.texture==2 then stack=o end
+  end
+ end
+ assert(art and art.image.visible and art.image.blend=='BLEND' and art.image.alpha==1 and not art.match.visible)
+ assert(art.level.text=='860' and stack.count.text=='2')
+ assert(art:GetFrameLevel()>ReboundInventory:GetFrameLevel() and art.label:GetFrameLevel()>art:GetFrameLevel())
+ assert(not art.mouse and not art.cd.mouse and not art.label.mouse)
+ assert(P.deadline and P.current.compactChat and ChatFrame1.x==26 and ChatFrame1.y==58)
+ assert(IsBagOpen(4) and ReboundInventory:IsShown() and frames[4].alpha==1)
+ assert(ReboundInventory:IsShown() and ReboundInventory.free.text=='20 / 80 free')
+ assert(ReboundInventory:GetFrameStrata()=='FULLSCREEN' and not ReboundInventory.mouse)
+ for _,control in ipairs({ReboundInventory.search,ReboundInventory.sort,ReboundInventory.filterButton,ContainerFrame1Item16,ContainerFrame5Item1})do
+  assert(control:GetFrameStrata()=='FULLSCREEN' and control:GetFrameLevel()>ReboundInventory:GetFrameLevel())
+ end
+ assert(ReboundInventory.summary.text=='Junk  50' and ReboundInventory.gold.text=='123')
+ ReboundInventory.search:SetText('860');ReboundInventory.search:OnTextChanged()
+ P:Apply(P.current)
+ assert(ReboundInventory.summary.text=='1 matches')
+ assert(art.match.visible)
+ ReboundInventory.filterButton:OnClick();P:Apply(P.current)
+ assert(ReboundInventory.filter=='Gear' and ReboundInventory.summary.text=='1 matches')
+ ReboundInventory.filterButton:OnClick();P:Apply(P.current)
+ assert(ReboundInventory.filter=='Junk' and ReboundInventory.summary.text=='0 matches')
+ assert(not art.match.visible and art.image.visible and art.image.alpha==1)
+ ReboundInventory.filterButton:OnClick();assert(not ReboundInventory.filter)
+ ReboundInventory.sort:OnClick();assert(sorted==0)
+ for _,b in ipairs(objects)do if b.text=='Latest' and b.visible then b:OnClick() end end
+ assert(ChatFrame1.scrolled)
+ assert(ContainerFrame1Item16.parent==frames[0] and ContainerFrame1Item16.x~=17)
+ assert(frames[0].art.alpha==0 and not frames[0].mouse)
+ BankFrame=CreateFrame('Frame',nil,UIParent);P:Apply(P.current)
+ assert(not ReboundInventory:IsShown() and frames[0].art.alpha==1 and frames[0].mouse)
+ assert(frames[0].alpha==.32 and not art.visible)
+ frames[0]:SetAlpha(1)
+ assert(ContainerFrame1Item16:GetFrameStrata()=='MEDIUM' and ContainerFrame1Item16:GetFrameLevel()==7)
+ BankFrame:Hide();P:Apply(P.current)
+ CloseBag(0);P:Apply(P.current)
+ assert(not IsBagOpen(4) and not ReboundInventory:IsShown())
+ -- Opening with B, a bag button or ToggleAllBags takes one render tick,
+ -- even at 240 FPS. No native artwork on the first paint.
+ for _,id in ipairs({0,3,0}) do
+  OpenBag(id)
+  assert(frames[id].alpha==0)
+  if id==3 then for j=0,4 do OpenBag(j) end end
+  appearanceTicker:OnUpdate(.004)
+  assert(ReboundInventory:IsShown())
+  for j=0,4 do assert(frames[j].alpha==1 and frames[j].art.alpha==0) end
+  CloseBag(id);appearanceTicker:OnUpdate(.004)
+  assert(not ReboundInventory:IsShown() and not IsBagOpen(4))
+ end
+ BankFrame:Show();OpenBag(0);assert(frames[0].alpha==1);CloseBag(0);BankFrame:Hide()
+ combat=true;OpenBag(0);assert(frames[0].alpha==1);CloseBag(0);combat=false
+ OpenBag(0);assert(frames[0].alpha==0)
+ P:Cancel()
+ assert(frames[0].alpha==1 and frames[0].art.alpha==1)
+ assert(ChatFrame1.x==66 and ChatFrame1.y==77 and ChatFrame1.w==410)
+ assert(ContainerFrame1Item16.x==17 and ContainerFrame1Item16:GetScale()==1)
+end
 assert(L:Preview(source,'All'));H:Close()
 for id in pairs(ReboundAuraPackages) do
  spec=id;H:Event('PLAYER_SPECIALIZATION_CHANGED','player')

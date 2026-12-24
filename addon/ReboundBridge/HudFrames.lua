@@ -5,11 +5,32 @@ local floor, min, max = math.floor, math.min, math.max
 local white = "Interface/Buttons/WHITE8X8"
 local textures = {Flat=white, Classic="Interface/TargetingFrame/UI-StatusBar"}
 local fonts = {Arial="Fonts/ARIALN.TTF",Friz="Fonts/FRIZQT__.TTF"}
-local colors = {
+local original = {
     Mint={.36,.69,.60}, Sky={.36,.59,.77}, Gold={.85,.69,.41},
     Violet={.61,.52,.76}, Rose={.78,.44,.48}, Grey={.55,.62,.67},
 }
-H.colors = colors
+local soft = {
+    Mint={.34,.55,.50}, Sky={.35,.50,.63}, Gold={.76,.62,.40},
+    Violet={.53,.46,.63}, Rose={.64,.39,.41}, Grey={.47,.54,.58},
+}
+-- Keep Demon Hunter violet distinct from Warlock blue and Paladin rose.
+local classFills = {
+    DEATHKNIGHT={.55,.25,.30}, DEMONHUNTER={.44,.25,.62},
+    DRUID={.59,.39,.24}, HUNTER={.43,.54,.31},
+    MAGE={.29,.51,.59}, MONK={.24,.53,.43},
+    PALADIN={.58,.39,.48}, PRIEST={.55,.56,.58},
+    ROGUE={.58,.53,.29}, SHAMAN={.25,.39,.58},
+    WARLOCK={.36,.41,.60}, WARRIOR={.53,.44,.34},
+}
+local colors=soft
+H.colors=colors
+function H:SetMatteFrames(enabled)
+    colors=enabled and soft or original
+    self.colors=colors
+end
+function H:MatteClass(token)
+    if colors==soft then return classFills[token] end
+end
 H.order = {"resource","player","target","focus","pet","targettarget","boss","party","raid"}
 H.types = {
     resource={label="Resource", w=240,h=16,x=0,y=-92},
@@ -280,10 +301,11 @@ local function paintUnit(f,c,sample)
     -- Reuse the last set of values. In a full raid most buttons stay unchanged.
     if not sample then
         local last=f.last
-        if last and f.guid==guid and last.hp==hp and last.total==total and last.name==name
+        if last and last.palette==colors and f.guid==guid and last.hp==hp and last.total==total and last.name==name
           and last.kind==kind and last.power==power and last.cap==cap
           and last.state==state and last.hostile==hostile and last.strip==strip then return end
         last=last or {}
+        last.palette=colors
         last.hp,last.total,last.name,last.kind=hp,total,name,kind
         last.power,last.cap,last.state,last.hostile,last.strip=power,cap,state,hostile,strip
         f.last=last
@@ -291,7 +313,9 @@ local function paintUnit(f,c,sample)
     local _,class=UnitClass(sample and "player" or u)
     local classColor=class and RAID_CLASS_COLORS[class]
     if c.color=="Class" and classColor and (sample or UnitIsPlayer(u)) then
-        f.health:SetVertexColor(.12+classColor.r*.51,.14+classColor.g*.51,.15+classColor.b*.51)
+        local tint=H:MatteClass(class)
+        if tint then f.health:SetVertexColor(unpack(tint))
+        else f.health:SetVertexColor(.12+classColor.r*.51,.14+classColor.g*.51,.15+classColor.b*.51) end
     else
         local col=colors[c.color] or (hostile and colors.Rose or colors.Mint)
         f.health:SetVertexColor(col[1]*.75,col[2]*.75,col[3]*.75)
@@ -300,7 +324,8 @@ local function paintUnit(f,c,sample)
     if f.playerFrame then f.health:SetHeight(c.h-2*c.border-strip) end
     if strip>0 then
         local p=PowerBarColor[kind] or PowerBarColor.MANA
-        f.power:SetVertexColor(.15+p.r*.59,.16+p.g*.59,.17+p.b*.59)
+        if colors==soft then f.power:SetVertexColor(.20+p.r*.39,.24+p.g*.39,.27+p.b*.39)
+        else f.power:SetVertexColor(.15+p.r*.59,.16+p.g*.59,.17+p.b*.59) end
         fill(f.power,f.inner,power/cap)
     else f.power:Hide() end
     if c.portrait and guid~=f.guid then SetPortraitTexture(f.face,sample and "player" or u) end

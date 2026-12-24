@@ -597,7 +597,7 @@ function ui:ShowTools()
  ReboundPlanner:Draft()
  if not frame then
   frame=CreateFrame('Frame','ReboundNativeWorkspaceFrame',UIParent);self.frame=frame
-  frame:SetSize(940,660);frame:SetPoint('CENTER');frame:SetFrameStrata('DIALOG');frame:EnableMouse(true);frame:SetClampedToScreen(true);ReboundUI:Panel(frame)
+  frame:SetSize(940,660);frame:SetPoint('CENTER');frame:SetFrameStrata('FULLSCREEN_DIALOG');frame:EnableMouse(true);frame:SetClampedToScreen(true);ReboundUI:Panel(frame)
   local title=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightLarge');title:SetPoint('TOPLEFT',20,-18);title:SetText('REBOUND / CONTROL CENTER   |cff90aaba'..(GetAddOnMetadata and GetAddOnMetadata('ReboundBridge','Version') or '')..'|r')
   status=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight');status:SetPoint('TOPLEFT',20,-58);status:SetSize(900,48);status:SetJustifyH('LEFT')
   local function button(text,x,y,w,fn)
@@ -666,28 +666,36 @@ function ui:ShowTools()
  review=nil;restoring=false;scroll:Hide();apply:SetText('Add missing')
  if GetScreenWidth then frame:SetScale(math.min(1,(GetScreenWidth()-40)/940,(GetScreenHeight()-40)/660)) end
  status:SetText('Add missing keeps existing actions and keys. Start fresh previews an action key reset.')
- self:Refresh();frame:Show()
+ self:Refresh();frame:Show();frame:Raise()
 end
 -- Keep planning, imports and recovery off the everyday layout menu.
 function ui:Show()
  if not ReboundBars or not ReboundHUD or not ReboundHUD.Unlock then return self:ShowTools() end
  if InCombatLockdown() or ReboundBars.binding then return end
+ if ReboundPreferences then
+  if ReboundPreferences.deadline then ReboundPreferences:Cancel() end
+  if ReboundPreferences.panel then ReboundPreferences.panel:Hide() end
+  if ReboundPreferences.box then ReboundPreferences.box:Hide() end
+ end
  if frame then frame:Hide() end
  if ReboundBridgeFrame then ReboundBridgeFrame:Hide() end
  if ReboundHUD.draft then ReboundHUD:Unlock();return end
  local p=ReboundQuickMenu
  if not p then
   p=CreateFrame('Frame','ReboundQuickMenu',UIParent)
-  p:SetSize(318,260);p:SetPoint('CENTER');p:SetFrameStrata('DIALOG')
-  p:EnableMouse(true);p:SetClampedToScreen(true);p:SetMovable(true);p:RegisterForDrag('LeftButton')
-  p:SetScript('OnDragStart',function()p:StartMoving()end)
-  p:SetScript('OnDragStop',function()p:StopMovingOrSizing()end)
+  p:SetSize(318,260);p:SetPoint('CENTER');p:SetFrameStrata('FULLSCREEN_DIALOG')
+  p:EnableMouse(true);p:SetClampedToScreen(true);p:SetMovable(true)
+  local grip=CreateFrame('Frame',nil,p)
+  grip:SetPoint('TOPLEFT');grip:SetSize(275,38);grip:EnableMouse(true);grip:RegisterForDrag('LeftButton')
+  grip:SetScript('OnDragStart',function()p:StartMoving()end)
+  grip:SetScript('OnDragStop',function()p:StopMovingOrSizing()end)
   ReboundUI:Panel(p)
   local title=p:CreateFontString(nil,'OVERLAY','GameFontNormalLarge')
   title:SetPoint('TOPLEFT',16,-14);title:SetText('REBOUND')
   local close=ReboundUI:NewButton(p);close:SetPoint('TOPRIGHT',-6,-7);ReboundUI:Close(close,p)
   local function choice(key,label,x,y,w,fn)
    local b=ReboundUI:NewButton(p)
+   b:SetFrameLevel(p:GetFrameLevel()+5);b:EnableMouse(true);b:RegisterForClicks('LeftButtonUp')
    b:SetPoint('TOPLEFT',x,-y);b:SetSize(w,32);b:SetText(label)
    b:SetScript('OnClick',function()
     if InCombatLockdown() then return end
@@ -711,7 +719,7 @@ function ui:Show()
   p:SetScript('OnEvent',function()p:Hide()end)
  end
  p.bars:SetText(ReboundBars.running and 'Restore bars' or 'Enable bars')
- p:Show()
+ p:Show();p:Raise()
 end
 function ReboundPlanner:Show()ui:Show()end
 

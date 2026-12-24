@@ -1,11 +1,12 @@
 -- No installer runs on login. Changes are staged and require an explicit Keep.
 local P=ReboundPreferences
 P.sections={
-    Chat="chat opacity hover font classes chatLock copy channels S W P R I G",
-    Skins="tooltip map bags menu bw dbm details skada wa",
+    Display="matteFrames",
+    Chat="chat compactChat chatGroups opacity hover font classes chatLock copy channels S W P R I G",
+    Skins="tooltip map bags unified menu bw dbm details skada wa",
     Combat="plates plateWidth plateHeight party iconSize order kick defensive dispel groupEffects effectSize",
 }
-local defaults={chat=false,opacity=45,hover=true,font=13,chatLock=false,classes=true,copy=true,
+local defaults={matteFrames=true,chat=false,compactChat=false,chatGroups=true,unified=false,opacity=45,hover=true,font=13,chatLock=false,classes=true,copy=true,
     channels="SWPRIG",S=true,W=true,P=true,R=true,I=true,G=true,party=false,kick=true,
     defensive=true,dispel=true,order="kick defensive dispel",iconSize=22,
     groupEffects=false,effectSize=16,plates=false,plateWidth=118,plateHeight=14,tooltip=false,map=false,bags=false,menu=false,
@@ -31,6 +32,7 @@ local function busy()
 end
 local function button(parent,x,y,w,label,fn)
     local b=ReboundUI:NewButton(parent)
+    b:SetFrameLevel(parent:GetFrameLevel()+5);b:EnableMouse(true);b:RegisterForClicks("LeftButtonUp")
     b:SetPoint("TOPLEFT",x,-y);b:SetSize(w,26);b:SetText(label)
     b:SetScript("OnClick",fn)
     return b
@@ -43,9 +45,12 @@ end
 local function window(w,h)
     local p=CreateFrame("Frame",nil,UIParent)
     p:SetSize(w,h);p:SetPoint("CENTER");p:SetFrameStrata("FULLSCREEN_DIALOG")
-    p:SetMovable(true);p:EnableMouse(true);p:SetClampedToScreen(true);p:RegisterForDrag("LeftButton")
-    p:SetScript("OnDragStart",function()p:StartMoving()end)
-    p:SetScript("OnDragStop",function()p:StopMovingOrSizing()end)
+    p:SetMovable(true);p:EnableMouse(true);p:SetClampedToScreen(true)
+    local grip=CreateFrame("Frame",nil,p)
+    grip:SetPoint("TOPLEFT");grip:SetSize(w-55,38)
+    grip:EnableMouse(true);grip:RegisterForDrag("LeftButton")
+    grip:SetScript("OnDragStart",function()p:StartMoving()end)
+    grip:SetScript("OnDragStop",function()p:StopMovingOrSizing()end)
     ReboundUI:Panel(p)
     p:Hide()
     return p
@@ -93,6 +98,7 @@ local function stopSample(self)
 end
 function P:Cancel()
     stopSample(self)
+    if self.prompt then self.prompt:Hide() end
     if self.deadline then
         self.deadline=nil
         if InCombatLockdown() then self.pending=true;return end
@@ -106,7 +112,7 @@ function P:Countdown()
         self:Cancel()
         self:Open(self.page)
         self.panel.status:SetText("Preview expired. Previous settings restored.")
-    else self.panel.status:SetText("Keep these changes? Automatic restore in "..remain.." s.") end
+    else self.prompt.status:SetText("Preview  "..remain.." s") end
 end
 function P:Preview()
     if busy() or self.deadline then return end
@@ -129,7 +135,18 @@ function P:Preview()
         end
     end)
     if not ok then self:Cancel();self.panel.status:SetText(tostring(err));return end
-    self:Render()
+    if not self.prompt then
+        local bar=CreateFrame("Frame",nil,UIParent)
+        self.prompt=bar
+        bar:SetSize(370,46);bar:SetPoint("TOP",UIParent,"TOP",0,-28)
+        bar:SetFrameStrata("FULLSCREEN_DIALOG");bar:SetClampedToScreen(true)
+        ReboundUI:Panel(bar)
+        bar.status=text(bar,12,16,108)
+        bar.keep=button(bar,122,10,134,"Keep changes",function()self:Keep()end)
+        bar.cancel=button(bar,262,10,98,"Cancel",function()self:Cancel()end)
+    end
+    self.panel:Hide()
+    self.prompt:Show();self.prompt:Raise()
     self:Countdown()
 end
 function P:Keep()
@@ -169,6 +186,7 @@ function P:Keep()
     elseif self.inherit then db[index]=nil
     elseif changed then db[index]=copy(self.draft) end
     self.deadline=nil;self.before=nil
+    self.prompt:Hide()
     self.panel:Hide()
 end
 local tabs={"Display","Chat","Skins","Combat","Profiles"}
@@ -189,8 +207,8 @@ local function build()
         end)
     end
     p.note=text(p,17,82,493)
-    for i=1,14 do
-        local y=113+(i-1)*28
+    for i=1,15 do
+        local y=113+(i-1)*26.5
         local row={label=text(p,18,y+7,240)}
         p.rows[i]=row
         row.left=button(p,262,y,32,"-",function()row.action(-1)end)
@@ -206,7 +224,7 @@ local function build()
     end)
     p.preview:SetBackdropColor(.06,.32,.31,1)
     button(p,260,573,248,"Cancel",cancel)
-    p:SetScript("OnHide",function()if P.box then P.box:Hide() end;P:Cancel()end)
+    p:SetScript("OnHide",function()if P.box then P.box:Hide() end end)
 end
 local function move(s,key,delta,sep)
     local keys={}
@@ -253,7 +271,10 @@ function P:Render()
         row(label,"Restore previous",function()
             local prev=ReboundLayoutDB and ReboundLayoutDB.lastStyle and ReboundLayoutDB.lastStyle[self.spec]
             if not prev then p.status:SetText("No previous settings for this spec.");return true end
-            for k in fields:gmatch("%S+") do c[k]=prev.style[k] end
+            for k in fields:gmatch("%S+") do
+                c[k]=prev.style[k]
+                if c[k]==nil then c[k]=defaults[k] end
+            end
             self.inherit=false
             if self.page=="Display" and prev.display then
                 if prev.scale then
@@ -276,18 +297,24 @@ function P:Render()
             self.glow=glow=="0" and "1" or "0"
         end,false,not glow)
         row("Use current display values","Discard display edits",function()self.scale=nil;self.glow=nil;self.restoreAuto=nil end)
-        reset("Display","")
+        toggle("matteFrames","Matte frame colours")
+        reset("Display",self.sections.Display)
         row("Shared appearance","Use account settings",function()
             self.draft=copy(defaults)
             for k,v in pairs(ReboundSettings.appearance or {}) do self.draft[k]=v end
             self.shared=false;self.inherit=true
         end)
         row("Visual modules","Turn all off",function()
-            self.draft=copy(defaults);self.shared=false;self.inherit=false
+            self.draft=copy(defaults);self.draft.matteFrames=false;self.shared=false;self.inherit=false
         end)
     elseif page=="Chat" then
-        p.note:SetText("The chat strip only opens the input box. Use - and + to reorder channels.\nCopy selects plain text. Links keeps the link data.")
-        toggle("chat","Style main chat")
+        p.note:SetText("Compact left groups incoming messages from the main tab.\nThe lower row opens chat input. Use - and + to reorder channels.")
+        row("Main chat",not c.chat and "Off" or c.compactChat and "Compact left" or "Styled",function()
+            if not c.chat then c.chat=true;c.compactChat=true
+            elseif c.compactChat then c.compactChat=false
+            else c.chat=false end
+            self.inherit=false
+        end)
         number("opacity","Background %",10,90,5)
         toggle("hover","Darken on hover to 70%")
         number("font","Text size",9,22,1)
@@ -301,11 +328,13 @@ function P:Render()
                 self.inherit=false
             end,true)
         end
+        toggle("chatGroups","Group tabs (Compact left)",not c.chat or not c.compactChat)
         reset("Chat",self.sections.Chat)
     elseif page=="Skins" then
         p.note:SetText("Matte borders follow visible windows. Disabled modules keep their own style.\nFor the full BigWigs / LittleWigs bar style, use /rb matte.")
         for _,v in ipairs({{"tooltip","Tooltip"},{"map","Minimap"},{"bags","Blizzard bags"},{"menu","Game menus"},
             {"bw","BigWigs / LittleWigs"},{"dbm","DBM timers"},{"details","Details"},{"skada","Skada"},{"wa","Rebound WA icons"}}) do toggle(v[1],v[2]) end
+        toggle("unified","One inventory window")
         reset("Skins",self.sections.Skins)
     elseif page=="Combat" then
         p.note:SetText("Gold marks the target, red marks threat and teal marks interruptible casts.\nParty icons can be reordered. Raid cooldowns stay detached.")
@@ -365,13 +394,22 @@ function P:Open(page)
     self.page=page or "Display";self.module="All";self.count=5;self.role="DAMAGER"
     self.scale,self.glow,self.restoreAuto,self.inherit,self.confirm,self.shared=nil,nil,nil,false,false,false
     self.panel:SetScale(math.min(1,(UIParent:GetHeight()-8)/612))
-    self:Render();self.panel:Show()
+    self:Render();self.panel:Show();self.panel:Raise()
+end
+function P:CompactPreview()
+    if busy() then print("Rebound: finish combat or layout editing first.");return end
+    self:Open("Skins")
+    if not self.spec then return end
+    self.draft.chat=true;self.draft.compactChat=true;self.draft.unified=true
+    self:Preview()
+    if self.deadline then print("Rebound: press B to inspect bags. Keep changes saves chat and bags for this spec.") end
 end
 local events=CreateFrame("Frame")
 for _,k in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_SPECIALIZATION_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_LOGOUT"}) do events:RegisterEvent(k) end
 events:SetScript("OnEvent",function(_,event,unit)
     if event=="PLAYER_SPECIALIZATION_CHANGED" and unit~="player" and unit then return end
     if event=="PLAYER_REGEN_ENABLED" and not P.pending then return end
+    if P.deadline then P:Cancel() end
     if event=="PLAYER_REGEN_DISABLED" and not P.deadline then
         if P.panel then P.panel:Hide() end
         if P.box then P.box:Hide() end

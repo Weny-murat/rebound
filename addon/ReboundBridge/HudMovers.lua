@@ -86,7 +86,7 @@ function H:InitMap()
         local tools={"timers","groupCD","raidList"}
         if ReboundBars then
             for _,k in ipairs({"buffs","internalCD","playerCast","targetCast","focusCast","petCast",
-                "mainBars","extraBars","sideBar","utilityBar"}) do tools[#tools+1]=k end
+                "mainBars","extraBars","sideBar","utilityBar","questAction","zoneAbility"}) do tools[#tools+1]=k end
             if PetActionButton1 then tools[#tools+1]="petBar" end
             if StanceButton1 and GetNumShapeshiftForms and GetNumShapeshiftForms()>0 then tools[#tools+1]="stanceBar" end
         end

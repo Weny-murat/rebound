@@ -1,3 +1,66 @@
+## 0.66.10 — görev ve bölge düğmeleri
+
+Rebound barları açıkken **Quest** ve **Zone** geçici eylemleri ana çubukların
+sağında ayrı yerler kullanır. Savaş dışında `/rb quest` yaz. Sadece bölge
+yeteneği açıksa **Zone**, diğer durumlarda **Quest** seçilir. `/rb zone`
+doğrudan **Zone** düzenleyicisini açar. Görev yokken de yer tutucuyu
+sürükleyebilir, tekerlekle boyutunu ayarlayıp **Lock & save** ile bu
+uzmanlığa kaydedebilirsin. İki düğmenin ne zaman görüneceğini oyun belirler.
+**Restore bars** ile Blizzard yerleşimine dönülür.
+
+## 0.66.9 — sohbet grupları
+
+`/rb chat` → **Main chat** → **Compact left** seç. **Group tabs** açıkken
+önizle ve **Keep changes** ile kaydet. Kompakt görünüm zaten açıksa
+`/reload` yeterli. Blizzard'ın ana sohbetine gelen mesajlar iki satırlı
+kontrol alanının üst sırasından okunur.
+
+| Sekme | İçerik |
+|---|---|
+| All | Blizzard'ın ana sohbeti |
+| Group | Party, raid, raid uyarıları ve instance |
+| Guild | Lonca, officer ve lonca başarıları |
+| Whisper | Gelen ve gönderilen fısıltılar, Battle.net dahil |
+| Loot | Ganimet, para ve para birimleri |
+| World | General, Trade, World gibi numaralı kanallar |
+
+Alt sıradaki harfler yazı kutusunu açar. Grup seçmek mesajın gönderileceği
+kanalı değiştirmez. Başka bir grubu okurken gelen mesajlar sarı noktayla
+belirtilir. **Copy**, **Links** ve **Latest** okunan gruba uygulanır.
+Her grup en fazla 150 satır tutar. Mesajlar diske yazılmaz. Ana sekmeye
+gelmeyen kanallar veya ayrı pencereye yönlendirilmiş fısıltılar eklenmez.
+
+## 0.66.5 — mat çerçeve renkleri
+
+Rebound can, güç ve sınıf kaynağı çubuklarında mat palet varsayılan olarak
+açıktır. Eski renkleri denemek için `/rb settings` → **Display** →
+**Matte frame colours** seçeneğini kapatıp **Preview for 15 s** düğmesine bas.
+**Keep changes** seçimi kaydeder. **Cancel** mevcut renklere döner.
+Blizzard sınıf renkleri ve kişisel WeakAuras ayarları değişmez.
+
+## 0.66.3 — birleşik çanta ve kompakt sohbet
+
+0.66.x yüklüyse savaştan çıkıp `/reload` yap. `/rb compact` ile 15 saniyelik
+önizlemeyi aç. Ayar penceresi kapanır, üstte küçük bir onay çubuğu kalır.
+**B** ile çantayı kontrol et. **Keep changes** veya `/rb keep` görünümü bu
+karakter ve uzmanlık için kaydeder. **Cancel**, `/rb cancel`, ana menüyü
+yeniden açmak veya süre sonu eski ayarlara döner.
+**Inventory** sağda 0–4 numaralı çantaların kendi düğmelerini kullanır.
+Bankada standart görünüm geçerlidir. Savaş sırasında yeni yerleşim uygulanmaz.
+ElvUI çanta modülü veya başka bir çanta yöneticisi açıksa önce onu devre dışı bırak.
+Çanta için `/rb skins` → **One inventory window**, sohbet için `/rb chat` →
+**Main chat** üzerinden ayrı seçim yapabilirsin. **Compact left** sohbeti sol
+alta alır, **Styled** yerini korur. Yazarken kanal düğmeleri gizlenir.
+
+Çantayı başlıktan sürükle. **Search** alanı ad, tür veya eşya seviyesiyle
+eşleşen ikonların altını çizer. **All → Gear → Junk** düğmesi filtreyi değiştirir.
+Renkli kenarlar kaliteyi, ekipmandaki sayı eşya seviyesini gösterir.
+**J** satılabilir gri eşyalardır. Alttaki **Junk** toplam satış değeridir.
+Otomatik satış yoktur. **Sort** bütün çantalarda istemcinin sıralamasını
+çalıştırır. Önizlemede ve savaşta çalışmaz. Sohbette **Latest** aşağı
+kaydırır. Savaş dışında eşya, büyü, başarı ve para birimi bağlantılarının
+üzerine gelerek açıklamayı görebilirsin.
+
 ## 0.66.0 ile ilk deneme
 
 1. 0.66.0 üç yeni Lua dosyası kullanır. Kurulumdan sonra oyunu tamamen kapatıp aç.
@@ -72,7 +135,7 @@ geri alınır. Ayarlar penceresini üst kenarından sürükleyebilirsin.
 | Sayfa | Kullanım |
 |---|---|
 | **Display** | UI ölçeği ve tam ekran parlaması istemci genelindedir. Ölçek yalnızca elle değişince kaydedilir. Gamma, kamera ve combat text aynı kalır. |
-| **Chat** · `/rb chat` | **Style main chat** ile ana sohbetin zeminini, metin boyutunu, konum kilidini ve sınıf renklerini dene. Zemin %45, fareyle üzerine gelince en az %70. Kanal adına karşılık gelen düğmeyle açıp kapat, − ve + ile sırala. |
+| **Chat** · `/rb chat` | **Main chat** ile ana sohbetin zeminini, metin boyutunu, konum kilidini ve sınıf renklerini dene. Zemin %45, fareyle üzerine gelince en az %70. Kanal adına karşılık gelen düğmeyle açıp kapat, − ve + ile sırala. |
 | **Skins** · `/rb skins` | Tooltip, mini harita, çantalar, oyun menüleri ve desteklenen eklenti pencereleri için ayrı mat kenarlıklar. BigWigs çubuklarının tam stili için `/rb matte`. |
 | **Combat** · `/rb plates` | Plater, NDui veya ElvUI etkinse ikinci plaka çizilmez. Diğer durumlarda hedef altın, tehdit kırmızı, kesilebilir büyü turkuazdır. Ölçüler vurgunun boyutudur. Grup göstergelerinin sırasını, boyutunu ve görünürlüğünü ayarla. **Sample role** ve **Sample group** ile 5, 20 veya 40 kişilik önizleme seç. |
 | **Profiles** · `/rb profiles` | **Save shared** ile geçerli düzeni hesaba kopyala. Başka karakterde **Preview shared** aç. **Preview previous** son kayıttan önceki düzene döndürür. Önce **Section to load** ile yalnız istediğin bölümü seçebilirsin. |

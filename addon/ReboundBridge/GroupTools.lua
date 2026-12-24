@@ -10,6 +10,8 @@ local modules={
  utilityBar={label='Utility',cols=4,capacity=12,w=128,h=96,x=0,bottom=68,right=24,bar=true},
  petBar={label='Pet actions',cols=10,capacity=10,w=280,h=28,bottom=72,bar=true},
  stanceBar={label='Stances',cols=10,capacity=10,w=280,h=28,bottom=212,bar=true},
+ questAction={label='Quest',w=68,h=68,x=242,bottom=108,quest=true},
+ zoneAbility={label='Zone',w=68,h=68,x=324,bottom=108,quest=true},
  playerCast={label='Player cast',w=238,h=20,x=0,y=-108,optional=true},
  targetCast={label='Target cast',w=200,h=18,x=238,y=-188,optional=true},
  focusCast={label='Focus cast',w=160,h=18,x=218,y=-68,optional=true},
@@ -24,7 +26,7 @@ local modules={
  raidDebuff={label='Raid debuffs',base=18,min=12,max=22},
 }
 for _,m in pairs(modules) do
- if m.optional or m.bar then m.base,m.min,m.max,m.step=100,70,150,5 end
+ if m.optional or m.bar or m.quest then m.base,m.min,m.max,m.step=100,70,150,5 end
 end
 local function clamp(n,lo,hi) return math.max(lo,math.min(hi,n)) end
 local function spec()
@@ -39,6 +41,7 @@ end
 function L:Moved(key) return settings(key).x~=nil end
 function L:Enabled(key)
  if key=='advice' then return not settings(key).hidden end -- legacy mute for sounds and nameplates
+ if modules[key].quest then return not settings(key).hidden end
  if modules[key].bar then return ReboundGuide:GetState().standalone==true end
  if key=='raidList' or modules[key].optional then return settings(key).hidden==false end
  return not settings(key).hidden
@@ -129,6 +132,17 @@ local function geometry(key)
     y=t+height+8
    end
   end)
+ elseif m.quest and not s.x then
+  -- Keep both temporary actions clear of the centre stack and right utility.
+  local mx,my,mw=geometry('mainBars')
+  local ex,ey,ew=geometry('extraBars')
+  local sx,_,sw=geometry('sideBar')
+  local left=math.max(mx+mw/2+30,ex+ew/2+16)
+  if left+150>sx-sw/2 then
+   left=math.max(w/2+16,sx-sw/2-162)
+   y=math.max(my,ey)+12+height
+  end
+  x=left+width/2+(key=='zoneAbility' and 82 or 0)
  elseif key=='petBar' then
   -- Outside the middle stack on wide layouts, above it on narrow screens.
   local mx,my,mw=geometry('mainBars')
@@ -180,7 +194,7 @@ function L:MapTool(key)
  if key=='buffs' or key=='internalCD' then corner,flow=self:TrackerFlow(key) end
  return {spacing=m.bar and clamp(safeGap or 3,0,10),barHidden=m.bar and settings(key).barHidden==true,cols=cols,count=count,corner=corner,flow=flow,x=x-UIParent:GetWidth()/2,y=y-(UIParent:GetHeight()+h)/2,
   w=w,h=h,size=self:Size(key),enabled=self:Enabled(key),locked=settings(key).locked or false},
-  {label=m.label,w=m.w,h=m.h,min=m.min,max=m.max,step=m.step,barGroup=m.bar,capacity=m.capacity,defaultCols=m.cols,optional=m.optional}
+  {label=m.label,w=m.w,h=m.h,min=m.min,max=m.max,step=m.step,barGroup=m.bar,capacity=m.capacity,defaultCols=m.cols,optional=m.optional or m.quest}
 end
 function L:SaveTool(key,c,base)
  local db=ReboundLayoutDB[spec()]
@@ -1513,7 +1527,10 @@ local function previewRows(demo,db)
    bar.name:SetFont(STANDARD_TEXT_FONT,large and 10 or 11,'OUTLINE')
    bar.value:SetFont(STANDARD_TEXT_FONT,large and 10 or 11,'OUTLINE')
   end
-  bar.fill:SetSize((w-2)*hp/100,h-2);bar.fill:SetColorTexture(color.r,color.g,color.b,.78)
+  local tint=ReboundHUD and ReboundHUD.MatteClass and ReboundHUD:MatteClass(d[1])
+  bar.fill:SetSize((w-2)*hp/100,h-2)
+  if tint then bar.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
+  else bar.fill:SetColorTexture(color.r,color.g,color.b,.78) end
   bar.name:SetText(name)
   bar.value:SetText(raid and (hp==100 and '' or '-'..(100-hp)..'k') or string.format('%.1fM - %d%%',3*hp/100,hp))
   bar.debuff:Hide()
@@ -1640,7 +1657,9 @@ local function partyExample(parent)
   local y=22+(i-1)*30
   local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[d[1]] or {r=.42,g=.65,b=.77}
   rect(220,y,204,26,.055,.075,.1,.72)
-  rect(220,y,204*d[3]/100,26,color.r,color.g,color.b,.87)
+  local tint=ReboundHUD and ReboundHUD.MatteClass and ReboundHUD:MatteClass(d[1])
+  if tint then rect(220,y,204*d[3]/100,26,tint[1],tint[2],tint[3],1)
+  else rect(220,y,204*d[3]/100,26,color.r,color.g,color.b,.87) end
   caption(224,y+4,92,d[2]);caption(360,y+4,60,d[3]..'%')
   if i==2 or i==4 then
    local icon=f:CreateTexture(nil,'ARTWORK')

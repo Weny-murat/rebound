@@ -1,11 +1,142 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **24 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.66.0 / Destruction v23 / diğerleri v16**.
+Son güncelleme: **25 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.66.10 / Destruction v23 / diğerleri v16**.
 Dal `main`. Git durumunu her makinede yeniden doğrula. Kişisel profiller, WTF,
 yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında kalır.
 
-## 0.66.0 — güncel uygulama ve yerel kurulum
+## 0.66.10 teslim kontrolü
+
+1f7f891 tabanındaki 0.66.1–0.66.10 değişiklikleri ve iki dağıtım ZIP'i
+birlikte hazırlandı. WEAKAURAS_ALL_SPECS.tr.md sürüm başlığı üreticiyle
+yenilendi, katalog ve paket tekrar doğrulandı. 42 test betiğinden 41'i geçti.
+Yerel schema 86 kaynaklarıyla test_auras_modern.py Arcane Mage Rune of Power CD
+metin çakışmasında duruyor. Aynı hata temiz 1f7f891 kopyasında da doğrulandı.
+Bu konu ve aşağıdaki canlı kabul kontrolleri açık.
+
+## 0.66.10 — World Quest ve bölge yeteneği
+
+NativeBars.lua, HudMovers.lua, GroupTools.lua ve ReboundBridge.lua ile
+ExtraActionBarFrame ve ZoneAbilityFrame ayrı konum ve boyut kazanır.
+Barlar açıkken /rb quest ve /rb zone ile düzenlenir. TOC, ZIP'ler ve rehber
+güncel. test_standalone.py içinde sürükleme, iptal, kaydetme, görünürlük,
+savaş ertelemesi ve geri yükleme simülasyonu geçti. test_hud_editor,
+test_group_tools, test_native_workspace, test_addon_release ve git diff
+--check geçti. C:\Tauri\legion içinde beş dosya doğrulandı. Önceki 53 dosya
+build/addon-backups/pre-06610-20261224-223400 altında. Canlı WQ testi bekliyor.
+
+## 0.66.9 — kompakt sohbet
+
+Kullanıcı 0.66.8 çanta görünümünü canlı onayladı. Appearance.lua ve
+Preferences.lua içinde Compact left için All/Group/Guild/Whisper/Loot/World
+okuma sekmeleri ve yeni mesaj noktaları eklendi. ChatFrame1'e teslim edilen
+mesajlar kullanılır. Gönderme kanalı ve yerel sekmeler korunur. TOC, rehber,
+iki ZIP ve test_standalone.py güncel. Lua gruplama simülasyonu,
+test_addon_release.py ve git diff --check geçti. C:\Tauri\legion kurulumunda
+üç dosya doğrulandı. Yedek build/addon-backups/pre-0669-20261224-222156.
+Canlı /reload sonrası sekmeler, bağlantılar ve mesaj türü eşlemesi bekliyor.
+
+## 0.66.8 — çanta ikon katmanı
+
+0.66.7 ekran görüntüsünde başlık netken tüm eşya alanı panel arkasında
+silik görünüyordu. Appearance.lua içinde ek ışık kaldırıldı. İkon, adet,
+ilvl ve cooldown doğrudan ReboundInventory üzerinde çizilir. Fare girişi
+Blizzard düğmelerinde kalır. TOC ve ZIP'ler güncel. test_standalone.py
+(katman, opaklık, filtre, adet, fare ve açılış simülasyonu), test_addon_release.py
+ve git diff --check geçti. C:\Tauri\legion içinde iki dosya doğrulandı.
+Yedek build/addon-backups/pre-0668-20261224-221658. Canlı /reload sonrası
+görünürlük, eşya ipucu ve tıklama kontrolü bekliyor.
+
+## 0.66.7 — çanta okunabilirliği ve sınıf renkleri
+
+Kullanıcı 0.66.6 açılış düzeltmesini canlı doğruladı. Appearance.lua birleşik
+çantada tam opaklık, kilitsiz ikonlara hafif ek ışık, daha açık boş yuvalar
+ve filtre eşleşmelerine alt çizgi uygular. HudFrames.lua DH soğuk mor,
+Warlock mavi-mor, Paladin pembe. TOC, iki ZIP ve kullanıcı rehberi güncel.
+test_standalone, test_hud_editor, test_group_tools, test_addon_release ve
+git diff --check geçti. Simülasyonda düşük başlangıç opaklığı, filtre ve
+geri yükleme kontrol edildi. C:\Tauri\legion içinde üç dosya doğrulandı.
+Yedek build/addon-backups/pre-0667-20261224-221409. Canlı renk kontrolü bekliyor.
+
+## 0.66.6 — birleşik çanta açılışı
+
+Appearance.lua artık OnShow/OnHide ile çanta açılışını ve kapanışını 150 ms
+kontrolünden önce işler. Orijinal pencere ilk çizimde gizlenir ve geçici
+saydamlık aynı güncellemede geri alınır. TOC ve iki ZIP güncellendi.
+test_standalone.py içinde 4 ms adımla tek ve toplu açma, tekrar kapatma,
+banka, savaş ve iptal simülasyonu geçti. test_addon_release.py ve git diff
+--check geçti. C:\Tauri\legion içinde iki dosya doğrulandı. 53 dosya yedeği
+build/addon-backups/pre-0666-20261224-221057. Canlı /reload ve B testi bekliyor.
+
+## 0.66.5 — mat çerçeve paleti
+
+HudFrames.lua ile GroupTools.lua çerçeve ve grup örneklerinde mat sınıf
+renklerini kullanır. Kaynak ve güç çubukları yumuşatıldı. Appearance.lua ve
+Preferences.lua üzerinden /rb settings → Display → Matte frame colours
+varsayılan açık. Kapalıyken önceki palet geçerli. TOC, iki ZIP, rehber ve
+testler güncellendi. C:\Tauri\legion içinde değişen beş dosya doğrulandı.
+Yedek build/addon-backups/pre-0665-20261224-220628. test_hud_editor,
+test_standalone, test_group_tools, test_addon_release ve git diff --check
+geçti. Sabit HP'de palet değişimi ve iptal simülasyonda doğrulandı.
+Canlı renk ve okunabilirlik denemesi bekliyor.
+
+## 0.66.4 — çanta ve araç katmanı
+
+Appearance.lua içinde birleşik çanta FULLSCREEN, yerel eşya düğmeleri ve
+kontroller panelin üstünde. Kapanışta eski düğme katmanları geri yüklenir.
+NativeWorkspace.lua araç paneli FULLSCREEN_DIALOG. TOC ve iki ZIP güncel.
+C:\Tauri\legion kurulumunda üç değişen dosya doğrulandı. Önceki 53 dosya
+build/addon-backups/pre-0664-20261224-220413 altında. test_standalone.py
+(katman sırası ve geri yükleme simülasyonu), test_addon_release.py ve
+git diff --check geçti. Canlı Quest Log ve Details! üstünde tıklama bekliyor.
+
+## 0.66.3 — menü ve önizleme
+
+NativeWorkspace.lua, ReboundBridge.lua ve Preferences.lua menü düğmelerinde
+fare kaydını açıkça yapar. Sürükleme başlıkla sınırlı. Önizlemede ayar paneli
+kapanır ve üstte küçük onay çubuğu kalır. /rb keep ve /rb cancel desteklenir.
+TOC, iki ZIP ve rehber güncellendi. test_standalone.py içinde düğme kaydı,
+onay, iptal, süre sonu ve ana menüye dönüş simülasyonu geçti. test_addon_release.py
+ve git diff --check geçti. C:\Tauri\legion kurulumundaki dört değişen dosya
+doğrulandı. Yedek build/addon-backups/pre-0663-20261224-220107. Oyuna müdahale
+edilmedi. Canlı fare tıklaması ve menü kontrolü bekliyor.
+
+## 0.66.2 — D sürücüsü, bağımsız çanta ve sohbet
+
+Yerel ElvUI çanta ve sohbet modülleri incelendi, bağımlılık eklenmedi.
+Appearance.lua içinde arama, Gear/Junk, eşya seviyesi, kalite kenarları,
+para ve gri satış değeri, elle Sort, başlıktan taşıma, sekme ve giriş
+vurgusu, bağlantı ipuçları ve Latest eklendi. TOC, ZIP'ler, USER_GUIDE.tr.md
+ve test_standalone.py güncel. C:\Tauri\legion kurulumunda 52 dosya doğrulandı.
+Yedek build/addon-backups/pre-0662-20261224-215428. Lua simülasyonunda filtre,
+değer, önizlemede sıralama engeli, Latest ve geri alma geçti. test_addon_release.py
+ve git diff --check geçti. Canlı kabul bekliyor. /reload, gerekirse /rb compact.
+Bankada standart çantalar kullanılır. Gerçek eşya taşıma ve Sort denenmedi.
+
+## 0.66.1 — D sürücüsü, birleşik çanta ve sol alt sohbet
+
+Appearance.lua, Preferences.lua, ReboundBridge.lua, TOC, iki ZIP, USER_GUIDE.tr.md
+ve test_standalone.py güncellendi. C:\Tauri\legion içinde 52 kaynak dosyası
+doğrulandı. DesktopImport.lua korundu. 53 dosyalık önceki kurulumun yedeği
+build/addon-backups/pre-0661-20261224-210737 altında. Oyun öne getirilmedi.
+test_standalone.py (Lua simülasyonu, 5 çanta, banka, kapanış ve sohbetin
+geri alınması), test_addon_release.py ve git diff --check geçti. Canlı deneme
+bekliyor. Savaş dışında /reload → /rb compact → B → Keep changes. Özellikle
+eşya sürükleme, satıcı, tekrar açma ve sohbet girişini kontrol et.
+
+## D sürücüsündeki çalışma kopyası — 24 Aralık
+
+`D:\Repositories\rebound` main dalı origin/main ile 1f7f891'de eşitlendi.
+Yerel 0.61.16–17 Priest ve Fill keys değişiklikleri bu makinede Git stash
+135a809 içinde korunuyor. Yeni bar sistemine uygulanmadı. windows/ korundu.
+test_addon_release, test_standalone, test_hud_editor ve test_native_workspace
+geçti (paket ve simülasyon). Ardından `C:\Tauri\legion` oyun klasörüne
+0.66.0 kuruldu. 0.61.17'nin 44 dosyası build/addon-backups/pre-0660-20261224-201121
+altında doğrulandı. Kaynaktaki 52 dosya kurulumla eşleşti. check_addon_install
+ek DesktopImport.lua ve referanstan farklı WA modülleri nedeniyle 1 döndü.
+DesktopImport.lua yedekle aynı. WA, WTF ve ElvUI korundu. Canlı kabul bekliyor.
+
+## 0.66.0 — güncel uygulama ve diğer PC'deki kurulum
 
 Kullanıcı [24 maddeyi](docs/NDUI_REBOUND.tr.md) kabul etti. Son yönlendirme
 ElvUI bağımlılığını kaldırmak, WeakAuras'ı tutmak, raid CD listesini grup
