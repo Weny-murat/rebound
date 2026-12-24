@@ -90,7 +90,7 @@ POWER_NAMES={0:'Mana',1:'Rage',2:'Focus',3:'Energy',4:'Combo Points',6:'Runic Po
 # claim that a spec's decision logic, snapshots or item interactions are done.
 GAPS = {
     71:'Execute health windows, Tactician reset notification and Colossus Smash multi-target coverage.',
-    72:'Execute/Juggernaut expiry urgency and Enrage/Rampage resource decision logic.',
+    72:'Execute windows and Enrage/Rampage resource decision logic.',
     73:'Exact Ignore Pain absorb amount and Vengeance cost pairing.',
     65:'Beacon assignment/absence validation, mastery distance and exact absorbs.',
     66:'Shield of the Righteous coverage gaps and Consecration position; exact absorbs.',
@@ -104,7 +104,7 @@ GAPS = {
     256:'Atonement count/earliest expiry is not a per-player raid frame or healing prediction.',
     257:'Holy Word cooldown reduction decisions and Prayer of Mending bounce history.',
     258:'Voidform stacks are actual; projected drain/time-to-exit and Surrender risk are not calculated.',
-    250:'Recent damage window for Death Strike, exact Blood Shield absorb and Bone Shield urgency.',
+    250:'Recent damage window for Death Strike and exact Blood Shield absorb.',
     252:'Multi-target wounds, Dark Transformation/guardian durations and Apocalypse wound decisions.',
     262:'Elemental/totem durations and Icefury spending/overload prediction.',
     263:'Weapon imbue missing warnings and proc consumption priority.',
@@ -112,7 +112,7 @@ GAPS = {
     62:'Burn/conserve phases, mana projection and Arcane Missiles channel clipping.',
     63:'Ignite spread strength, travel-time Heating Up conversion and combustion sequencing.',
     64:'Winter Chill projectile sequencing and Glacial Spike travel-time/snapshot logic.',
-    265:'All concurrent Unstable Affliction variants, multi-target DoTs, pandemic refresh and soul spending.',
+    265:'Multi-target DoTs, pandemic refresh and soul spending.',
     266:'Active demon census, Demonic Empowerment coverage and summon/guardian expiry.',
     268:'Purify efficiency/recent-damage prediction and Gift of the Ox orb counts.',
     270:'Sheilun cloud counts, channel interaction and per-player Essence Font details.',

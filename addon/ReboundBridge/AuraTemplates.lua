@@ -1,12 +1,95 @@
 ReboundAuraTemplates = {}
+-- Each row selects actual aura IDs for urgency, and cast IDs for short timers.
+-- No rotation prediction. Durations and available charges come from WeakAuras.
+local priorities={
+  [71] ={focus={208086,209706,60503},short={12294}}, -- Arms
+  [72] ={focus={184362,200875,206316},short={23881,85288}},
+  [73] ={focus={132404,190456},short={23922}},
+  [65] ={focus={54149,216413,200025},short={20473,85222}},
+  [66] ={focus={132403,188370},short={31935,184092}},
+  [70] ={focus={197277,223819,224668},short={184575,205273}},
+  [253]={focus={217200,118455}},
+  [254]={focus={187131,194594,223138}},
+  [255]={focus={190931,201081}},
+  [259]={focus={703,1943,245389},short={703,200806}},
+  [260]={focus={195627,193359},short={199804}},
+  [261]={focus={185422,195452},short={209782}},
+  [256]={focus={194384,198069},short={47540}},
+  [257]={focus={114255,41635},short={2050,34861}},
+  [258]={focus={194249,34914,589},short={8092,32379}},
+  [250]={focus={195181,81141},short={50842,43265}},
+  [251]={focus={51124,59052,194879},short={57330,194913}},
+  [252]={focus={194310,191587,81340},short={43265,152280}},
+  [262]={focus={77762,188389,210714},short={51505,117014}},
+  [263]={focus={201846,215785,194084},short={17364}},
+  [264]={focus={53390,61295},short={73920,5394}},
+  [62] ={focus={79683,205025},short={116011}},
+  [63] ={focus={48107,48108},short={108853,194466}},
+  [64] ={focus={44544,190446},short={214634,157997}},
+  [265]={focus={980,30108,216708},short={205179}},
+  [266]={focus={205146,196606,603},short={104316,211714}},
+  [267]={focus={157736,117828,80240},short={152108,17877}},
+  [268]={focus={215479,228563},short={121253}},
+  [269]={focus={196741,116768,195321},short={113656,107428,152175}},
+  [270]={focus={119611,197206,202090},short={107428}},
+  [102]={focus={164545,164547,164812,164815},short={202767}},
+  [103]={focus={1079,155722,145152},short={202028}},
+  [104]={focus={192081,192090,213708},short={33917}},
+  [105]={focus={33763,16870,114108},short={18562}},
+  [577]={focus={162264,208628,206491},short={188499,198013}},
+  [581]={focus={203981,203819,178740},short={207407}},
+}
+-- Effect -> button. Do not guess pairings from a localized display name.
+local spellPairs={
+  [66]={[132403]=53600,[188370]=26573},
+  [70]={[197277]=20271,[224668]=231895},
+  [71]={[208086]=167105},
+  [73]={[132404]=2565},
+  [103]={[210723]=210722},
+  [104]={[158792]=80313},
+  [250]={[81256]=49028},
+  [255]={[194858]=194855},
+  [257]={[41635]=33076},
+  [259]={[245389]=245388},
+  [261]={[185422]=185313},
+  [263]={[187878]=187874},
+  [268]={[120954]=115203,[123725]=115181,[215479]=115308},
+  [270]={[119611]=115151,[191840]=191837},
+  [577]={[162264]=191427,[209426]=196718,[211048]=247938,[212800]=198589},
+  [581]={[203819]=203720,[207744]=204021},
+}
+local chargeSpells={}
+for _,spell in ipairs({116011,194466,53595,53600,204019,210191,202767,61336,202028,
+    50842,221699,207317,205351,185313,193786,115308,122281,203720,194679,22842,217020,205181}) do
+  chargeSpells[spell]=true
+end
+-- Only use a denominator for reviewed Legion stacks. Talent-dependent maxima
+-- such as Agony and open-ended counters such as Juggernaut stay numeric.
+local stackLimits={
+  [79683]=3,[44544]=2,[114255]=2,[194594]=2,[190931]=6,[201081]=4,[53390]=2,
+  [195181]=10,[194310]=8,[51714]=5,[194879]=3,[210714]=4,[205495]=3,
+  [202090]=3,[195321]=10,[196741]=6,[145152]=2,[192090]=3,[212988]=5,
+  [203981]=5,[217200]=3,[16246]=2,[216695]=12,[205025]=2,[203975]=3,
+}
+local function contains(list,id)
+  for _,v in ipairs(list or {}) do if v==id then return true end end
+end
+ReboundAuraTemplates.priorities=priorities
+
 -- Resolve pairs before both import and installed-group validation. Keep the
 -- effect's identity. Cast bars and maintenance warnings have separate jobs.
 for _,defs in pairs(ReboundAuraPackages) do
+  local rules=priorities[defs.specId]
+  local pairsForSpec=spellPairs[defs.specId] or {}
   local effects={}
   for _,d in ipairs(defs.trackers) do
+    d.focus=contains(rules.focus,d.auraId)
+    d.shortTimer=d.kind=='cooldown' and contains(rules.short,d.castId) or nil
+    if stackLimits[d.auraId] then d.stacks=true;d.maxStacks=stackLimits[d.auraId] end
+    if d.kind=='cooldown' and chargeSpells[d.castId] then d.showCharges=true end
     if d.castId and not d.missing and not d.missingOnly and
        (d.kind=='buff' or d.kind=='debuff' or d.kind=='multi_aura' or d.kind=='group_aura') then
-      effects[d.castId]=d
+      effects[pairsForSpec[d.auraId] or d.castId]=d
     end
   end
   local keep={}
@@ -15,6 +98,7 @@ for _,defs in pairs(ReboundAuraPackages) do
     if effect and (d.kind=='cooldown' or d.kind=='charges') and effect.talent==d.talent
        and not d.talents and not effect.talents then
       effect.recharge=d
+      effect.pairedCast=pairsForSpec[effect.auraId]
     else
       keep[#keep+1]=d
     end
@@ -136,18 +220,16 @@ local function combineEffect(data,def,defs,hunter)
   for i=3,alive-1 do active[#active+1]='t['..i..']' end
   if hunter then
     trigger(data,{type='status',event='Conditions',unevent='auto',use_incombat=true})
-  elseif def.kind~='multi_aura' then
-    durationGate(data,{'long('..cd.castId..')'})
   end
   ts.activeTriggerMode=-10
   ts.disjunctive='custom'
-  -- Havoc can have a shorter real cooldown with Wreak Havoc. The native
-  -- spell trigger already ignores GCD and stops exactly when ready.
+  -- The effect already owns this slot. Let even a short native cooldown
+  -- finish here. Only Hunter's always-visible reference needs a combat gate.
   local gate=#ts>alive and (' and t['..#ts..']') or ''
   ts.customTriggerLogic='function(t) return t['..alive..'] and (('..table.concat(active,' and ')..
     ') or (not t[1] and t[2]'..gate..')) end'
   local check={trigger=1,variable='show',value=0}
-  if hunter then
+  if hunter or charges then
     local exhausted=charges and {trigger=2,variable='charges',op='==',value=0}
       or {trigger=2,variable='onCooldown',value=1}
     check={trigger=-2,variable='AND',checks={check,exhausted}}
@@ -211,6 +293,36 @@ local function shardVisual(data)
     data.subRegions[#data.subRegions+1]=divider
   end
 end
+-- Use the native remaining-time clock so expiry warnings stop when the
+-- cooldown takes over. Never tint the cooldown, a missing aura or a GCD.
+local function emphasize(data,def)
+  local function change(check,property,value)
+    data.conditions[#data.conditions+1]={check=check,changes={{property=property,value=value}}}
+  end
+  if def.kind=='resource' or def.kind=='power' then
+    local p=def.powerType or 7
+    local mana=p==0
+    data.barColor=mana and {.24,.48,.72,1} or p==99 and {.36,.62,.47,1} or {.32,.64,.69,1}
+    local threshold=mana and 20 or p==99 and 40 or 90
+    change({trigger=1,variable='percentpower',op=mana and '<=' or '>=',value=threshold},
+      'barColor',{.84,.56,.28,1})
+    return
+  end
+  if def.focus then
+    local checks={{trigger=1,variable='show',value=1},{trigger=1,variable='duration',op='>',value=0},
+      {trigger=1,variable='expirationTime',op='<=',value=3}}
+    if def.missing or def.kind=='own_aura' then checks[#checks+1]={trigger=1,variable='buffed',value=1} end
+    change({trigger=-2,variable='AND',checks=checks},'color',{1,.73,.45,1})
+  end
+  if def.maxStacks and def.auraId~=203981 then
+    change({trigger=1,variable='stacks',op='>=',value=def.maxStacks},'sub.1.text_color',{1,.74,.36,1})
+  end
+  if def.auraId==195181 then
+    change({trigger=-2,variable='AND',checks={{trigger=1,variable='buffed',value=1},
+      {trigger=1,variable='stacks',op='<=',value=4}}},'sub.1.text_color',{1,.58,.43,1})
+  end
+end
+
 function ReboundAuraTemplates:Build(defs)
   defs=defs or ReboundAuraDefinitions
   local group=base(defs.group,'dynamicgroup',defs)
@@ -296,7 +408,12 @@ function ReboundAuraTemplates:Build(defs)
           -- zero matches emit a visible fallback with infinite expiration.
           useMatch_count=unit=='multi' or nil,match_countOperator='>',match_count='0',
           useGroup_count=def.kind=='group_aura' or nil,group_countOperator='>',group_count='0'})
-        if def.stacks then
+        if defs.specId==265 and def.auraId==30108 then
+          -- SimC 735-02: five independent DoTs, not stacks on the cast ID.
+          -- Also accept the base ID on servers that use it directly.
+          data.triggers[1].trigger.auraspellids={'30108','233490','233496','233497','233498','233499'}
+          data.subRegions={text('%matchCount','INNER_TOPRIGHT',11),text('%p','INNER_BOTTOMLEFT',10)}
+        elseif def.stacks then
           data.subRegions[1]=text(def.maxStacks and ('%stacks/'..def.maxStacks) or hunter and '%stacks' or '%s','INNER_TOPRIGHT',11)
           if hunter then data.subRegions[1].text_color={1,.82,.22,1} end
           data.subRegions[#data.subRegions+1]=text('%p','INNER_BOTTOMLEFT',10)
@@ -329,7 +446,7 @@ function ReboundAuraTemplates:Build(defs)
           trigger(data,{type='aura2',unit='multi',debuffType='HARMFUL',ownOnly=true,
             useExactSpellId=true,auraspellids={'157736'},useName=false,matchesShowOn='showOnActive',
             useMatch_count=true,match_countOperator='>',match_count='0',showClones=false,combineMode='showLowest'})
-        elseif hunter then
+        elseif hunter or def.showCharges then
           data.progressPrecision=0
           if def.showCharges then
             data.subRegions={text('%charges/%maxCharges','INNER_TOPRIGHT',11),text('%p','INNER_BOTTOMLEFT',10)}
@@ -420,7 +537,7 @@ function ReboundAuraTemplates:Build(defs)
       if defs.specId==253 and def.castId==120679 then
         data.load.use_talent=false;data.load.talent={multi={[4]=true,[6]=true}}
       end
-    elseif not def.readyReminder and (def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd') then
+    elseif not def.readyReminder and not def.shortTimer and not def.showCharges and (def.kind=='cooldown' or def.kind=='charges' or def.kind=='service_cd') then
       -- Keep native cooldown timing. A separate duration gate suppresses short
       -- rotational CDs without hiding the last seconds of a major cooldown.
       local ids=def.spellIds or {def.castId}
@@ -443,9 +560,23 @@ function ReboundAuraTemplates:Build(defs)
         if data.subRegions[i].text_text=='%p' then table.remove(data.subRegions,i) end
       end
     end
+    local fragments=defs.specId==581 and def.auraId==203981
+    if fragments then
+      -- Make the cap readable without adding an extra display or a sound.
+      data.width=32; data.height=32
+      data.cooldown=false; data.cooldownSwipe=false
+      data.subRegions={text('%stacks/5','CENTER',13)}
+      data.conditions={}
+      local function threshold(op,n,tint,size)
+        table.insert(data.conditions,{check={trigger=1,variable='stacks',op=op,value=n},changes={
+          {property='sub.1.text_color',value=tint},{property='sub.1.text_fontSize',value=size}}})
+      end
+      threshold('==',4,{1,.80,.44,1},15)
+      threshold('>=',5,{1,.52,.39,1},16)
+    end
     if def.recharge then combineEffect(data,def,defs,hunter) end
     data.reboundAura.lane=secondary and 'cooldown' or 'mechanic'
-    if def.combatAnchor or (def.recharge and def.recharge.combatAnchor) then data.reboundAura.lane='core' end
+    if def.focus or def.combatAnchor or (def.recharge and def.recharge.combatAnchor) then data.reboundAura.lane='core' end
     if secondary then
       data.width=24; data.height=24
       -- Native showOnCooldown hides ready icons on its own. Unloading at
@@ -457,6 +588,7 @@ function ReboundAuraTemplates:Build(defs)
     end
     data.xOffset=0; data.yOffset=0
     data.reboundAura.layout=def.kind=='rune' and 'rune' or data.regionType=='aurabar' and 'bar' or 'icon'
+    emphasize(data,def)
     if defs.specId==267 then destroSound(data,def.key) end
     children[#children+1]=data
   end

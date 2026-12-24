@@ -1,0 +1,22 @@
+{
+  "WeakAuras": {
+    "version": "2.16.3",
+    "sha256": "96a84ecb02ce1f0a7d329d1fb02261a5b0d88fb56fcd46605f21cd8f07e7c43d"
+  },
+  "WeakAurasArchive": {
+    "version": "?",
+    "sha256": "8f16921b111656bc475798efadd90799fcbdf9d7d31f61fb2586a1d8e3db6ca1"
+  },
+  "WeakAurasModelPaths": {
+    "version": "2.16.3",
+    "sha256": "cd3c3fcb64fb9bba8ded408320e73f6011745250511b0c829dd0316f78051eb2"
+  },
+  "WeakAurasOptions": {
+    "version": "2.16.3",
+    "sha256": "fe4a2b6d303222d9277c58988be8be78b063d8b52ac06014b572c05ddf31b329"
+  },
+  "WeakAurasTemplates": {
+    "version": "2.16.3",
+    "sha256": "43014f4467b19befb8fb23b207421c5c3cf930b8667766165042f24beeb9cb6d"
+  }
+}

@@ -1,11 +1,42 @@
 # Rebound — ortak ajan hafızası
 
-Son güncelleme: **19 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.61.15 / Monk WA v14 / Destruction WA v21 / PvE HUD**.
+Son güncelleme: **24 Aralık 2026, Europe/Istanbul**.
+Güncel çalışma: **Bridge 0.62.0 / Destruction v23 / diğerleri v16**.
 Dal `main`. Git durumunu her makinede yeniden doğrula. Kişisel profiller, WTF,
 yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında kalır.
 
+## 0.62.0 — Legion paketi ve 36 spec
+
+Evde ilk kontrol için main güncellemesinden sonra `python tools/test_addon_release.py`
+çalıştır. Oyun klasöründeki Bridge kopyasını da güncelle. Schema86'da
+`/rb → WeakAuras → Update WA package` önizlemesinde birleşen eski CD ikonları
+için Remove Obsolete Auras seçeneğini kontrol et. Önce ilgili grubu yedekle.
+
+Yeni kurulum için assets/downloads/Rebound-Legion.zip içindeki Bridge ve beş
+WeakAuras 2.16.3 modülü standart. tools/package_addon.py mevcut tam ZIP'teki
+WA'yı korur, tools/data/weak_auras_reference.json dışındaki sürümleri reddeder.
+Evde schema86 kuruluysa düşürme. ReboundBridge.zip yalnız Bridge günceller.
+Flutter indirme menüsü ve USER_GUIDE.tr.md iki seçeneği açıklar. WTF değişmedi.
+
+AuraTemplates, AuraDefinitions, Auras, aura_rules ve build_auras güncellendi.
+843 gösterge, 178 birleşik süre, 25 farklı kullanım/etki çifti, 52 seçili
+bağımsız cooldown. Öncelikli sürelerde son 3 saniye, kaynak ve birikim
+eşikleri, Vengeance 4/5 ve 5/5, Affliction UA varyantları. İnceleme ve açık
+mekanikler docs/WEAKAURAS_ALL_SPECS.tr.md ve docs/aura-coverage.json içinde.
+
+İş PC'si yedeği build/before-0620-20261224-091457. tools/check_addon_install.py
+iki ZIP ve kurulumda 43 Bridge dosyasını ve beş WA modülünü doğruladı.
+39 Python betiği ve 99 Flutter testi geçti. WA 2.16.3 kodlu simülasyon ve
+schema86 eski kimlik geçiş mock testi yapıldı. Gerçek schema86 kaynağı yok,
+test_auras_modern ve canlı oyun kabulü bekliyor. Schema26 mevcut grubu
+yerinde güncellemez. Yedek sonrası sadece ilgili Rebound spec grubunu yeniden al.
+
 ## 0.61.15 — Destruction v21
+
+İş bilgisayarında main e9e13f8'e çekildi. 0.61.0 yedeği
+build/before-06115-20261224-085250. Legion kurulumu ZIP ile 43/43 eşleşti.
+WA 2.16.3 ile compact_hud, legacy_voice, auras ve aura_layout simülasyonları
+geçti. Karakterin kayıtlı WA grupları değiştirilmedi. Canlı kontrol bekliyor.
 
 Git teslimi için 7bbd1f1 tabanındaki 0.61.1–0.61.15 değişiklikleri birlikte
 hazırlandı. ZIP içindeki 43 dosya kaynakla birebir aynı. Üretici kontrolü

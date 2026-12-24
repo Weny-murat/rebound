@@ -45,6 +45,11 @@ for label,record in catalog.items():
     assert g.ReboundAuras.OpenImport(g.ReboundAuras)[0]
     payload=g.lastPayload
     assert payload.d.id==defs.group.id and len(payload.c)>0
+    policy=g.ReboundAuraTemplates.priorities[sid]
+    rows=list(defs.trackers.values())
+    assert set(policy.focus.values())=={t.auraId for t in rows if t.focus},label
+    assert set(policy.short.values() if policy.short else [])=={t.castId for t in rows if t.shortTimer},label
+    assert any(t.focus for t in rows) and any(t.kind in ('resource','power') for t in rows)
     assert len(payload.d.controlledChildren)==0
     group_count+=1
     talents=[t for row in record.get('talents',legacy.get(label,[])) for t in row]
@@ -57,6 +62,23 @@ for label,record in catalog.items():
     for index,definition in defs.trackers.items():
         tracker_count+=1
         display=payload.c[index];trigger=display.triggers[1].trigger
+        if definition.focus:
+            assert trigger.type=='aura2'
+            changes=[c for c in display.conditions.values() if c.check.checks and
+                     any(k.variable=='expirationTime' and k.value==3 for k in c.check.checks.values())]
+            assert len(changes)==1 and changes[0].changes[1].property=='color',(label,definition.key)
+        if definition.shortTimer:
+            assert trigger.event=='Cooldown Progress (Spell)' and not trigger.use_showgcd
+            assert not any(display.triggers[j].trigger.type=='custom' for j in range(1,len(display.triggers)+1)),(label,definition.key)
+        if definition.kind in ('resource','power'):
+            assert any(c.check.variable=='percentpower' and c.changes[1].property=='barColor'
+                       for c in display.conditions.values()),label
+        if definition.pairedCast:
+            assert definition.recharge.castId==definition.pairedCast
+            assert trigger.auraspellids[1]==str(definition.auraId)
+        if definition.auraId==30108:
+            assert set(trigger.auraspellids.values())==set('30108 233490 233496 233497 233498 233499'.split())
+            assert trigger.combineMode=='showLowest' and trigger.ownOnly and display.subRegions[1].text_text=='%matchCount'
         if display.regionType=='icon':
             assert all(sub.text_anchorPoint!='OUTER_BOTTOM' for sub in display.subRegions.values()),(label,definition.key)
         # Active-region geometry is exercised by test_aura_layout.py.
@@ -71,9 +93,9 @@ for label,record in catalog.items():
             ts=display.triggers
             assert not any(d.key==cd.key for d in defs.trackers.values()),(label,cd.key)
             assert ts.activeTriggerMode==-10 and ts.disjunctive=='custom'
-            assert ts[1].trigger.type=='aura2' and ts[2].trigger.spellName==definition.castId
+            assert ts[1].trigger.type=='aura2' and ts[2].trigger.spellName==cd.castId
             assert ts[2].trigger.event=='Cooldown Progress (Spell)' and not ts[2].trigger.use_showgcd
-            alive=len(ts) if definition.kind=='multi_aura' else len(ts)-1
+            alive=len(ts)-1 if defs['class']=='HUNTER' else len(ts)
             assert ts[alive].trigger.use_alive and display.load.use_combat is None
             visible=runtime.eval(ts.customTriggerLogic)
             for active,recharging,gate,wanted in [(True,True,True,True),(True,False,False,True),
@@ -97,6 +119,16 @@ for label,record in catalog.items():
                 assert set(display.load.talent.multi.keys())=={4,6} and display.load.use_talent==False
         if definition.kind=='resource' and definition.powerType==2:
             assert len(display.triggers)==1 and trigger.event=='Power' and not display.load.use_combat
+        if sid==581 and definition.castId in (178740,203981):
+            anchor=True
+            if definition.castId==203981:
+                assert trigger.matchesShowOn=='showOnActive' and not display.cooldown
+                assert display.subRegions[1].text_text=='%stacks/5'
+                assert [(c.check.op,c.check.value) for c in display.conditions.values() if c.check.variable=="stacks"]==[('==',4),('>=',5)]
+            else:
+                assert definition.recharge and display.subRegions[1].text_text=='%p'
+                assert display.triggers[2].trigger.genericShowOn=='showOnCooldown'
+        anchor=anchor or definition.focus
         secondary=not anchor and definition.kind in ('cooldown','charges','item_cd','service_cd')
         assert display.reboundAura.lane==('cooldown' if secondary else 'core' if anchor else 'mechanic')
         if secondary:
@@ -107,7 +139,7 @@ for label,record in catalog.items():
             assert trigger.genericShowOn==('showAlways' if definition.readyReminder or hunter_cd else 'showOnCooldown')
         if definition.missing and trigger.unit=='player':
             personal.add((sid,definition.auraId))
-            assert defs.templateVersion==(21 if sid==267 else 14) and display.load.use_combat is None
+            assert defs.templateVersion==(23 if sid==267 else 16) and display.load.use_combat is None
             assert trigger.matchesShowOn=='showAlways' and trigger.ownOnly
             assert len(display.triggers)==2 and display.triggers[2].trigger.use_alive
             assert any(sub.text_text=='%p' for sub in display.subRegions.values())
@@ -177,7 +209,9 @@ assert not allowed and 'Specialization changed' in message
 # Rejected stale review never invokes WA.Import.
 assert runtime.eval('function(a,b) return a==b end')(g.lastPayload,prior)
 assert g.ReboundAuras.OpenImport(g.ReboundAuras,251)[0]
-assert merged_count==153
+assert merged_count==178
+assert sum(len(a['pairedCasts']) for a in audit['packages'])==25
+assert sum(a['displayCount'] for a in audit['packages'])==tracker_count
 assert personal=={(267,235156),(265,235156),(250,195181),(263,194084)}
 print(f'PASS: {group_count} independent spec packages, {tracker_count} trackers, {merged_count} unified timers, 756 talent records, exact source/spec gates, unique IDs, isolated builds and healer/tank mechanic regressions (mocks).')
 

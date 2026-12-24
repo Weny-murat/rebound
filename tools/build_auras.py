@@ -120,14 +120,12 @@ def render():
         # The importer assigns a stable slot to every display in the spec.
         assert len({t['uid'] for t in trackers})==len(trackers),label
         group=f'Rebound / {cls} / {name}'
-        p=dict(templateVersion=13,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
+        p=dict(templateVersion=16,specId=sid,specIndex=index,className=token,label=f'{cls} / {name}',
                group=dict(id=group,uid=f'RB{sid:03d}Group1',key=f'{token}.{sid}'),trackers=trackers,
-               summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers with a read-only 45s total-cooldown gate. Friendly group auras show your affected-unit count and earliest expiry. Only cooldowns with base or recharge duration of at least 45 seconds appear while recharging; short rotation CDs stay on action bars.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
+               summary=f'{cls.upper()} / {name.upper()} - MECHANIC TRACKERS\n\nResources, selected procs/auras and talent-gated cooldowns. Native timers for effects and their cooldowns. Friendly group auras show your affected-unit count and earliest expiry. Effect icons switch to the remaining cooldown, even below 45s. Standalone spell cooldowns normally require 45s total.\n\nOpen mechanics: {GAPS[sid]}\n\nGear/set interactions and live-client acceptance remain pending.')
         if any(t.get('missing') and 'combat' not in t for t in trackers):
-            p['templateVersion']=14
             p['summary']+='\n\nPersonal maintenance buffs show remaining time or Missing between pulls without a target.'
         if token=='MONK':
-            p['templateVersion']=14
             p['summary']=p['summary'].replace('Native timers','Icon swipes without countdown text')
         # Keep the Hunter combat reference small. These spells are not long-CD alerts.
         anchors={253:{34026,120679,217200},254:{204147,214579},255:{190928,202800,200163,212436}}
@@ -176,9 +174,18 @@ def render():
     generated.append('-- END GENERATED ALL-SPEC PACKAGES\n')
     addon=ROOT/'addon/ReboundBridge/AuraDefinitions.lua'
     content=addon.read_text(encoding='utf-8').split(MARKER)[0].rstrip()+'\n\n'+'\n'.join(generated)
+    runtime.execute(content)
+    runtime.execute((ROOT/'addon/ReboundBridge/AuraTemplates.lua').read_text(encoding='utf-8'))
+    for audit in audits:
+        package=runtime.globals().ReboundAuraPackages[audit['specId']]
+        rows=list(package.trackers.values())
+        audit['displayCount']=len(rows)
+        audit['focus']=[t.label or t.key for t in rows if t.focus]
+        audit['shortTimers']=[t.label for t in rows if t.shortTimer or t.combatAnchor]
+        audit['pairedCasts']={str(t.auraId):t.pairedCast for t in rows if t.pairedCast}
     report=dict(schema=1,client='7.3.5.26972',evidenceSHA256=evidence['sha256'],packages=audits)
     docs=['# WeakAuras — 36 spec kapsamı','',
-          'Bridge 0.23.0 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
+          'Bridge 0.62.0 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
           'Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.','',
           '**36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**',
           'Kaynaklar ve talent kapıları katalogla eşleştirilir. Native proc, buff, DoT, kaynak ve CD',
@@ -187,16 +194,16 @@ def render():
           've [WW/Frost](WEAKAURAS_SPEC_AUDIT.tr.md) denetimlerindedir.','',
           'Healer grup auraları yalnız oyuncunun uyguladıklarını sayar: etkilenen kişi sayısı ve',
           'ilk sona erecek eşleşme gösterilir. Bu, raid frame veya heal önerisi değildir.',
-          'Hunter v13 savaşta hazır ve bekleyen becerileri gösterir. Diğer paketlerde kısa CD filtresi sürer.',
+          'Hunter savaşta hazır ve bekleyen becerileri gösterir. Seçili kısa süreler ve birleşik ikonlar 45 sn filtresinden muaftır.',
           'Brewmaster Stagger, native WA Power99 ile UnitStagger / maksimum can değerini okur.',
           'Her göstergenin sabit yeri vardır. Hedef veya proc değişince diğer ikonlar kaymaz.','',
           'Aynı becerinin aktif etkisi ve bekleme süresi tek ikonda sırayla görünür.',
-          'Tablodaki sayılar birleştirmeden önceki tanımlardır. Bağımsız CD ikonları 24px boyutundadır.',
+          'Tablodaki sayılar birleştirme sonrasındaki gösterge sayılarıdır. Öncelikli süreler son 3 saniyede renk değiştirir.',
           'Hunter paketlerinde kullanım hakları ve sonraki hak süresi ayrı gösterilir.',
           'Custom Lua görünür ikonları yerleştirir ve aktif etkiye öncelik verir.','',
-          '## Paketler','', '| Spec | Tanım | Açık mekanikler |','| --- | --- | --- |']
+          '## Paketler','', '| Spec | Gösterge | Öncelikli etkiler | Seçili bağımsız süreler | Açık mekanikler |','| --- | --- | --- | --- | --- |']
     for a in audits:
-        docs.append(f'| {a["label"]} ({a["specId"]}) | '+('Özel paket' if a['handAuthored'] else str(len(a['trackers'])))+' | '+a.get('gaps','Özel denetim dosyasına bakınız.')+' |')
+        docs.append(f'| {a["label"]} ({a["specId"]}) | {a["displayCount"]} | '+', '.join(a['focus'])+' | '+', '.join(a['shortTimers'])+' | '+a['gaps']+' |')
     docs+=['','## Talent denetimi','',
            'JSON coverage alanı mechanic / mechanic-and-cooldown / cooldown-only / review-required ayrımını yapar.',
            'unselectedAuraCandidates yerel kaynakta bulunan inceleme adaylarıdır; her biri eksik veya gerekli değildir.',

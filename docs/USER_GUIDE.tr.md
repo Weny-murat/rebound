@@ -4,8 +4,37 @@ Git yalnızca proje dosyalarını taşır. Her bilgisayarda oyun klasöründeki
 ReboundBridge kopyasını ayrıca güncelle. Yeni ses dosyaları veya TOC
 değişikliği geldiyse oyunu tamamen kapatıp aç. `/rb` başlığında Bridge
 sürümünü kontrol et. `/rb → WeakAuras` panelinde **Installed** karakterdeki
-grubu, **Bundled** eklentiyle gelen paketi, **WA schema** ise WeakAuras'ın
+grubu, **Template** eklentiyle gelen paketi, **Schema** ise WeakAuras'ın
 veri biçimini gösterir.
+
+**Yeni kurulum** için [Rebound-Legion.zip](../assets/downloads/Rebound-Legion.zip)
+içindeki altı klasörü oyun kapalıyken doğrudan `Interface/AddOns` içine çıkar.
+WeakAuras Legion 2.16.3 (schema26), dört yardımcı modül ve Bridge birlikte gelir.
+Oyunu açıp karakter seçiminden eklentileri kontrol et. Spec grubunu aşağıdaki
+adımlarla karakterinde etkinleştir.
+
+**Mevcut kurulum** için [ReboundBridge.zip](../assets/downloads/ReboundBridge.zip)
+yalnız Bridge'i günceller. Özellikle schema86 kullanıyorsan bu paketi seç.
+Yeni biçimdeki kayıtları eski WeakAuras sürümüyle açma. Aynı eklenti dosyaları
+iki PC arasında kayıtlı aura, ayar veya konumları otomatik taşımaz.
+
+İki PC'de de proje kökünden
+`python tools/check_addon_install.py "C:\Repositories\Tauri\Legion\Interface\AddOns"`
+çalıştır. Gerekirse yolu değiştir. Araç Bridge kaynaklarını ZIP ve kurulumla,
+beş WA modülünü iş PC'sindeki 2.16.3 referansıyla karşılaştırır.
+Farklı sonuç tek başına uyumsuzluk demek değildir. Eski sürümü yeni WA kayıtlarının
+üzerine kurma. Araç WTF'ye bakmaz ve karakterin grubunu değiştirmez.
+
+0.62.0 paketinde Destruction v23, diğer bütün spec'ler v16.
+Öncelikli etkiler son 3 saniyede renk değiştirir. Kaynak çubuklarında mana
+%20 ve altında, Stagger %40 ve üzerinde, diğer kaynaklar %90 ve üzerinde
+kehribar olur. Bunlar görsel eşiklerdir. [Spec tablosu](WEAKAURAS_ALL_SPECS.tr.md)
+seçilen mekanikleri ve bekleyen kontrolleri listeler.
+Efektle birleşik ikon aktif süre dolunca kısa cooldown'ı da gösterir.
+Vengeance Soul Fragments 4/5'te kehribar, 5/5'te kırmızı olur.
+Schema26'da eski grubun varsa önce /wa ile dışa aktararak yedekle.
+Yalnız ilgili Rebound spec grubunu çocuklarıyla kaldırıp Open WA import ile yeniden al.
+Schema86 için aşağıdaki yerinde güncelleme adımlarını kullan.
 
 0.60.1 ile WeakAuras 2.16.3 üzerinde mevcut Destruction v14 grubunun
 Soul Shards yazısı gizlenir. 11 sesli hatırlatma var olan göstergelerin
@@ -17,7 +46,7 @@ silmen gerekmez. Diğer v19 değişiklikleri eski tetikleyicilere aktarılmaz.
 Bridge 0.61.15 ile savaşta kendi Immolate etkinken Channel Demonfire hazır olmadan 3 sn önce
 ikon ve ses gelir. Sacrifice son iki dakikada geri sayar. Yeni ses dosyasını henüz yüklemediysen oyunu yeniden başlat.
 Destruction aktifken `/rb → WeakAuras → Update WA package`
-ile v21 güncellemesini onayla.
+ile güncel paketi onayla (schema86).
 
 ## 0.61.6 PvE HUD
 

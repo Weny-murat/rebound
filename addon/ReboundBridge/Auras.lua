@@ -55,14 +55,14 @@ local function check()
   end
   return defs
 end
--- Windwalker v9 kept seven cooldowns separate. Only offer WA's own
--- Update preview for the exact original set, never for arbitrary extras.
-local function mergedWindwalkerChildren(defs,version,linked)
-  if defs.specId~=269 or version~=9 then return 0 end
+-- Windwalker v9 and earlier split-ID pairs had standalone cooldowns.
+-- Offer WA's Update preview only for the exact previous set.
+local function mergedChildren(defs,version,linked)
+  local legacyWW=defs.specId==269 and version==9
   local count=0
   for _,def in ipairs(defs.trackers) do
     local cd=def.recharge
-    if cd then
+    if cd and (legacyWW or (def.pairedCast and version<=15)) then
       local child=WeakAuras.GetData(cd.id)
       local marker=child and child.reboundAura
       if not linked[cd.id] or not marker or marker.owner~='Rebound' or marker.key~=cd.key
@@ -95,7 +95,7 @@ local function installed(defs)
         error('Aura name/UID conflict: '..def.id..'. Nothing overwritten. Inspect and back up the conflicting display in /wa.')
       end
       if marker.version<defs.templateVersion and not modern() then
-        error('Older Rebound package installed. This WeakAuras version does not support in-place updates.')
+        error('Older Rebound package installed. Export a backup in /wa, remove only this Rebound spec group and its children, then reopen this panel to import. This WA build cannot update in place.')
       end
       if version and version~=marker.version then error('Mixed Rebound versions. Inspect this group in /wa.') end
       version=marker.version
@@ -137,7 +137,7 @@ local function installed(defs)
     end
   end
   if version<defs.templateVersion then
-    if group.parent or (count~=#defs.trackers and count~=#defs.trackers+mergedWindwalkerChildren(defs,version,linked)) then
+    if group.parent or (count~=#defs.trackers and count~=#defs.trackers+mergedChildren(defs,version,linked)) then
       error('Group contains extra links or is nested. Nothing overwritten. Inspect it in /wa.')
     end
     for _,child in pairs(WeakAurasSaved.displays) do
@@ -214,7 +214,7 @@ Update v%d to v%d  /  %d trackers%s
 Choose Update in WeakAuras. Keep Conditions (including sounds), Display, Trigger and Load Conditions selected. Leave Size & Position unchecked to keep your placement.
 
 Custom edits to selected categories may be replaced. Cancel in WeakAuras to keep the existing group unchanged.]]):format(defs.group.id,update.reboundAura.version,defs.templateVersion,#defs.trackers,
-      #update.controlledChildren>#defs.trackers and '\nKeep Remove Obsolete Auras selected for the seven merged cooldown icons.' or ''),nil,update
+      #update.controlledChildren>#defs.trackers and '\nKeep Remove Obsolete Auras selected for the merged cooldown icons.' or ''),nil,update
   end
   if repair and modern() then
     return false,'Incomplete Rebound group. Export a backup if needed, delete only this spec group with its children in /wa, then import again. Automatic repair is unavailable for schema 86.'
@@ -243,7 +243,7 @@ WeakAuras will then offer an update of this same group. Finish the update there 
     end
     return true,defs.summary..[[
 
-Import includes only this spec. Custom Lua handles layout, effect priority and the 45-second cooldown filter. WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
+Import includes only this spec. Custom Lua handles layout, effect priority and the 45-second standalone cooldown filter. WW also tracks the last successful attack. Talent gates update in game. It never casts, changes bindings or assumes a personal aura package exists.
 
 Source-reviewed prototype; live acceptance and complete gear/set coverage are pending. Finish or cancel in the WeakAuras import window.]]
   end
@@ -253,7 +253,7 @@ Soul Shards, Immolate and Conflagrate; talent-gated Life Tap buff, Backdraft and
 
 With Empowered Life Tap selected, the icon shows remaining time or turns red when missing even between pulls without a target. Low mana is a separate combat warning. Burning Rush, defenses, Healthstone and pet/Sacrifice preparation are included.
 
-Talent/spec gates update in game. Missing/ready checks do not cast anything. Native aura/resource triggers; custom Lua handles layout, effect priority and the 45-second cooldown filter. No new bindings.
+Talent/spec gates update in game. Missing/ready checks do not cast anything. Native aura/resource triggers; custom Lua handles layout, effect priority and the 45-second standalone cooldown filter. No new bindings.
 
 Still unverified: Roaring Blaze bonus stacks, exact absorb amounts, item-set/legendary coverage and server-specific aura behavior. This is not an all-class or fully live-certified package.
 
@@ -439,7 +439,7 @@ end
 local function modernFeedback(self,wa,defs)
   local group=wa.GetData(defs.group.id)
   local enabled=group and group.uid==defs.group.uid and group.reboundAura and group.reboundAura.owner=='Rebound'
-    and (group.reboundAura.version==19 or group.reboundAura.version==20 or group.reboundAura.version==defs.templateVersion)
+    and (group.reboundAura.version==19 or group.reboundAura.version==20 or group.reboundAura.version==21 or group.reboundAura.version==22 or group.reboundAura.version==defs.templateVersion)
     and GetSpecialization() and GetSpecializationInfo(GetSpecialization())==267
     and not wa.IsOptionsOpen() and not wa.InLoadingScreen()
   local marked={}
@@ -504,7 +504,7 @@ function ReboundAuras:LegacyTick()
           if text and (text:GetText() or ''):match('^Soul Shards:') then part:Hide() end
         end
       end
-      local active=ours and (key~='demonfire' or meta.version==20 or meta.version==21) and legacyActive(wa,id,key,cue)
+      local active=ours and (key~='demonfire' or meta.version==20 or meta.version==21 or meta.version==22 or meta.version==23) and legacyActive(wa,id,key,cue)
       if active and not activeLegacy[key] then self:Voice(key,id,0) end
       activeLegacy[key]=active or nil
     end
@@ -685,7 +685,7 @@ function ReboundAuras:ShowUI()
     local group=wa.GetData(defs.group.id)
     local m=group and group.reboundAura
     if m and m.owner=='Rebound' and group.uid==defs.group.uid then
-      local info=('Installed v%s  /  Bundled v%s  /  WA schema %s'):format(m.version,defs.templateVersion,wa.InternalVersion())
+      local info=('Installed v%s'):format(m.version)
       if defs.specId==267 and wa.InternalVersion()==26 then
         info=info..'  /  Bridge voice support'
         if m.version==14 and detail:find('Older Rebound package installed',1,true) then
@@ -694,6 +694,14 @@ function ReboundAuras:ShowUI()
       end
       detail=info..'\n\n'..detail
     end
+  end
+  if defs and wa and wa.InternalVersion and GetAddOnMetadata then
+    if wa.InternalVersion()==86 then
+      detail='Keep this WA build. Use the Bridge-only update.\n'..detail
+    end
+    detail=('Bridge %s  /  WeakAuras %s  /  Schema %s  /  Template v%s\n'):format(
+      GetAddOnMetadata('ReboundBridge','Version') or '?',GetAddOnMetadata('WeakAuras','Version') or '?',
+      wa.InternalVersion(),defs.templateVersion)..detail
   end
   self.testVoice:SetShown(defs and defs.specId==267 or false)
   if defs and defs.specId==267 and GetCVar then

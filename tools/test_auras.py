@@ -57,7 +57,7 @@ local uids={}
 for _,data in ipairs({p.d,p.c[1],p.c[2],p.c[3]}) do
   assert(#data.uid==11 and not uids[data.uid]); uids[data.uid]=true
   assert(data.load.class.single=='WARLOCK' and data.load.spec.single==3)
-  assert(data.internalVersion==26 and data.reboundAura.version==21)
+  assert(data.internalVersion==26 and data.reboundAura.version==23)
   assert(not data.load.use_combat)
 end
 for i,data in ipairs(p.c) do
@@ -439,10 +439,10 @@ if len(sys.argv) > 1:
     first=wa_core.index('local newActiveTrigger = triggerState[id].activeTriggerMode')
     last=wa_core.index('local oldShow = triggerState[id].show',first)
     select_source=lua.execute("""
-    return function(t)
+    return function(t,spec,key)
       local ts
-      for _,d in ipairs(ReboundAuraTemplates:Build().c) do
-        if d.reboundAura.key=='havoc_active' then ts=d.triggers end
+      for _,d in ipairs(ReboundAuraTemplates:Build(ReboundAuraPackages[spec or 267]).c) do
+        if d.reboundAura.key==(key or 'havoc_active') then ts=d.triggers end
       end
       local show=assert(loadstring('return '..ts.customTriggerLogic))()
       if not show(t) then return 0 end
@@ -455,6 +455,8 @@ if len(sys.argv) > 1:
     for flags,expected_source in [([True,True,True,True],1),([False,True,True,True],2),
                          ([False,False,True,True],0),([True,False,True,False],1)]:
         assert select_source(lua.table_from(flags))==expected_source
+    for flags,expected in [([True,True,True],1),([False,True,True],2),([False,False,True],0)]:
+        assert select_source(lua.table_from(flags),581,'aura_178740')==expected
     lua.execute(wa_core[wa_core.index('local function ReplaceValuePlaceHolders'):wa_core.index('function WeakAuras.IsTriggerActive')])
     lua.execute('WeakAuras.dynamic_texts={p='+prototype('p')+'}')
     lua.execute('''
@@ -485,6 +487,34 @@ if len(sys.argv) > 1:
     for stacks=1,3 do
       local region={state={show=true,stacks=stacks}}
       assert(WeakAuras.ReplacePlaceHolders(buff.subRegions[1].text_text,region)==stacks..'/3')
+    end
+    for _,child in ipairs(ReboundAuraTemplates:Build(ReboundAuraPackages[581]).c) do
+      if child.reboundAura.key=='aura_203819' then
+        local cd=child.triggers[2].trigger
+        assert(cd.spellName==203720 and cd.track=='charges')
+        local code=assert(loadstring(chargePrototype.init(cd)..' return genericShowOn,charges,maxCharges'))
+        for available=0,2 do
+          function WeakAuras.GetSpellCooldown(id,_,gcd,ignore,track)
+            assert(id==203720 and not gcd and track=='charges')
+            if available==2 then return 0,0,false end
+            return 20,15,false
+          end
+          function WeakAuras.GetSpellCharges()return available,2,0 end
+          state={}
+          state.show,state.charges,state.maxCharges=code()
+          assert(state.show==(available<2))
+          if state.show then
+            local region={state=state,states={[2]=state},progressPrecision=0}
+            assert(WeakAuras.ReplacePlaceHolders(child.subRegions[2].text_text,region)==available..'/2')
+          end
+        end
+      end
+    end
+    for _,child in ipairs(ReboundAuraTemplates:Build(ReboundAuraPackages[265]).c) do
+      if child.reboundAura.key=='aura_30108' then
+        local region={state={show=true,matchCount=4}}
+        assert(WeakAuras.ReplacePlaceHolders(child.subRegions[1].text_text,region)=='4')
+      end
     end
     ''')
     print('PASS: installed WA cooldown and text code renders 0/2, 1/2, 2/2, recharge time, and independent 1/3 to 3/3 pet stacks (mock state).')

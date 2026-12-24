@@ -3,14 +3,14 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.61.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.62.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
 
 ## Use
 
 1. Choose a specialization, Raid/M+ draft and set name.
 2. Open **Talents**, **Keyboard settings** or **Macros** when needed; edit bindings in the main keyboard workspace.
 3. Drafts save in this browser per spec and mode. Use **Profile & downloads → Download JSON** for a portable backup; **Import JSON** restores it.
-4. Download the addon from the same menu and extract `ReboundBridge` into WoW `Interface/AddOns`.
+4. Choose **New install** for [Bridge + WeakAuras 2.16.3](assets/downloads/Rebound-Legion.zip) or **Update** for [Bridge only](assets/downloads/ReboundBridge.zip) with existing WA. Extract the folders into WoW `Interface/AddOns`. Never downgrade a schema 86 profile.
 5. **Copy to WoW**, then `/rb` → **Import / settings** → paste into Import text → Preview → Apply (saves and switches).
 
 For character-specific racial/profession/pet actions, use **/rb → Import / settings → Settings & recovery → Character spells**,
@@ -26,7 +26,7 @@ through `/rb → WeakAuras → Open WA import` for the reviewed WA 2.16.3 (schem
 For a matching older schema 86 group, use **Update WA package** and confirm
 **Update** in WeakAuras. Keep **Conditions**, **Display**, **Trigger** and
 **Load Conditions** selected. Leave **Size & Position** unchecked to keep placement.
-[Destruction v19](docs/WEAKAURAS_DESTRUCTION.tr.md) uses ReboundBridge for queued
+[Destruction v23](docs/WEAKAURAS_DESTRUCTION.tr.md) uses ReboundBridge for queued
 SFX voice reminders. Custom Lua also handles talent checks and Windwalker's last attack. Custom Lua filters short cooldowns and provides compact
 fixed positions across target and proc changes (32px mechanics, separate 24px recharge icons, 4px gaps). See the [all-spec coverage](docs/WEAKAURAS_ALL_SPECS.tr.md)
 for the 756-talent inventory and explicit mechanic gaps. Package availability does
@@ -188,9 +188,10 @@ Choose an action and a free button in either order. Changes take effect immediat
 The Rebound profile enables ElvUI's own buff and debuff bars and hides
 Blizzard's duplicate icons. Switching profiles restores the previous character
 settings. Accept ElvUI's reload prompt if shown. This requires no WeakAuras import.
-Reimport the v14 spec package for out-of-combat
-Empowered Life Tap (Destruction and Affliction), Bone Shield (Blood) or
-Flametongue (Enhancement). Other v13 packages remain current.
+The full package pins the Legion 2.16.3 port by Dutchbag and includes the original WA license. Run `python tools/check_addon_install.py "<Legion>/Interface/AddOns"` on both PCs to check the ZIP, installed Bridge and five WA modules against the 2.16.3 reference. This does not inspect saved groups or imply that another build is incompatible.
+Check the installed spec group in `/rb` under WeakAuras. Current templates are
+Destruction v23 and all other specs v16. Combined effect icons
+show remaining cooldown even for short spells. Selected short timers and charge trackers bypass the 45s standalone filter.
 
 The Rebound ElvUI profile uses a shared unit frame preset. Frame sizes and
 anchors adapt to the logical ElvUI viewport using 1920 × 1080 as a reference.

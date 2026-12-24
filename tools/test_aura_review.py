@@ -59,7 +59,7 @@ function GetSpecializationInfo()return 253 end
 combatStart();sample();assert(not ReboundPlannerDB)
 function InCombatLockdown()return true end
 combatStart();sample()
-assert(ReboundPlannerDB.auraCombat[253].status==report and ReboundPlannerDB.auraCombat[253].version==13)
+assert(ReboundPlannerDB.auraCombat[253].status==report and ReboundPlannerDB.auraCombat[253].version==16)
 UIParent={GetEffectiveScale=function()return 1 end,GetWidth=function()return 1024 end,GetHeight=function()return 768 end}
 region.GetEffectiveScale=UIParent.GetEffectiveScale
 region.GetLeft=function()return 1025 end
@@ -70,5 +70,46 @@ region.GetEffectiveAlpha=function()return 0 end
 assert(ReboundAuras:RuntimeStatus(defs):find('Focus hidden'))
 WeakAuras.IsPaused=function()return true end
 assert(ReboundAuras:RuntimeStatus(defs):find('paused'))
+schema=86
+function InCombatLockdown() return false end
+WeakAuras.IsPaused=function()return false end
+local tested=0
+for spec,pack in pairs(ReboundAuraPackages) do
+  function GetSpecialization() return pack.specIndex end
+  function GetSpecializationInfo() return spec end
+  function UnitClass() return pack.class,pack.class end
+  local saved={}
+  WeakAurasSaved.displays=saved
+  local payload=ReboundAuraTemplates:Build(pack)
+  local group=payload.d
+  local old=pack.class=='HUNTER' and 13 or 15
+  local function install(child)
+    child.internalVersion=86;child.version=old;child.reboundAura.version=old;child.reboundAura.compatibility=86
+    saved[child.id]=child
+    if child~=group then
+      child.parent=group.id
+      table.insert(group.controlledChildren,child.id)
+    end
+  end
+  install(group)
+  local extra
+  for i,item in ipairs(pack.trackers) do
+    install(payload.c[i])
+    if item.pairedCast then
+      local cd=item.recharge
+      extra={uid=cd.uid,id=cd.id,regionType='icon',reboundAura={owner='Rebound',key=cd.key}}
+      install(extra)
+      tested=tested+1
+    end
+  end
+  if extra then
+    local allowed,_,_,target=ReboundAuras:Review()
+    assert(allowed and target==group and saved[extra.id]==extra)
+    extra.reboundAura.owner='Personal'
+    assert(not pcall(ReboundAuras.Review,ReboundAuras))
+    assert(saved[extra.id]==extra and imports==0)
+  end
+end
+assert(tested==25)
 """)
 print('PASS: schema86 empty-group review blocks unsupported repair without mutation; schema26 repair remains available (mocks).')

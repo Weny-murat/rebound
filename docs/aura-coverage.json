@@ -615,7 +615,19 @@
           "name": "Corrupted Blood of Zakajz",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Overpower!",
+        "Shattered Defenses",
+        "Colossus Smash"
+      ],
+      "shortTimers": [
+        "Mortal Strike CD"
+      ],
+      "pairedCasts": {
+        "208086": 167105
+      }
     },
     {
       "specId": 72,
@@ -899,7 +911,7 @@
         }
       ],
       "pending": [],
-      "gaps": "Execute/Juggernaut expiry urgency and Enrage/Rampage resource decision logic.",
+      "gaps": "Execute windows and Enrage/Rampage resource decision logic.",
       "talents": [
         {
           "index": 1,
@@ -1214,7 +1226,18 @@
           "name": "Odyn's Fury",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 20,
+      "focus": [
+        "Enrage",
+        "Juggernaut",
+        "Massacre"
+      ],
+      "shortTimers": [
+        "Bloodthirst CD",
+        "Raging Blow CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 73,
@@ -1819,7 +1842,18 @@
           "name": "Storm Bolt",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 22,
+      "focus": [
+        "Shield Block",
+        "Ignore Pain"
+      ],
+      "shortTimers": [
+        "Shield Slam CD"
+      ],
+      "pairedCasts": {
+        "132404": 2565
+      }
     },
     {
       "specId": 65,
@@ -2508,7 +2542,18 @@
           "name": "Judgment",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 23,
+      "focus": [
+        "Infusion of Light",
+        "Divine Purpose",
+        "Beacon of Virtue"
+      ],
+      "shortTimers": [
+        "Holy Shock CD",
+        "Light of Dawn CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 66,
@@ -3162,7 +3207,20 @@
           "name": "Eye of Tyr",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 24,
+      "focus": [
+        "Shield of the Righteous",
+        "Consecration"
+      ],
+      "shortTimers": [
+        "Avenger's Shield CD",
+        "Light of the Protector CD"
+      ],
+      "pairedCasts": {
+        "132403": 53600,
+        "188370": 26573
+      }
     },
     {
       "specId": 70,
@@ -3809,7 +3867,21 @@
           "name": "Wake of Ashes",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 22,
+      "focus": [
+        "Divine Purpose",
+        "Crusade",
+        "Judgment"
+      ],
+      "shortTimers": [
+        "Blade of Justice CD",
+        "Wake of Ashes CD"
+      ],
+      "pairedCasts": {
+        "224668": 231895,
+        "197277": 20271
+      }
     },
     {
       "specId": 253,
@@ -4431,7 +4503,17 @@
           "name": "Bestial Ferocity",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 18,
+      "focus": [
+        "Dire Frenzy",
+        "Beast Cleave"
+      ],
+      "shortTimers": [
+        "Kill Command CD",
+        "Dire Beast CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 254,
@@ -5113,7 +5195,18 @@
           "name": "Bursting Shot",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 22,
+      "focus": [
+        "Marking Targets",
+        "Vulnerable",
+        "Lock and Load"
+      ],
+      "shortTimers": [
+        "Windburst CD",
+        "Sidewinders CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 255,
@@ -5834,7 +5927,21 @@
           "name": "Ranger's Net",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 23,
+      "focus": [
+        "Mongoose Fury",
+        "Mok'Nathal Tactics"
+      ],
+      "shortTimers": [
+        "Mongoose Bite CD",
+        "Flanking Strike CD",
+        "Throwing Axes CD",
+        "Butchery CD"
+      ],
+      "pairedCasts": {
+        "194858": 194855
+      }
     },
     {
       "specId": 259,
@@ -6593,7 +6700,20 @@
           "name": "Surge of Toxins",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 27,
+      "focus": [
+        "Garrote",
+        "Rupture",
+        "Toxic Blade"
+      ],
+      "shortTimers": [
+        "Garrote CD",
+        "Exsanguinate CD"
+      ],
+      "pairedCasts": {
+        "245389": 245388
+      }
     },
     {
       "specId": 260,
@@ -7340,7 +7460,16 @@
           "name": "Curse of the Dreadblades",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 31,
+      "focus": [
+        "True Bearing",
+        "Opportunity"
+      ],
+      "shortTimers": [
+        "Between the Eyes CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 261,
@@ -7974,7 +8103,18 @@
           "name": "Goremaw's Bite",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Shadow Dance",
+        "Nightblade"
+      ],
+      "shortTimers": [
+        "Goremaw's Bite CD"
+      ],
+      "pairedCasts": {
+        "185422": 185313
+      }
     },
     {
       "specId": 256,
@@ -8624,7 +8764,16 @@
           "name": "Shadow Covenant",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 22,
+      "focus": [
+        "Atonement",
+        "Power of the Dark Side"
+      ],
+      "shortTimers": [
+        "Penance CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 257,
@@ -9180,7 +9329,19 @@
           "name": "Holy Word: Chastise",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 19,
+      "focus": [
+        "Surge of Light",
+        "Prayer of Mending"
+      ],
+      "shortTimers": [
+        "Holy Word: Serenity CD",
+        "Holy Word: Sanctify CD"
+      ],
+      "pairedCasts": {
+        "41635": 33076
+      }
     },
     {
       "specId": 258,
@@ -9813,7 +9974,18 @@
           "name": "Mind Bomb",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Voidform",
+        "Shadow Word: Pain",
+        "Vampiric Touch"
+      ],
+      "shortTimers": [
+        "Mind Blast CD",
+        "Shadow Word: Death CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 250,
@@ -10328,7 +10500,7 @@
         }
       ],
       "pending": [],
-      "gaps": "Recent damage window for Death Strike, exact Blood Shield absorb and Bone Shield urgency.",
+      "gaps": "Recent damage window for Death Strike and exact Blood Shield absorb.",
       "talents": [
         {
           "index": 1,
@@ -10638,7 +10810,19 @@
           "name": "Asphyxiate",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 38,
+      "focus": [
+        "Bone Shield",
+        "Crimson Scourge"
+      ],
+      "shortTimers": [
+        "Blood Boil CD",
+        "Death and Decay CD"
+      ],
+      "pairedCasts": {
+        "81256": 49028
+      }
     },
     {
       "specId": 251,
@@ -10905,7 +11089,18 @@
           "name": "White Walker",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 30,
+      "focus": [
+        "Killing Machine",
+        "Rime",
+        "Icy Talons"
+      ],
+      "shortTimers": [
+        "Horn of Winter CD",
+        "Glacial Advance CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 252,
@@ -11653,7 +11848,18 @@
           "name": "Asphyxiate",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 33,
+      "focus": [
+        "Festering Wound",
+        "Virulent Plague",
+        "Sudden Doom"
+      ],
+      "shortTimers": [
+        "Death and Decay CD",
+        "Defile CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 262,
@@ -12299,7 +12505,18 @@
           "name": "Frost Shock",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Lava Surge",
+        "Icefury",
+        "Flame Shock"
+      ],
+      "shortTimers": [
+        "Lava Burst CD",
+        "Elemental Blast CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 263,
@@ -12939,7 +13156,19 @@
           "name": "Crackling Surge",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 20,
+      "focus": [
+        "Stormbringer",
+        "Hot Hand",
+        "Flametongue"
+      ],
+      "shortTimers": [
+        "Stormstrike CD"
+      ],
+      "pairedCasts": {
+        "187878": 187874
+      }
     },
     {
       "specId": 264,
@@ -13568,7 +13797,17 @@
           "name": "Flame Shock",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 20,
+      "focus": [
+        "Tidal Waves",
+        "Riptide"
+      ],
+      "shortTimers": [
+        "Healing Rain CD",
+        "Healing Stream Totem CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 62,
@@ -14135,7 +14374,16 @@
           "name": "Chrono Shift",
           "kind": "buff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Arcane Missiles!",
+        "Presence of Mind"
+      ],
+      "shortTimers": [
+        "Rune of Power CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 63,
@@ -14696,7 +14944,17 @@
           "name": "Conflagration",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 19,
+      "focus": [
+        "Heating Up",
+        "Hot Streak!"
+      ],
+      "shortTimers": [
+        "Fire Blast CD",
+        "Phoenix's Flames CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 64,
@@ -15287,7 +15545,17 @@
           "name": "Cone of Cold",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Fingers of Frost",
+        "Brainfreeze"
+      ],
+      "shortTimers": [
+        "Ebonbolt CD",
+        "Ice Nova CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 265,
@@ -15743,7 +16011,7 @@
         }
       ],
       "pending": [],
-      "gaps": "All concurrent Unstable Affliction variants, multi-target DoTs, pandemic refresh and soul spending.",
+      "gaps": "Multi-target DoTs, pandemic refresh and soul spending.",
       "talents": [
         {
           "index": 1,
@@ -16084,7 +16352,17 @@
           "name": "Phantom Singularity",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 32,
+      "focus": [
+        "Agony",
+        "Unstable Affliction",
+        "Deadwind Harvester"
+      ],
+      "shortTimers": [
+        "Phantom Singularity CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 266,
@@ -16776,7 +17054,18 @@
           "name": "Drain Soul",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 25,
+      "focus": [
+        "Demonic Calling",
+        "Shadowy Inspiration",
+        "Doom"
+      ],
+      "shortTimers": [
+        "Call Dreadstalkers CD",
+        "Thal'kiel's Consumption CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 267,
@@ -17083,7 +17372,18 @@
           "name": "Lord of Flames",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 30,
+      "focus": [
+        "immolate",
+        "Backdraft",
+        "Havoc active"
+      ],
+      "shortTimers": [
+        "Cataclysm",
+        "Shadowburn"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 268,
@@ -17720,7 +18020,20 @@
           "name": "Exploding Keg",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 23,
+      "focus": [
+        "Ironskin Brew",
+        "Blackout Combo"
+      ],
+      "shortTimers": [
+        "Keg Smash CD"
+      ],
+      "pairedCasts": {
+        "215479": 115308,
+        "120954": 115203,
+        "123725": 115181
+      }
     },
     {
       "specId": 269,
@@ -18016,7 +18329,19 @@
           "name": "Strike of the Windlord",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 30,
+      "focus": [
+        "Hit Combo",
+        "Blackout Kick!",
+        "Transfer the Power"
+      ],
+      "shortTimers": [
+        "Fists of Fury CD",
+        "Rising Sun Kick CD",
+        "Whirling Dragon Punch CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 270,
@@ -18668,7 +18993,20 @@
           "name": "Celestial Breath",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 23,
+      "focus": [
+        "Uplifting Trance",
+        "Teachings of the Monastery",
+        "Renewing Mist"
+      ],
+      "shortTimers": [
+        "Rising Sun Kick CD"
+      ],
+      "pairedCasts": {
+        "119611": 115151,
+        "191840": 191837
+      }
     },
     {
       "specId": 102,
@@ -19304,7 +19642,18 @@
           "name": "Force of Nature",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 20,
+      "focus": [
+        "Solar Empowerment",
+        "Lunar Empowerment",
+        "Moonfire",
+        "Sunfire"
+      ],
+      "shortTimers": [
+        "New Moon CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 103,
@@ -19998,7 +20347,19 @@
           "name": "Ashamane's Rip",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 21,
+      "focus": [
+        "Rip",
+        "Rake",
+        "Bloodtalons"
+      ],
+      "shortTimers": [
+        "Brutal Slash CD"
+      ],
+      "pairedCasts": {
+        "210723": 210722
+      }
     },
     {
       "specId": 104,
@@ -20646,7 +21007,19 @@
           "name": "Bloody Paws",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 23,
+      "focus": [
+        "Ironfur",
+        "Thrash",
+        "Galactic Guardian"
+      ],
+      "shortTimers": [
+        "Mangle CD"
+      ],
+      "pairedCasts": {
+        "158792": 80313
+      }
     },
     {
       "specId": 105,
@@ -21312,7 +21685,17 @@
           "name": "Thrash",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 22,
+      "focus": [
+        "Lifebloom",
+        "Clearcasting",
+        "Soul of the Forest"
+      ],
+      "shortTimers": [
+        "Swiftmend CD"
+      ],
+      "pairedCasts": {}
     },
     {
       "specId": 577,
@@ -21847,7 +22230,23 @@
           "name": "Fel Eruption",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 15,
+      "focus": [
+        "Metamorphosis",
+        "Momentum",
+        "Nemesis"
+      ],
+      "shortTimers": [
+        "Blade Dance CD",
+        "Eye Beam CD"
+      ],
+      "pairedCasts": {
+        "162264": 191427,
+        "211048": 247938,
+        "212800": 198589,
+        "209426": 196718
+      }
     },
     {
       "specId": 581,
@@ -22438,7 +22837,20 @@
           "name": "Fiery Demise",
           "kind": "debuff"
         }
-      ]
+      ],
+      "displayCount": 20,
+      "focus": [
+        "Soul Fragments",
+        "Demon Spikes",
+        "Immolation Aura"
+      ],
+      "shortTimers": [
+        "Soul Carver CD"
+      ],
+      "pairedCasts": {
+        "203819": 203720,
+        "207744": 204021
+      }
     }
   ]
 }

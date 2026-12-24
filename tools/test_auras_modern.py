@@ -113,7 +113,7 @@ for _,defs in pairs(ReboundAuraPackages) do
   assert(child.parent==captured.d.id and child.internalVersion==86)
   assert(child.load.use_class_and_spec and child.load.class_and_spec.single==activeSpec)
   if activeClass=='MONK' then
-   assert(child.version==14)
+   assert(child.version==16)
    if child.regionType=='icon' then assert(child.cooldownTextDisabled and child.cooldownSwipe) end
    local texts={}
    for _,part in ipairs(child.subRegions) do
@@ -126,7 +126,7 @@ for _,defs in pairs(ReboundAuraPackages) do
    if key=='last_attack' then
     assert(not next(texts) and child.conditions[1].check.variable=='repeated')
     assert(assert(loadstring('return '..child.triggers[1].trigger.customVariables))().repeated.type=='bool')
-   elseif key=='hit_combo' then assert(texts['%s'])
+   elseif key=='hit_combo' then assert(texts['%stacks/6'])
    elseif key=='sef_buff' then assert(texts['%{2.charges}/%{2.maxCharges}'])
    elseif key=='aura_116849' then assert(texts['%unitCount']) end
   end
@@ -259,7 +259,7 @@ for attempt=1,2 do
   if region.type=='subtext' then assert(region.text_text=='|');ticks=ticks+1 end
  end
  assert(ticks==4)
- assert(captured.target==group and captured.d.version==21 and #captured.c==30)
+ assert(captured.target==group and captured.d.version==23 and #captured.c==30)
  assert(WeakAurasSaved.displays[group.id]==group and group.version==20 and personal.sentinel)
 end
 install(captured.d)

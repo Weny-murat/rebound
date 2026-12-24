@@ -194,17 +194,20 @@ class _WorkshopState extends State<Workshop> {
     }
   }
 
-  Future<void> _addon() async {
+  Future<void> _addon({bool full = false}) async {
     try {
-      final bytes = await rootBundle.load('assets/downloads/ReboundBridge.zip');
+      final name = full ? 'Rebound-Legion.zip' : 'ReboundBridge.zip';
+      final bytes = await rootBundle.load('assets/downloads/$name');
       await storage.download(
-        'ReboundBridge.zip',
+        name,
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
         'application/zip',
       );
       if (mounted) {
         setState(
-          () => notice = 'Extract ReboundBridge into WoW Interface/AddOns, then restart WoW and enable the addon.',
+          () => notice = full
+              ? 'Fresh install only. Extract all six folders into Interface/AddOns. Keep an existing newer WeakAuras installation.'
+              : 'Extract ReboundBridge into WoW Interface/AddOns, then restart WoW and enable the addon.',
         );
       }
     } catch (e) {
@@ -290,7 +293,7 @@ class _WorkshopState extends State<Workshop> {
     (_) => const Text(
       'Build your Raid or M+ layout here. Drafts save automatically in this browser, separately for each spec and mode. Download JSON for a portable backup; clearing site data removes local drafts.\n\n'
       'Use Talents to select your build, Macros to add custom actions, and Keyboard settings for movement/layout preferences. Assign spells directly on the keyboard.\n\n'
-      'Download addon → extract its folder into Interface/AddOns → restart WoW → enable Rebound Bridge. Then Copy to WoW → paste in /rb → Preview → save a named set → Apply.\n\n'
+      'Choose New install for a clean client or Update to keep your installed WeakAuras. Extract the folders into Interface/AddOns, restart WoW and enable Rebound Bridge. Then Copy to WoW → paste in /rb → Preview → save a named set → Apply.\n\n'
       'The site does not scan your computer, read your game folder, or upload your profile. Only a JSON file you explicitly select is read. No account is required.\n\n'
       'Legion 7.3.5 PvE. Game talent rules still apply. Browser/OS shortcuts may intercept some modifier or side-mouse combinations. Test the final bindings in game.',
     ),
@@ -411,6 +414,7 @@ class _WorkshopState extends State<Workshop> {
                       if (v == 'import') _importJson();
                       if (v == 'json') _downloadJson();
                       if (v == 'addon') _addon();
+                      if (v == 'full') _addon(full: true);
                     },
                     itemBuilder: (_) => const [
                       PopupMenuItem(
@@ -422,8 +426,12 @@ class _WorkshopState extends State<Workshop> {
                         child: Text('Download JSON'),
                       ),
                       PopupMenuItem(
+                        value: 'full',
+                        child: Text('New install · Bridge + WeakAuras 2.16.3'),
+                      ),
+                      PopupMenuItem(
                         value: 'addon',
-                        child: Text('Download addon'),
+                        child: Text('Update · Bridge only'),
                       ),
                     ],
                     icon: const Icon(Icons.folder_open),
