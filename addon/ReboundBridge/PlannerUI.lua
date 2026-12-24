@@ -561,7 +561,7 @@ function api:ShowUtility(onDone)
      label=live.name or live.kind
      if ReboundGuide:UtilityOwned(slot,live) and draft.utility[slot] then label=name(draft.utility[slot]) end
      icon=GetActionTexture(12+slot)
-    elseif GetBindingKey('ELVUIBAR6BUTTON'..slot) then label='Reserved' end
+    elseif ReboundGuide:UtilityBound(slot) then label='Reserved' end
    end
    if #label>22 then label=label:sub(1,19)..'...' end;b:SetText(((destination==slot or source==slot) and '> ' or '')..slot..'\n'..label)
    b.icon:SetTexture(icon or (id and (type(id)=='table' and (id.icon or 'Interface/Icons/INV_Misc_QuestionMark') or type(id)=='number' and texture(id) or 'Interface/Icons/Spell_Arcane_PortalStormWind') or nil))

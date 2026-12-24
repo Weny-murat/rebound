@@ -36,7 +36,12 @@ local function commands(kind,id)
   return {}
 end
 local function boundKeys(button)
-  local kind,id=button:GetAction()
+  local kind,id
+  if ReboundBars then
+    local info=ReboundBars.byButton[button]
+    if not ReboundBars.running or not info then return '' end
+    kind,id='action',ReboundBars:Slot(info.bar,info.index)
+  else kind,id=button:GetAction() end
   local keys,seen={},{}
   for _,command in ipairs(commands(kind,id)) do
     for _,key in ipairs({GetBindingKey(command)}) do
@@ -50,11 +55,15 @@ local function boundKeys(button)
 end
 function api:Discover()
   if not self:IsEnabled() or InCombatLockdown() then return end
-  library=LibStub and LibStub('LibActionButton-1.0-ElvUI',true)
-  if not library or type(library.GetAllButtons)~='function' then return end
-  local current=library:GetAllButtons()
+  local current
+  if ReboundBars then current=ReboundBars.byButton
+  else
+    library=LibStub and LibStub('LibActionButton-1.0-ElvUI',true)
+    if not library or type(library.GetAllButtons)~='function' then return end
+    current=library:GetAllButtons()
+  end
   for button in pairs(current) do
-    if type(button.GetAction)=='function' and not labels[button] then
+    if (ReboundBars or type(button.GetAction)=='function') and not labels[button] then
       local label=button:CreateFontString(nil,'OVERLAY',nil,7)
       label:SetFont(STANDARD_TEXT_FONT or 'Fonts\\FRIZQT__.TTF',12,'OUTLINE')
       label:SetPoint('TOPLEFT',button,'TOPLEFT',2,-2)

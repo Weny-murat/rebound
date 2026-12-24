@@ -1482,3 +1482,168 @@ Kurulum öncesi yerel yedek build/addon-backups/pre-voice19-20261217-225123.
 11 kısa ses Microsoft Zira ile üretildi. MP3 dosyaları 0,38–0,85 saniye.
 Schema86 koşul derleyicisi ve simüle edilmiş ses çıkışıyla test edildi.
 Oyun içi dinleme ve onay bekleniyor. Kişisel kayıtlar pakete dahil edilmedi.
+
+## 24 Aralık 2026 — Bridge 0.65.0 ekran görüntüsü
+
+Kullanıcının 1923 × 1080 görüntüsünde Rebound Player ve Target ortadayken
+sol üstte varsayılan Blizzard portreleri de görünüyordu. Alttaki eski taş
+zemin, kartallar ve XP göstergesi son aksiyon satırının üzerine geliyordu.
+Sol yan alan sohbetle çakışıyordu. 0.65.1 eşleşen birim çerçevelerini
+varsayılan olarak gizler, alt menüyü yeniden konumlandırır ve yan alanın
+varsayılanını sağa alır. Yerel dosyalar doğrulandı. Sonraki görüntüde eski portreler ve taş zemin görünmüyor.
+0.62.0 ve 0.65.0 yedekleri sırasıyla
+`backups/ReboundBridge-0.62.0-before-0.65.0-20261224-154157/ReboundBridge`
+ve `backups/ReboundBridge-0.65.0-before-0.65.1-20261224-155111/ReboundBridge`
+altındadır.
+
+## 24 Aralık 2026 — 0.65.1 hedef seçimi ve 0.65.2 düzeltmesi
+
+Kullanıcı TARGETSELF sonrasında Target_Spellbar_AdjustPosition içinde
+sayı ile nil karşılaştırması bildirdi. [Legion FrameXML](https://github.com/Gethe/wow-ui-source/blob/7.3.5/FrameXML/TargetFrame.lua#L1046-L1069)
+auraRows değerini büyü çubuğunun üst çerçevesinde arıyor. 0.65.1 bu çubuğu
+genel bir gizli çerçeveye bağlıyordu. 0.65.2 üst çerçeveyi korur. Yalnız
+alt öğe değiştirildiyse saydamlık ve fare etkileşimi gerektiğinde geri alınır.
+
+Beast Mastery görselinde mini harita ve görev listesiyle çakışan Timed buffs
+ve Internal CDs için sağdan boşluk bırakıldı. Raid cooldown listesi açıksa
+partideki Group cooldowns ile aynı sol üst konumu kullanıyor. Player cast
+kaynak çubuğunun, Target cast hedefin hedefinin altına taşındı. Dungeon advice
+kartı ve taşıyıcısı kaldırıldı. İsim plakaları ve mevcut sesler korunuyor.
+
+Lua 5.1 sahte istemcide 1920×1080 BM düzeni eski iki cast konumunda 14,
+yeni varsayılanlarda 0 çakışma verdi. Mini harita, görev listesi ve kilit
+koruması sınandı. 1280×720, 1366×768 ve 1600×900'de Separate sonrası sıfır.
+41 betik ve üretim kontrolü geçti. Schema86 kaynağı gerektiren modern
+test çalıştırılmadı. Yerel 0.65.1 yedeği doğrulandı. 0.65.2 kaynak, kurulum
+ve iki paket 49 dosyada eşleşti. Oyun içinde hedef ve focus değiştirerek
+canlı doğrulama bekleniyor.
+
+0.65.1 yedeği `backups/ReboundBridge-0.65.1-before-0.65.2-20261224-160444/ReboundBridge`.
+
+## 24 Aralık 2026 — 0.65.3 aksiyon sayfaları, Focus ve pet
+
+Kullanıcı bir düğmeden çıkarılan büyünün diğer barlardan da kaybolduğunu
+bildirdi. [7.3.5 ActionButton.lua](https://github.com/Gethe/wow-ui-source/blob/7.3.5/FrameXML/ActionButton.lua#L249-L315)
+düğmenin üst çerçevesinden actionpage bilgisini alır. 0.65.2'de ortak
+taşıyıcıya aktarılan MultiBar düğmelerinde bu değer yoktu. Yeni düzende
+sıralar 1, 5, 6, 4, 3, 2 sayfalarını kullanır. Ana sıranın form ve araç
+yönetimi Blizzard'da kalır. Önceden boşaltılan slotlar değiştirilmedi.
+
+Yerel Beast Mastery grubunda Focus P2530000002 doğrulandı. Rebound eşleşen
+WA çubuğunu çalışma anında maskeler. Oyuncu şeridi de aynı kaynaksa gizlenir.
+Pet komutlarının ayrı taşıyıcısı vardır. Lua 5.1 sahte istemcide 72 slot,
+sayfa değişimi, WA yeniden çizimi, kapatıp geri açma, pet komutları ve
+1280×720, 1366×768, 1600×900, 1920×1080 boyutları sınandı. 41 betik
+ve üretim kontrolü geçti. Schema86 kaynağı eksik olduğundan modern test
+çalıştırılmadı. 0.65.2 yedeği
+`backups/ReboundBridge-0.65.2-before-0.65.3-20261224-162002/ReboundBridge`
+altında doğrulandı. 0.65.3 kurulum ve ZIP kontrolleri 49 dosyada eşleşti.
+Canlı istemcide doğrulama bekleniyor.
+
+## 24 Aralık 2026 — 0.65.4 Warlock ve BigWigs
+
+Warlock ekranında BigWigs normal sayaçları ortada kaynak ve cast alanını,
+hasar ölçer sağ alttaki barı kapatıyordu. Kurulu BigWigs Bars eklentisinin
+normal ankrajı başlangıçta merkeze göre (0, −120). Kayıtlı konum varsa
+korunur. Varsayılan konum Rebound birim çerçeveleri veya oyuncu cast barı
+açıkken sol üst tarafa alınır. BigWigs ayar dosyası değiştirilmedi.
+Çakışma kontrolü her iki sayaç kümesi için altışar satır, görünür taşma
+ve görünen Details/Skada pencerelerini hesaba katar. Her eklentiye yönelik
+genel bir algılama yoktur.
+
+Lua 5.1 denemesinde 1920×1080 Destruction şablonunda 17 çakışma gözlendi.
+Compact PvE'nin varsayılan simge yerleşimi sonrasında 36 spec'in tamamı
+aynı boyutta BigWigs ve örnek hasar ölçerle çakışmasızdı. Menü kısayolları,
+yeni spec'te kaydetmeden çıkış, ICD için 1×6 ve 2×3, buff için 10×2 dizilim,
+yön değiştirme, kilit ve geri alma sınandı. 41 test ve üretim kontrolü geçti.
+Modern schema86 kaynağı eksik olduğundan ilgili test çalıştırılmadı.
+0.65.3 yedeği `backups/ReboundBridge-0.65.3-before-0.65.4-20261224-164532/ReboundBridge`
+altında doğrulandı. 0.65.4 yerel kurulum ve ZIP kontrolleri 49 dosyada eşleşti.
+Canlı deneme bekleniyor.
+
+## 24 Aralık 2026 — 0.65.5
+
+`/rb → Unlock UI` dar araç çubuğunu açıyor. Sağ tıkla Scale, Columns,
+Buttons veya 12 buttons / 4 columns seçilip Lock & save ile saklanıyor.
+Lua 5.1 denemesinde ana bar %105 ölçekte 4×3 olarak tekrar açıldı. Gizli
+düğmenin alpha değişikliği, geri alma, iptal ve varsayılan 24 düğmeye
+dönüş sınandı. BigWigs normal ve vurgulu konumları ayrı ayrı sürüklenip
+kaydedildi, iptal ve tek grubu sıfırlama kontrol edildi. Kişisel BigWigs
+konumları profil dosyasına yazılmadan çalışma anında uygulanıyor.
+
+Rebound WA simgelerinde eşit boy, ortak satır, pet sırası, aralık ve WA
+ayarları açıldığında geri dönüş sınandı. Yeni Compact PvE taslağı 36 spec
+için 1920×1080, 1600×900, 1366×768 ve 1280×720 boyutlarında iki örnek
+BigWigs alanıyla çakışmasızdı. Bunlar simülasyon sonuçları. Oyun içi
+doğrulama, farklı kişisel profiller ve çok sayıda eşzamanlı sayaç bekliyor.
+
+41 betik ve üretim kontrolü geçti. Gerçek schema86 kaynağı bulunmadığı
+için test_auras_modern.py çalıştırılmadı. 0.65.4 yedeği
+`backups/ReboundBridge-0.65.4-before-0.65.5-20261224-170410/ReboundBridge`
+altında 49 dosya için hash ile doğrulandı. Yerel 0.65.5 ve iki ZIP
+kaynakla eşleşti. WeakAuras 2.16.3 beş modül eşleşti. WTF değişmedi.
+
+## 24 Aralık 2026 — 0.65.6
+
+Cast güncellemeleri 50 ms sınırına takılıyordu. Yeni Lua testinde 8 ms
+adımlarda cast ve kanal ters yönlerde ilerledi. Kanal durdurulunca gösterge
+kapandı. Hedefin eski çerçevesi sadece sağlık ve güç çiziyordu. Yeni test
+savaşta oyuncu ve pet etkilerinin dokuz başka etkinin önüne gelmesini,
+sekiz simge sınırını, süre, yük ve hedef değişiminde temizliği sınadı.
+Çakışma hesabında hedefin üstündeki 20 piksel de ayrılıyor.
+
+İki eski karakterin disk kayıtları yalnızca salt okunur simülasyon girdisi
+olarak kullanıldı. Destruction kaydında simgeler farklı koordinatlarda,
+BM kaydında şablon simgeleri konumsuz kilitliydi. İkisinde de eski hizalama
+işareti yoktu. 1920×1080 Lua denemesinde Destruction 28 ve BM 17 simge
+eşit 30 piksel boyutta tek sıraya girdi. Soul Shards, Demonfire kanalı ve
+Focus kopyaları gizlendi. Etkin tetikleyici sayısı oyunda farklı olacaktır.
+Örnek BigWigs ve Details ölçüleriyle eski konumlarda Destruction ICD ve
+normal sayaç, BM buff ve sayaçlar, yan barlar ve Details, ICD ve görev alanı
+kesişebiliyor. Bunlar canlı gözlem değil. Elle yerleştirilen araçlara ve
+kişisel WA grubuna müdahale edilmedi.
+
+0.65.5 yedeği `backups/ReboundBridge-0.65.5-before-0.65.6-20261224-172228/ReboundBridge`
+altında 49 dosyada doğrulandı. Yerel kurulum, iki ZIP ve WA 2.16.3 beş
+modülü eşleşti. 41 betik ve üretim denetimi geçti. Gerçek schema86 girdisi
+olmayan test_auras_modern.py çalışmadı. Canlı istemci kabulü bekleniyor.
+
+## 24 Aralık 2026 — 0.65.7
+
+Kullanıcının ekran görüntüsünde iki kaynak çubuğu, farklı boyda simgeler
+ve üst üste yazılar vardı. 0.65.6, WA açıkken grup düzenini bırakıyor ve
+kaynak gizlemeyi kaldırıyordu. Artık bağımsız sürümde önizleme de aynı
+düzeni kullanıyor. WA grubun yerleşim işlevini yeniden kurduğunda Rebound
+önizleme sırasında 250 ms aralıkla kontrol ediyor. Eski uyarı metinleri
+yalnız standart Rebound simgelerinde geçici olarak gizleniyor.
+
+Lua 5.1 simülasyonunda seçenekler açıkken Destruction v14 için 28 simge,
+BM v16 için 17 simge tek sırada 30 piksel ölçüyle doğrulandı. İkinci
+Soul Shards, Demonfire kanalı ve Focus gizlendi. No pet, Mana, Empty
+metinleri gizlendi. Kayıtlar salt okunur kullanıldı. 41 betik ve üretim
+kontrolü geçti. Schema86 girdisi olmadığından modern test atlandı.
+0.65.6 yedeği `backups/ReboundBridge-0.65.6-before-0.65.7-20261224-172956/ReboundBridge`
+altında 49 dosyada doğrulandı. 0.65.7 yerel kurulum, iki ZIP ve beş WA
+modülü eşleşti. Canlı istemcide ekran görünümü henüz kontrol edilmedi.
+
+## 24 Aralık 2026 — 0.66.0
+
+Yerel başlangıç ve origin/main e91f963 idi. Kabul edilen liste güncel
+kararlarla karşılaştırıldı. Ayarlar sekmeleri, süreli önizleme, sohbet,
+temalar, grup seçenekleri ve görünüm aktarımı eklendi. Profil metni
+yalnızca tanımlı alanlara yazılır. İçe aktarma düzenleme taslağında açılır.
+Kişisel tuşlar, makrolar ve WA tetikleyicileri paylaşılmaz. Duruş
+düğmelerinin Blizzard sahibi korunur. Gizli barlar için slotlar boşaltılmaz.
+
+Lua denemelerinde ilk girişte CVar yazılmaması, süre dolması, savaşta
+önizleme iptali, sohbet kanalı açma, tema geri alma, bölüm yükleme,
+hatalı girdiyi reddetme, 36 uzmanlıkta aktarım, bar gizleme ve duruş
+düğmeleri kontrol edildi. BigWigs yakın bitişte tekrarı önledi, farklı süre
+ve elle seçilen sayaç korundu. 41 test betiği geçti. Schema86 Modernize.lua
+sağlanmadığı için ayrı modern uyumluluk betiği çalıştırılmadı.
+Üretim 36 paket, 756 yetenek girdisiyle eşleşti.
+
+0.65.7 yedeği `backups/ReboundBridge-0.65.7-before-0.66.0-20261224-174823/ReboundBridge`
+altında 49 dosyada doğrulandı. 0.66.0 kaynakları, yerel kurulum ve iki ZIP
+52 dosyada eşleşti. WeakAuras 2.16.3 beş modül eşleşti. İstemci
+kontrol edilmedi. Tam yeniden başlatma ve canlı oyun kabulü bekleniyor.

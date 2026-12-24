@@ -156,7 +156,7 @@ local labelToggle=CreateFrame('CheckButton','ReboundBindingLabelsToggle',f,'UICh
 labelToggle:SetSize(26,26); labelToggle:SetPoint('TOPLEFT',24,-88)
 local labelText=labelToggle:CreateFontString(nil,'OVERLAY','GameFontHighlight')
 labelText:SetPoint('LEFT',labelToggle,'RIGHT',4,0)
-labelText:SetText('Show bindings on ElvUI bars  (cyan: direct key; S=Shift, C=Ctrl, A=Alt, M=mouse)')
+labelText:SetText('Show direct bindings on bars  (cyan: direct key; S=Shift, C=Ctrl, A=Alt, M=mouse)')
 labelToggle:SetChecked(ReboundBindingLabels and ReboundBindingLabels:IsEnabled())
 labelToggle:SetScript('OnClick',function(self)
   if ReboundBindingLabels then ReboundBindingLabels:SetEnabled(self:GetChecked()) end
@@ -501,7 +501,29 @@ SLASH_REBOUNDBRIDGE1='/rb'
 SLASH_REBOUNDBRIDGE2='/rebound'
 SlashCmdList.REBOUNDBRIDGE=function(message)
   local command=(message or ''):match('^%s*(.-)%s*$'):lower()
-  if command=='move' then
+  if command=='lock' and ReboundHUD then ReboundHUD:Commit();return end
+  local page=({settings="Display",chat="Chat",skins="Skins",profiles="Profiles",plates="Combat"})[command]
+  if page and ReboundPreferences then ReboundPreferences:Open(page);return end
+  if command=='tools' and ReboundNativeWorkspace then ReboundNativeWorkspace:ShowTools();return end
+  if command=='bind' and ReboundBars then ReboundBars:Bind();return end
+  if command=='matte' and ReboundMatte then ReboundMatte:Open();return end
+  if command:match('^icd%s') and ReboundTrackers then ReboundTrackers:Configure(command:sub(5));return end
+  local tool=({bw='bwNormal',bigwigs='bwNormal',bars='mainBars',petbar='petBar',raidcd='raidList',buffs='buffs',icd='internalCD',cast='playerCast'})[command]
+  if tool and ReboundHUD then
+    ReboundHUD:Unlock(tool)
+    return
+  end
+  if command=='edit' then
+    if ReboundHUD and ReboundHUD.Open then ReboundHUD:Open()
+    else print('Rebound: Edit Mode not loaded. Restart the client after updating.') end
+    return
+  end
+  if (command=='move' or command=='unlock') and ReboundHUD and ReboundHUD.InitMap then
+    ReboundHUD:Unlock()
+    return
+  end
+  if command=='move' or command=='legacy' then
+    if ReboundHUD then ReboundHUD:Close() end
     if not ReboundLayout or not ReboundTimerTools then
       print('Rebound: layout tools failed to load. Check Logs/FrameXML.log for ReboundBridge errors.')
       return

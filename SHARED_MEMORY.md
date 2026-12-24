@@ -1,9 +1,94 @@
 # Rebound — ortak ajan hafızası
 
 Son güncelleme: **24 Aralık 2026, Europe/Istanbul**.
-Güncel çalışma: **Bridge 0.62.0 / Destruction v23 / diğerleri v16**.
+Güncel çalışma: **Bridge 0.66.0 / Destruction v23 / diğerleri v16**.
 Dal `main`. Git durumunu her makinede yeniden doğrula. Kişisel profiller, WTF,
 yedekler, editör ayarları ve Flutter geçici çıktıları commit dışında kalır.
+
+## 0.66.0 — güncel uygulama ve yerel kurulum
+
+Kullanıcı [24 maddeyi](docs/NDUI_REBOUND.tr.md) kabul etti. Son yönlendirme
+ElvUI bağımlılığını kaldırmak, WeakAuras'ı tutmak, raid CD listesini grup
+çerçevesinden tamamen ayırıp varsayılan kapatmak, buff ve ICD'yi ayrı tutmak,
+mat renkler ve isteğe bağlı BigWigs stili. Sesler sonraya kaldı. Combat text,
+ilk açılış UI ölçeği, kamera ve kişisel profiller korunacak. NDui kodu
+gömülmedi. Aşağıdaki eski ElvUI sürüm notları tarihsel bağlamdır.
+
+Kullanıcının onayıyla bu PC'deki
+`C:\Repositories\Tauri\Legion\Interface\AddOns\ReboundBridge` 0.66.0'a güncellendi.
+0.65.7'nin 49 dosyası
+`backups/ReboundBridge-0.65.7-before-0.66.0-20261224-174823/ReboundBridge`
+altında hash ile doğrulandı. Önceki yerel yedekler de Git dışında tutuluyor.
+Kaynak, oyun ve iki ZIP'teki 52 dosya eşleşti. WA 2.16.3 beş modül eşleşti.
+ElvUI, NDui, BigWigs, WeakAuras, AddOns.txt ve WTF değiştirilmedi.
+Çalışan oyuna müdahale edilmedi. Canlı kabul bekleniyor.
+
+0.66.0 için istemciyi tamamen kapatıp aç. TOC üç yeni dosya yüklüyor.
+`/rb → Settings` ile Appearance.lua ve Preferences.lua üzerinden Display,
+Chat, Skins, Combat ve Profiles açılır. 15 saniye önizleme ve Keep ile
+onay, savaşta iptal, zaman aşımı, önceki ayar ve hesap/uzmanlık kapsamı var.
+İlk girişte ölçek ve parlama değişmez. ChatFrame1 zemini %45, hover %70
+önerisi elle etkinleştirilir. Dış pencereler için ayrı mat kenarlıklar,
+BigWigs / LittleWigs için ayrıca `/rb matte` stili var. Plater açıkken ikinci
+plaka vurgusu yok. Raid CD listesi kapalı ve bağımsız kalır.
+
+LayoutProfiles.lua yalnızca görünüm bilgilerini RB1 metni olarak paylaşır.
+`/rb profiles` ile shared, previous, import / export ve bölüm seçimi var.
+Aktarım editörde önizlenir. Tuş ve makrolar aktarılmaz. NativeBars,
+HudMovers, HudEditor, GroupTools ile boşluk, gizleme, duruşlar, pet ve
+grup gösterge seçenekleri eklendi. TimerTools BigWigs'in aynı büyüye
+ait yakın süreli sayacını yinelemez. Trackers sabit vuruşlu bazı kanallarda
+bölmeler çizer. ReboundBridge, NativeWorkspace, TOC, iki ZIP, rehber, README,
+NDui listesi, spec tablosu, test_standalone ve test_boss_mods güncellendi.
+
+0.62.0'dan bu yana bağımsız bar ve HUD sağlayıcıları, güvenli birim düğmeleri,
+sağ tık ayarları, kilit ve çakışma düzenleyicisi, ayrı buff / ICD ve iki
+BigWigs taşıyıcısı devrede. Aktif TOC yolu ElvUI gerektirmez. Eski uyumluluk
+kodu kaynakta korunuyor. WA standart Rebound grubu oyun ve /wa önizlemesinde
+tek sıra, çift kaynak ve kanal gizleme ile çalışır. Eski profillerde elle
+kilitli koordinatlar korunur. Önceki ayrıntılar [yerel günlükte](docs/LOCAL_TRIAL.tr.md).
+[24 maddenin durumu](docs/NDUI_REBOUND.tr.md) ve [kullanım](docs/USER_GUIDE.tr.md).
+
+41 Python test betiği, Lua 5.1 simülasyonları, üretim kontrolü ve kurulum
+karşılaştırması geçti. 36 uzmanlık için görünüm aktarımı ve 4 çözünürlükte
+başlangıç yerleşimi sınandı. Modern schema86 kaynağı olmadığından
+test_auras_modern.py çalışmadı. Dağıtılan sürüm WeakAuras 2.16.3.
+Canlı istemci kabulü bekleniyor. Özellikle ölçek geri alma, sohbet,
+Plater, stance, taraf değiştiren eklenti pencereleri, combat lock, araç,
+grup ve spec geçişleri, eski kilitli yerleşimler ve WA önizlemesini kontrol et.
+Kullanıcı bu değişikliklerin Git'e gönderilmesini istedi. Kişisel editör ve
+sanal makine araçları kapsam dışında. Yeni sesler sonraya bırakıldı.
+
+## NDui 2.16.0 ve Rebound karşılaştırması
+
+Kullanıcı tek tek WA kuralı tarif etmek yerine hazır paket istiyor. Yerel NDui
+234/234 paketle eşleşti. [İnceleme ve 36 spec tablosu](docs/NDUI_REBOUND.tr.md).
+İlk Apply ffxGlow=0. Dördüncü Apply profil tablolarını temizleyebilir.
+Karakter kayıtlarında bekleyen DBMRequest var. Eski isteği Skip iptal etmiyor.
+Settings.lua beş adımı ve sonraki giriş Lua 5.1 sahte API ile sınandı. AuraWatch
+hazır listelerinde Rebound aura kimliği 345/386, ayrı CD/yük 12/386 eşleşti.
+Bunlar davranış eşitliği değil. İlk öneriler profil koruması, ElvUI bağımlı
+tuş ve çubuk eşlemesi, çerçeve ebatları, hazır spec uyarıları ve grup araçları.
+Analiz sırasında oyun, ürün kodu ve kayıtlar değiştirilmedi. Canlı kabul yok.
+EllesmereUI portu başlamadı. NDui kaynağı siweia/NDui 4561e5002d62.
+Yerel build/legion-ui-review/NDui-2.16.0-AddOns.zip yalnız NDui klasörüdür.
+12 sınıfın AuraWatch listesi, Warlock hedef/focus ve kesirli shard güncellemesi
+Lua 5.1 simülasyonunda geçti. Özel ses ve her spec için tam kapsam doğrulanmadı.
+İkinci seçenek Shestak/ShestakUI 5d4d41dd9389 (6.20). Aynı dizindeki
+ShestakUI-6.20-AddOns.zip içinde eksik CheckItemTransmogrify.lua için
+XML çağrısı kaldırıldı. İki ZIP için TOC/XML dosya yolları, ZIP bütünlüğü
+ve Lua sözdizimi kontrol edildi. Arşivler yalnız bu bilgisayarda, Git dışında.
+NDui girişte ölçek ve kamera ayarını değiştirir.
+
+## EllesmereUI 7.3.5 incelemesi
+
+main e91f963 üzerinde [uyumluluk incelemesi](docs/ELLESMEREUI_LEGION.tr.md)
+hazırlandı. Yerel istemci 7.3.5.26972. EllesmereUI 10.2.3 (1bfba2023e1b)
+ClientGate, 70300'ü izole Lua 5.1 simülasyonunda engelledi. Rebound
+test_compact_hud, test_legacy_voice ve test_aura_layout simülasyonları geçti.
+İlk deneme önerisi ayrı Destruction shard önizlemesi. Utility 13–24
+EllesmereUI Bar 9 ile eşleşiyor. Dağıtım izni lisans metninde görünmüyor.
+Yalnız belge ve bu not değişti. Port, kurulum ve canlı test yapılmadı.
 
 ## 0.62.0 — Legion paketi ve 36 spec
 

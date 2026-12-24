@@ -2,4 +2,16 @@
   <Binding name="REBOUND_TOGGLE_GUIDE" header="REBOUND">
     if ReboundGuide then ReboundGuide:Toggle() end
   </Binding>
+  <Binding name="CLICK ReboundUtilityButton1:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton2:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton3:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton4:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton5:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton6:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton7:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton8:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton9:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton10:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton11:LeftButton" header="REBOUND"/>
+  <Binding name="CLICK ReboundUtilityButton12:LeftButton" header="REBOUND"/>
 </Bindings>

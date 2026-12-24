@@ -819,31 +819,93 @@ local function shardHeight(region,data,small)
   end
   return true
 end
+-- Only change the loaded Rebound group. Older Destruction imports used
+-- full words on warning icons. Keep their art and all timers/stack counts.
+local legacyWarnings={pet_missing="No pet",low_mana="Mana",healthstone_missing="Empty"}
+local function resizeIcon(session,r,data,size)
+  if not r or not r.SetRegionWidth or not r.SetRegionHeight or data.regionType~='icon' then return end
+  if not session.sizes[r] then session.sizes[r]={w=r.width or data.width,h=r.height or data.height,applied=size} end
+  if r.width~=size then r:SetRegionWidth(size) end
+  if r.height~=size then r:SetRegionHeight(size) end
+  local warning=legacyWarnings[data.reboundAura.key]
+  if warning then
+    for i,part in ipairs(r.subRegions or {}) do
+      local cfg=data.subRegions and data.subRegions[i]
+      if cfg and cfg.type=="subtext" and cfg.text_text==warning and part.IsShown and part:IsShown() then
+        session.labels[part]={region=r,index=i,text=warning}
+        part:Hide()
+      end
+    end
+  end
+end
 local live
 local function releaseHud()
   local old=live;live=nil
+  if old then
+    for part,info in pairs(old.labels) do
+      -- WA recycles subregions when editing. Never show a reassigned label.
+      if info.region.subRegions and info.region.subRegions[info.index]==part
+        and part.text and part.text:GetText()==info.text then part:Show() end
+    end
+    for r,s in pairs(old.sizes) do
+      if r.width==s.applied and r.height==s.applied then r:SetRegionWidth(s.w);r:SetRegionHeight(s.h) end
+    end
+  end
   if old and old.shard then shardHeight(old.shard,old.data,false) end
   if old and old.region.growFunc==old.grow then
     old.region.growFunc=old.original
     old.region:PositionChildren()
   end
 end
-function ReboundAuraTemplates:SyncHud(db)
+function ReboundAuraTemplates:StockGroup(defs)
   local wa=WeakAuras
-  local idx=db and GetSpecialization and GetSpecialization()
-  local defs=idx and ReboundAuraPackages[GetSpecializationInfo(idx)]
-  if not defs or not wa or not wa.GetRegion or not wa.GetData
-    or (wa.IsOptionsOpen and wa.IsOptionsOpen()) then releaseHud();return end
+  if not defs or not wa or not wa.GetRegion or not wa.GetData then return end
   local group=wa.GetData(defs.group.id)
   if not group or group.grow~='CUSTOM' or not group.reboundAura or group.reboundAura.owner~='Rebound'
     or group.uid~=defs.group.uid or group.customGrow~=self.fixedGrow
     or group.yOffset~=280 or group.xOffset~=0 or group.anchorPoint~='BOTTOM'
-    or group.selfPoint~='BOTTOM' or group.scale~=1 then releaseHud();return end
+    or group.selfPoint~='BOTTOM' or group.scale~=1 then return end
   local region=wa.GetRegion(group.id)
-  if not region or not region.PositionChildren or type(region.growFunc)~='function' then releaseHud();return end
-  if not db.reboundHudTop then releaseHud();return end
-  local line=defs.specId==267 and readingLine(db.reboundHudTop)
-  if live and live.region==region and region.growFunc==live.grow and live.top==db.reboundHudTop and live.line==line then return end
+  if not region or not region.PositionChildren or type(region.growFunc)~='function' then return end
+  return group,region
+end
+function ReboundAuraTemplates:WatchPosition(c,w,h)
+  if not c or not c.x or not c.y then return end
+  local dx=math.max(0,(UIParent:GetWidth()-w)/2-2)
+  local dy=math.max(0,(UIParent:GetHeight()-h)/2-2)
+  return math.min(dx,math.max(-dx,c.x)),math.min(dy,math.max(-dy,c.y))
+end
+function ReboundAuraTemplates:SyncHud(db)
+  local wa=WeakAuras
+  local idx=GetSpecialization and GetSpecialization()
+  local defs=idx and ReboundAuraPackages[GetSpecializationInfo(idx)]
+  local saved=defs and ReboundLayoutDB and ReboundLayoutDB[defs.specId]
+  -- WA preview injects fake states into the same live group. Releasing
+  -- here would resurrect both the imported slot grid and duplicate bars.
+  local preview=wa and wa.IsOptionsOpen and wa.IsOptionsOpen()
+  if not wa or (preview and not ReboundBars) then releaseHud();return end
+  local group,region=self:StockGroup(defs)
+  if not group then releaseHud();return end
+  local moved=saved and saved.watch
+  local hud=ReboundHUD
+  local power,stripPower,casting
+  if defs and wa and ReboundBars and hud and hud.id==defs.specId and hud.active then
+    power,stripPower,casting=hud:LiveBars()
+    if not (saved and saved.aligned) and hud.AutoWatch then moved=hud:AutoWatch(defs.specId,saved) or moved end
+  end
+  local top=db and db.reboundHudTop
+  if not top and not moved then releaseHud();return end
+  local line=top and defs.specId==267 and readingLine(top)
+  local height,width=moved and UIParent:GetHeight(),moved and UIParent:GetWidth()
+  if live and live.region==region and region.growFunc==live.grow and live.top==top and live.line==line
+    and live.moved==moved and live.height==height and live.width==width
+    and live.power==power and live.stripPower==stripPower and live.casting==casting then
+    if preview~=live.preview then
+      live.preview=preview
+      region:PositionChildren()
+    end
+    return
+  end
   releaseHud()
   local children={}
   for _,id in ipairs(group.controlledChildren or {}) do
@@ -852,10 +914,14 @@ function ReboundAuraTemplates:SyncHud(db)
     children[#children+1]=child
   end
   if #children==0 then return end
-  local slots,shared=self:HudSlots(defs,children,db.reboundHudTop)
+  local slots,shared=self:HudSlots(defs,children,top or 280)
   if not slots then return end
+  if not top then
+    shared={}
+    for _,d in ipairs(children) do slots[d.uid]={d.reboundAura.slotX,d.reboundAura.slotY} end
+  end
   local shard,shardData
-  if defs.specId==267 then
+  if top and defs.specId==267 then
     for _,d in ipairs(children) do
       if d.reboundAura.key=='soul_shards' then
         local bar=wa.GetRegion(d.id)
@@ -866,6 +932,38 @@ function ReboundAuraTemplates:SyncHud(db)
       end
     end
   end
+  local session={sizes={},labels={}}
+  -- WA 2.16.3 uses the third grow coordinate for control-point visibility.
+  -- Suppress duplicate bars here as well as masking late-created regions.
+  local hidden={}
+  for _,d in ipairs(defs.trackers) do
+    if hud and hud.ResourceMatch and hud:ResourceMatch(d,power,stripPower,casting) then hidden[d.uid]=true end
+  end
+  local strip={}
+  local fixed=false
+  -- Store offsets from the screen centre. WA anchors the bottom of each
+  -- child to the group's BOTTOM at 280. Never alter imported data.
+  if moved then
+    for _,d in ipairs(children) do
+      local c=moved[d.uid]
+      local h=d==shardData and 10 or d.height
+      local w=d.width
+      if c and c.size and d.regionType=='icon' then
+        w=math.max(18,math.min(48,c.size));h=w
+        resizeIcon(session,wa.GetRegion(d.id),d,w)
+        if c.inline then
+          strip[#strip+1]=d.uid
+          if c.locked then fixed=true end
+        end
+      end
+      local x,y=self:WatchPosition(c,w,h)
+      if x then slots[d.uid]={x,y+height/2-280-h/2} end
+    end
+    for alt,primary in pairs(shared) do
+      if moved[alt] or moved[primary] then shared[alt]=nil end
+    end
+  end
+  table.sort(strip,function(a,b)return slots[a][1]<slots[b][1] end)
   local original=region.growFunc
   local function grow(positions,active)
     local occupied={}
@@ -873,16 +971,31 @@ function ReboundAuraTemplates:SyncHud(db)
       local id=r.data.uid
       if not slots[id] then return original(positions,active) end
       occupied[id]=true
+      local cfg=moved and moved[id]
+      if cfg and cfg.size then resizeIcon(session,r.region,r.data,cfg.size) end
+    end
+    local compact={}
+    if #strip>0 and not fixed then
+      local first,last=strip[1],strip[#strip]
+      local step=moved[first].size+(moved[first].gap or 4)
+      local centre=(slots[first][1]+slots[last][1])/2
+      local n=0
+      for _,id in ipairs(strip) do if occupied[id] then n=n+1 end end
+      local x=centre-(n-1)*step/2
+      for _,id in ipairs(strip) do
+        if occupied[id] then compact[id]=x;x=x+step end
+      end
     end
     for i,r in ipairs(active) do
       local id=r.data.uid
       local alt=shared[id]
       if alt and not occupied[alt] then id=alt;occupied[id]=true end
       local pos=slots[id]
-      positions[i]={pos[1],pos[2],true}
+      positions[i]={compact[id] or pos[1],pos[2],not hidden[id]}
     end
   end
-  live={region=region,original=original,grow=grow,top=db.reboundHudTop,line=line,shard=shard,data=shardData}
+  live={sizes=session.sizes,labels=session.labels,region=region,original=original,grow=grow,top=top,line=line,shard=shard,data=shardData,
+    preview=preview,moved=moved,height=height,width=width,power=power,stripPower=stripPower,casting=casting}
   region.growFunc=grow
   region:PositionChildren()
 end

@@ -607,7 +607,7 @@ function api:CaptureCurrentSet(name)
  local pages={1,5,6,4,3,2}
  for bar=1,6 do for button=1,12 do
   local kind,id=GetActionInfo((pages[bar]-1)*12+button)
-  if kind and not covered[commands[bar]..button] then
+  if kind and not covered[commands[bar]..button] and not (ReboundBars and covered[ReboundBars:Command(bar,button)]) then
    if bar~=6 then error('Unbound action on bar '..bar..', button '..button..'. Give it a key or move it to Utility before saving; nothing saved.') end
    if kind=='spell' then utility[button]=id
    elseif kind=='macro' then local n,_,body=GetMacroInfo(id);utility[button]={kind='macro',name=n,body=body}

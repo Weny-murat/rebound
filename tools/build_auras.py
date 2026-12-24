@@ -184,8 +184,10 @@ def render():
         audit['shortTimers']=[t.label for t in rows if t.shortTimer or t.combatAnchor]
         audit['pairedCasts']={str(t.auraId):t.pairedCast for t in rows if t.pairedCast}
     report=dict(schema=1,client='7.3.5.26972',evidenceSHA256=evidence['sha256'],packages=audits)
+    toc=addon.with_name('ReboundBridge.toc').read_text(encoding='utf-8-sig')
+    version=next(line.split(':',1)[1].strip() for line in toc.splitlines() if line.startswith('## Version:'))
     docs=['# WeakAuras — 36 spec kapsamı','',
-          'Bridge 0.62.0 · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
+          f'Bridge {version} · Legion 7.3.5 build 26972. Hiçbir spec popülerliğe göre atlanmadı.',
           'Bu dosya `python tools/build_auras.py` ile üretilir; test/mock sonucu canlı kabul değildir.','',
           '**36 paketin bulunması, bütün mekaniklerin eksiksiz olduğu anlamına gelmez.**',
           'Kaynaklar ve talent kapıları katalogla eşleştirilir. Native proc, buff, DoT, kaynak ve CD',

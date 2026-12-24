@@ -182,6 +182,17 @@ playerTarget=true;fire('PLAYER_TARGET_CHANGED')
 assert(ElvUF_Target.reboundClassIcon.spell:find('CharacterCreate'))
 playerTarget=false;db.reboundPve=nil;tick()
 assert(not ElvUF_Player.reboundClassIcon.visible and not find(57994))
+-- Standalone Rebound buttons expose a token, without ElvUI's Health child.
+do
+ local party={visible=true,IsVisible=b.IsVisible}
+ local button={token='party1',IsVisible=b.IsVisible,visible=true,GetEffectiveScale=b.GetEffectiveScale,
+  GetCenter=b.GetCenter,GetTop=b.GetTop,GetLeft=b.GetLeft,GetRight=b.GetRight,y=390}
+ party.units={button}
+ ReboundHUD={frames={party=party}}
+ tick();assert(find(57994).y==390)
+ button.y=365;tick();assert(find(57994).y==365)
+ ReboundHUD=nil;tick();assert(not find(57994))
+end
 db.reboundCompact=nil;units.player.portrait.width=32;profileName='Rebound';tick()
 assert(find(57994).y==450 and find(57994).x==b:GetLeft()-26)
 b.y=510;tick();assert(find(57994).y==510)
@@ -262,7 +273,10 @@ fire('GROUP_ROSTER_UPDATE');assert(not ReboundGroupRun)
 role='TANK';raid=true;kind='raid';count=6;a.unit='raid1';b.unit='raid2';c.unit='raid3'
 ElvUF_Raid=ElvUF_Party;ElvUF_Party=nil
 fire('PLAYER_ENTERING_WORLD');tick()
-assert(g.mode=='Raid' and find(98008) and not find(57994) and units.raid.healPrediction)
+assert(g.mode=='Raid' and not find(98008) and not find(57994) and units.raid.healPrediction)
+ReboundLayoutDB={[spec]={raidList={hidden=false}}}
+tick();assert(find(98008) and find(98008).x==16)
+ReboundLayoutDB[spec].raidList=nil;tick();assert(not find(98008))
 assert(not units.raid.buffIndicator.enable)
 units.party.debuffs.priority='manual change'
 g:Show();assert(g.previous.value:find('Kicks 1'))
@@ -331,25 +345,17 @@ end
 kind='party';count=3;raid=false;combat=false;now=500;spec=253
 ReboundSettings.groupTools=true
 fire('CHALLENGE_MODE_START');tick()
-local f=assert(s.frame)
+local seen,alert=nil,s.Alert
+function s:Alert(c,at) seen=c;return alert(self,c,at) end
 local plates={nameplate1={},nameplate2={}}
 C_NamePlate={GetNamePlateForUnit=function(unit)return plates[unit] end}
 local function expect(action)
- tick()
- assert(f.visible==(action~=nil) and (not action or f.title.value==action),tostring(f.title.value)..' expected '..tostring(action))
+ seen=nil;tick()
+ assert(not s.frame and (seen and seen.action)==action,tostring(seen and seen.action)..' expected '..tostring(action))
 end
 expect('INTERRUPT')
-local oldBounds=ReboundLayout.TargetBounds
-ReboundLayout.TargetBounds=function()return 780,220,950,254 end
-expect('INTERRUPT');assert(f.mode=='target' and f.width==42 and not f.title.visible)
-local oldGuide=ReboundGuide
-ReboundGuide={PveProfile=function()return {} end,AdviceKey=function()return 'Q' end}
-s:Render(f,{unit='nameplate1',guid=mob2,action='STUN',ability=119381,start=now,finish=now+1,duration=2,name='other',id=199726},now)
-assert(f.mode=='pack' and f.width==220 and f.title.visible)
-ReboundGuide=oldGuide;ReboundLayout.TargetBounds=oldBounds
-expect('INTERRUPT')
 local badge=s.plates[plates.nameplate2]
-assert(badge.visible and f.icon.spell==147362 and badge.icon.spell==147362 and f.hint.value:find('192563'))
+assert(badge.visible and seen.ability==147362 and badge.icon.spell==147362 and seen.id==192563)
 locked=true;expect(nil)
 stun=119381;expect(nil)
 range=0;expect(nil);range=1
@@ -369,7 +375,7 @@ log('SPELL_AURA_APPLIED','B',mob,119381)
 log('SPELL_AURA_APPLIED','B',mob2,119381)
 assert(#lines==1 and lines[1]:find('B stunned'))
 expect('STUN')
-assert(f.hint.value:find('199726') and f.icon.spell==119381 and s.plates[plates.nameplate1].width==26)
+assert(seen.id==199726 and seen.ability==119381 and s.plates[plates.nameplate1].width==26)
 multi=false;log('SPELL_MISSED','ME',mob,119381,'IMMUNE')
 locked=true;expect(nil)
 locked=false;cd=false;expect('INTERRUPT')
@@ -378,7 +384,7 @@ expect(nil);assert(not badge.visible)
 assert(#lines==2 and lines[2]:find('C interrupted'))
 print=originalPrint
 now=now+1
-enemy='Creature-0-1-2-3-94960-1';tick();assert(not f.visible)
+enemy='Creature-0-1-2-3-94960-1';expect(nil)
 enemy=mob;spell=1;expect(nil);assert(badge.visible)
 locked=true;expect(nil);assert(not badge.visible)
 spell=192563
@@ -390,15 +396,15 @@ range=0;expect(nil);range=1
 stun=115078;expect(nil)
 log('SPELL_AURA_APPLIED','ME',enemy,115078);expect('CC')
 spell=214003;stun=186265;expect(nil)
-incoming=true;expect('DEFENSIVE');assert(f.icon.spell==186265)
+incoming=true;expect('DEFENSIVE');assert(seen.ability==186265)
 incoming=false;spell=183088;expect('MOVE')
-fire('CHALLENGE_MODE_COMPLETED');tick();assert(not s.run and not f.visible and not badge.visible)
+fire('CHALLENGE_MODE_COMPLETED');expect(nil);assert(not s.run and not s.frame and not badge.visible)
 function GetInstanceInfo()return 'Normal',kind,1,nil,nil,nil,nil,99 end
-count=0;fire('PLAYER_ENTERING_WORLD');tick();assert(s.run and f.visible)
+count=0;fire('PLAYER_ENTERING_WORLD');expect('MOVE');assert(s.run)
 enemy=nil;multi=true;expect(nil);assert(s.plates[plates.nameplate1].visible)
 multi=false;function GetSpellInfo(id)return 'spell'..id,nil,id,3000 end
 log('SPELL_CAST_START',mob,nil,999);expect(nil)
-log('SPELL_CAST_SUCCESS',mob,nil,999);tick();assert(not f.visible)
+log('SPELL_CAST_SUCCESS',mob,nil,999);expect(nil)
 enemy=mob;spell=nil
 for i=1,4 do
  now=now+10;s:Track(mob,97087,999,now*1000,'spell999',999,now)
@@ -420,10 +426,10 @@ for sid,data in pairs(ReboundPlannerData) do
  local has=false
  for id in pairs(kicks) do if IsPlayerSpell(id) then has=true end end
  expect(has and 'INTERRUPT' or nil)
- if has then assert(IsPlayerSpell(f.icon.spell)) end
+ if has then assert(IsPlayerSpell(seen.ability)) end
 end
 assert(n==36)
-g:Toggle();tick();assert(not s.run and not f.visible)
+g:Toggle();expect(nil);assert(not s.run and not s.frame)
 """)
 print('PASS: private M+ cast advice, cooldowns, channel priority, immunity, confirmed effects, exclusions and shutdown (Lua 5.1 mocks).')
 
@@ -450,27 +456,27 @@ end
 kind='none';count=0;combat=false;ReboundSettings.groupTools=true
 fire('PLAYER_ENTERING_WORLD');tick()
 cmd(' TEST PT ')
-assert(shown()==5 and t.sample.visible and g.preview.frames[2].debuff.visible)
+assert(shown()==5 and not t.sample and g.preview.frames[2].debuff.visible)
 assert(find(6552).x==g.preview.frames[1].x-26 and find(871).x==find(6552).x-24)
 assert(g.preview.frames[2].debuff.relative=='RIGHT')
 assert(find(97462).x==16 and find(102342).x==16 and not find(46968))
 assert(find(6552) and find(2139).text.value=='~7')
 now=now+2;tick();assert(find(2139).text.value=='~5')
 cmd('test raid')
-assert(shown()==20 and find(97462) and not find(6552))
+assert(shown()==20 and not find(97462) and not find(6552))
 assert(g.preview.frames[6].x>g.preview.frames[1].x)
 cmd('test raid40')
 local frames=g.preview.frames
 assert(shown()==40 and frames[40].x>frames[20].x)
 assert(frames[1].x==frames[6].x and frames[11].x>frames[6].x)
-assert(find(97462).x==frames[1].x-110 and frames[40].x+82<1280/2-132 and frames[40].y+13+24<720)
+assert(not find(97462) and frames[40].x+82<1280/2-132 and frames[40].y+13+24<720)
 cmd('test raid40');assert(shown()==0 and not t.demo)
 cmd('test party');assert(shown()==5)
 cmd('test');assert(shown()==0 and not t.demo)
 cmd('test raid');now=now+21;hud:OnUpdate(.1)
 assert(shown()==0 and not g.preview and not find(97462))
 cmd('test pt');combat=true;hud:OnUpdate(.1)
-assert(shown()==0 and not t.demo and not t.sample.visible)
+assert(shown()==0 and not t.demo and not t.sample)
 assert(not ReboundGroupRun and ReboundLastGroupRun==report)
 """)
 print('PASS: party and raid slash previews, switches, sample CDs, timeout, combat and report isolation (Lua 5.1 mocks).')
@@ -507,11 +513,13 @@ l.rows.raidDebuff.more:OnClick();tick()
 assert(units.raid40.rdebuffs.size==17 and units.raid.rdebuffs.size==17)
 l.rows.raidDebuff.toggle:OnClick();tick()
 assert(not units.raid40.rdebuffs.enable and not g.preview.frames[2].debuff.visible)
-l.rows.raidCD.toggle:OnClick();assert(not find(97462))
-l.rows.advice.toggle:OnClick();l.rows.timers.toggle:OnClick()
+assert(not find(97462))
+l.rows.raidList.toggle:OnClick();assert(find(97462).x==16)
+l.rows.raidList.toggle:OnClick();assert(not find(97462))
+assert(not l.rows.advice and not l.handles.advice);l.rows.timers.toggle:OnClick()
 cmd('test');hud:OnUpdate(.1)
-assert(not l.open and not ReboundTimerTools.sample.visible and not h.visible)
-cmd('move');h=l.handles.advice;h:OnDragStart()
+assert(not l.open and not ReboundTimerTools.sample and not h.visible)
+cmd('move');l.rows.timers.toggle:OnClick();h=l.handles.timers;h:OnDragStart()
 combat=true;hud:OnEvent('PLAYER_REGEN_DISABLED')
 assert(not l.open and not l.drag and not g.preview)
 combat=false;spec=257;role='HEALER'
@@ -521,7 +529,7 @@ assert(l:Enabled('timers') and l:Enabled('advice'))
 spec=253;role='DAMAGER';fire('PLAYER_SPECIALIZATION_CHANGED','player');tick()
 assert(not units.party.debuffs.enable)
 cmd('move');l.rows.timers.reset:OnClick()
-assert(hud.scale==1 and hud.x==924 and l:Enabled('timers') and not l:Enabled('advice'))
+assert(hud.scale==1 and hud.x==764.5 and l:Enabled('timers') and not l.rows.advice)
 cmd('move');assert(not l.open)
 """)
 print('PASS: layout dragging, sizes, reset, module visibility, combat and specialization changes (Lua mocks).')
@@ -549,7 +557,7 @@ for _,case in ipairs({{5,'Party'},{20,'Raid'},{40,'Raid40'}}) do
  function f:GetBottom()return self.y end
  f:OnDragStart();f.x=320;f.y=240;f:OnUpdate(.04)
  assert(g.preview.frames[1].x==320 and m.x==300)
- if case[1]==5 then assert(find(6552).x==294) else assert(find(97462).x==210) end
+ if case[1]==5 then assert(find(6552).x==294) else assert(not find(97462)) end
  f:OnDragStop()
  assert(saved[#saved]==key and m.x==400 and m.y==300)
  m.x=375;tick();assert(f.x==300 and g.preview.frames[1].x==300)
@@ -559,6 +567,24 @@ assert(not l.open and not l.group.visible and #saved==3)
 combat=false;profileName='Original';cmd('move');g:PreviewGroup(5)
 assert(not l.group.visible and #saved==3)
 cmd('move');cmd('test pt');assert(not l.group.visible);cmd('test')
+do
+ local m=ElvUF_PartyMover
+ function m:GetWidth()return 200 end
+ function m:GetHeight()return 300 end
+ function m:GetCenter()return self.x+100,self.y+150 end
+ local oldX,oldY=m.x,m.y
+ local key,meta,c
+ local function read(k,d,v)if k=='ElvUF_PartyMover' then key,meta,c=k,d,v end end
+ g:MapFrames(read);assert(not key)
+ profileName='Rebound'
+ g:MapFrames(read);assert(key and c.locked and c.w==160)
+ c.x=c.x+8
+ local revert=g:MoveMapped(key,meta,c,true)
+ assert(m.x==oldX and g:MoveMapped(key,meta,c,false))
+ assert(m.x==oldX+10 and m.y==oldY)
+ revert();assert(m.x==oldX and m.y==oldY)
+ profileName='Original';assert(not g:MoveMapped(key,meta,c,true))
+end
 """)
 print('PASS: ElvUI mover drag, follow, scaling, combat cancellation and profile isolation (Lua mocks).')
 L.execute("""

@@ -2,16 +2,30 @@ do
 -- Standalone, per-character/spec layout. Only the editor accepts mouse input.
 ReboundLayout={targets={},handles={},rows={}}
 local L=ReboundLayout
-local order={'timers','advice','partyCD','raidCD','partyDebuff','raidDebuff','groupCD'}
+local order={'timers','partyCD','raidList','partyDebuff','raidDebuff','groupCD'}
 local modules={
+ mainBars={label='Main',cols=8,capacity=24,w=272,h=102,x=0,bottom=28,bar=true},
+ extraBars={label='Extra',cols=12,capacity=24,w=384,h=64,x=0,bottom=136,bar=true},
+ sideBar={label='Side',cols=3,capacity=12,w=96,h=128,x=0,bottom=68,right=164,bar=true},
+ utilityBar={label='Utility',cols=4,capacity=12,w=128,h=96,x=0,bottom=68,right=24,bar=true},
+ petBar={label='Pet actions',cols=10,capacity=10,w=280,h=28,bottom=72,bar=true},
+ stanceBar={label='Stances',cols=10,capacity=10,w=280,h=28,bottom=212,bar=true},
+ playerCast={label='Player cast',w=238,h=20,x=0,y=-108,optional=true},
+ targetCast={label='Target cast',w=200,h=18,x=238,y=-188,optional=true},
+ focusCast={label='Focus cast',w=160,h=18,x=218,y=-68,optional=true},
+ petCast={label='Pet cast',w=140,h=16,x=-194,y=-187,optional=true},
+ buffs={label='Timed buffs',w=336,h=66,top=54,optional=true},
+ internalCD={label='Internal CDs',w=196,h=124,top=54,optional=true},
  groupCD={label='Group cooldowns',base=100,min=75,max=135,step=5,w=240,h=190,x=0,y=0},
  timers={label='Boss timers',base=100,min=65,max=150,step=5,w=231,h=95,x=284,y=164},
- advice={label='Dungeon advice',base=100,min=65,max=150,step=5,w=220,h=42,x=-86,y=178},
  partyCD={label='Party cooldowns',base=22,min=16,max=32},
- raidCD={label='Raid cooldowns',base=22,min=16,max=30},
+ raidList={label='Raid cooldowns',base=100,min=75,max=135,step=5,w=228,h=218,x=0,y=0},
  partyDebuff={label='Party debuffs',base=18,min=12,max=32},
  raidDebuff={label='Raid debuffs',base=18,min=12,max=22},
 }
+for _,m in pairs(modules) do
+ if m.optional or m.bar then m.base,m.min,m.max,m.step=100,70,150,5 end
+end
 local function clamp(n,lo,hi) return math.max(lo,math.min(hi,n)) end
 local function spec()
  local i=GetSpecialization and GetSpecialization()
@@ -23,20 +37,116 @@ local function settings(key)
  return db and db[key] or empty
 end
 function L:Moved(key) return settings(key).x~=nil end
-function L:Enabled(key) return not settings(key).hidden end
+function L:Enabled(key)
+ if key=='advice' then return not settings(key).hidden end -- legacy mute for sounds and nameplates
+ if modules[key].bar then return ReboundGuide:GetState().standalone==true end
+ if key=='raidList' or modules[key].optional then return settings(key).hidden==false end
+ return not settings(key).hidden
+end
 function L:Size(key,default)
  local m=modules[key]
+ if key=='petBar' and not default then
+  -- Keep the command row in the gap after the main paging arrows at 720p.
+  default=math.min(100,math.floor((UIParent:GetWidth()/2-436)*100/m.w))
+ end
  return clamp(tonumber(settings(key).size) or default or m.base,m.min,m.max)
+end
+-- Leave room for the default minimap and the objective tracker below it.
+function L:RightInset()
+ return math.min(384,UIParent:GetWidth()*.30)
+end
+-- Convert third-party geometry to UIParent units. Hidden BigWigs anchors
+-- still define the origin of the visible bars.
+function L:FrameBounds(f)
+ if not f or not f.GetCenter or not f.GetEffectiveScale or not UIParent.GetEffectiveScale then return end
+ local x,y=f:GetCenter()
+ local w,h=f:GetWidth(),f:GetHeight()
+ if not x or not y or not w or not h or w<=0 or h<=0 then return end
+ local s=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
+ return (x-w/2)*s,(y-h/2)*s,(x+w/2)*s,(y+h/2)*s
+end
+function L:MeterBoxes(visit)
+ local function meter(f,key,label)
+  if not f or not f.IsVisible or not f:IsVisible() then return end
+  local l,b,r,t=L:FrameBounds(f)
+  if l then visit(key,label,l-4,b-5,r+4,t+24) end
+ end
+ for i=1,10 do meter(_G['DetailsBaseFrame'..i],'details'..i,'Details '..i) end
+ if Skada and type(Skada.GetWindows)=='function' then
+  local ok,windows=pcall(Skada.GetWindows,Skada)
+  if ok and type(windows)=='table' then
+   for i,window in pairs(windows) do
+    if type(window)=='table' then meter(window.bargroup,'skada'..i,'Skada') end
+   end
+  end
+ end
+end
+-- The preview and the actual tracker share the same grid and footprint.
+function L:TrackerGrid(key,flow)
+ if key=='buffs' then return 10,2,336,66 end
+ if key=='internalCD' then
+  if flow=='Across' then return 2,3,396,61 end
+  return 1,6,196,124
+ end
+end
+function L:TrackerFlow(key)
+ local s=settings(key)
+ local corner=s.corner
+ if corner~='TOPRIGHT' and corner~='BOTTOMRIGHT' and corner~='BOTTOMLEFT' then corner='TOPLEFT' end
+ local flow=s.flow
+ if flow~='Across' and flow~='Vertical' then flow=key=='buffs' and 'Across' or 'Vertical' end
+ return corner,flow
+end
+function L:BarGrid(key,config)
+ local m=modules[key]
+ local s=config or settings(key)
+ local count=clamp(math.floor(tonumber(s.count) or m.capacity),1,m.capacity)
+ local step=m.w/m.cols
+ local pixel=step*(tonumber(s.size) or 100)/100
+ local rows=math.max(1,math.floor((UIParent:GetHeight()-4)/pixel))
+ local maxCols=math.max(1,math.min(count,math.floor((UIParent:GetWidth()-4)/pixel)))
+ local cols=clamp(math.floor(tonumber(s.cols) or m.cols),math.min(maxCols,math.ceil(count/rows)),maxCols)
+ return cols,count,cols*step,math.ceil(count/cols)*step
 end
 -- Positions are the top centre of the entire stack, in UIParent coordinates.
 local function geometry(key)
  local m,s=modules[key],settings(key)
  local w,h=UIParent:GetWidth(),UIParent:GetHeight()
  local scale=L:Size(key)/100
- local width,height=m.w*scale,m.h*scale
- local x,y=w/2+m.x,h/2+m.y
- if key=='groupCD' then x,y=width/2+16,h-42 end
- if key=='advice' then x=math.max(x,476+width/2) end
+ local _,flow=L:TrackerFlow(key)
+ local _,_,gw,gh=L:TrackerGrid(key,flow)
+ if m.bar then local cols,n;cols,n,gw,gh=L:BarGrid(key) end
+ local width,height=(gw or m.w)*scale,(gh or m.h)*scale
+ local x,y=w/2+(m.x or 0),h/2+(m.y or 0)
+ if m.top then y=h-m.top end
+ if m.bottom then y=m.bottom+height end
+ if m.left then x=m.left+width/2 elseif m.right then x=w-m.right-width/2 end
+ local edge=w-L:RightInset()-16
+ if key=='groupCD' or key=='raidList' then x,y=width/2+16,h-42
+ elseif (key=='sideBar' or key=='utilityBar') and not s.x and not s.locked then
+  L:MeterBoxes(function(_,label,l,b,r,t)
+   if x+width/2>l and x-width/2<r and y>b and y-height<t and t+height+8<=h then
+    y=t+height+8
+   end
+  end)
+ elseif key=='petBar' then
+  -- Outside the middle stack on wide layouts, above it on narrow screens.
+  local mx,my,mw=geometry('mainBars')
+  local ex,ey,ew,eh=geometry('extraBars')
+  local sx,_,sw=geometry('sideBar')
+  local left=mx+mw/2+28
+  if y>ey-eh-4 and y-height<ey+4 then left=math.max(left,ex+ew/2+12) end
+  if left+width+12<=sx-sw/2 then x=left+width/2
+  else y=math.max(my,ey)+8+height end
+ elseif key=='timers' then x=math.min(x,edge-width/2)
+ elseif key=='buffs' then x=edge-width/2
+ elseif key=='internalCD' then
+  local gap=modules.buffs.w*L:Size('buffs')/100+16
+  x=edge-gap-width/2
+  if x-width/2<272 then
+   x,y=edge-width/2,y-modules.buffs.h*L:Size('buffs')/100-12
+  end
+ end
  if s.x and s.y then x,y=s.x*w,s.y*h end
  return clamp(x,width/2,w-width/2),clamp(y,height,h),width,height,scale
 end
@@ -55,12 +165,44 @@ local function shownSize(key)
  end
  return L:Size(key)
 end
-function L:GroupPosition()
- local x,y,w,h,scale=geometry('groupCD')
+function L:GroupPosition(key)
+ local x,y,w,h,scale=geometry(key or 'groupCD')
  return x-w/2,y,w,scale
 end
+-- Edit Mode uses screen-centred rectangles. The original tools store the
+-- normalized top centre, so both editors share a single set of coordinates.
+function L:MapTool(key)
+ local x,y,w,h=geometry(key)
+ local m=modules[key]
+ local safeGap=tonumber(settings(key).spacing)
+ local corner,flow,cols,count
+ if m.bar then cols,count=self:BarGrid(key) end
+ if key=='buffs' or key=='internalCD' then corner,flow=self:TrackerFlow(key) end
+ return {spacing=m.bar and clamp(safeGap or 3,0,10),barHidden=m.bar and settings(key).barHidden==true,cols=cols,count=count,corner=corner,flow=flow,x=x-UIParent:GetWidth()/2,y=y-(UIParent:GetHeight()+h)/2,
+  w=w,h=h,size=self:Size(key),enabled=self:Enabled(key),locked=settings(key).locked or false},
+  {label=m.label,w=m.w,h=m.h,min=m.min,max=m.max,step=m.step,barGroup=m.bar,capacity=m.capacity,defaultCols=m.cols,optional=m.optional}
+end
+function L:SaveTool(key,c,base)
+ local db=ReboundLayoutDB[spec()]
+ local s={}
+ for k,v in pairs(db[key] or {}) do s[k]=v end
+ if c.x~=base.x or c.y~=base.y or c.size~=base.size or c.cols~=base.cols or c.count~=base.count or (c.locked and not base.locked) then
+  s.x=.5+c.x/UIParent:GetWidth()
+  s.y=.5+(c.y+c.h/2)/UIParent:GetHeight()
+  s.size=c.size
+  s.pinned=true
+ end
+ if c.enabled~=base.enabled then s.hidden=not c.enabled end
+ if c.corner~=base.corner then s.corner=c.corner end
+ if c.flow~=base.flow then s.flow=c.flow end
+ if c.cols and (c.cols~=base.cols or c.count~=base.count) then s.cols,s.count=c.cols,c.count end
+ if c.cols and (c.spacing~=base.spacing or c.barHidden~=base.barHidden) then s.spacing,s.barHidden=c.spacing,c.barHidden end
+ if c.locked~=base.locked then s.locked=c.locked end
+ if next(s) then db[key]=s end
+end
 function L:TargetBounds()
- local f=ElvUF_Target
+ local native=ReboundHUD and ReboundHUD.frames.target
+ local f=native and native:IsVisible() and native.units[1] or (not ReboundBars and ElvUF_Target)
  if not f or not f.IsVisible or not f:IsVisible() or not f.GetBottom or not f:GetBottom() then return end
  if not f:GetLeft() or not f:GetRight() or not f:GetTop() then return end
  local k=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
@@ -100,7 +242,7 @@ local function save(key,field,a,b)
   if field=='position' then s.x,s.y=a,b else s[field]=a end
  end
  L:Refresh()
- if key=='groupCD' or not modules[key].w then ReboundGroupTools:LayoutChanged() end
+ if key=='groupCD' or key=='raidList' or not modules[key].w then ReboundGroupTools:LayoutChanged() end
 end
 local function movable(f,key)
  f:SetMovable(true);f:EnableMouse(true);f:SetClampedToScreen(true)
@@ -194,6 +336,10 @@ local function build()
  button(foot,187,0,55,'Raid',function()preview(20)end)
  button(foot,246,0,55,'Raid 40',function()preview(40)end)
  button(foot,305,0,55,'Done',function()L:Close()end)
+ if ReboundHUD then
+  button(p,280,228,78,'Edit Mode',function()ReboundHUD:Open()end)
+  L.note:SetWidth(260)
+ end
 end
 function L:Close()
  if not self.open then return end
@@ -229,6 +375,7 @@ local layout=ReboundLayout
 local members,owners={},{}
 local function enabled() return not ReboundSettings or ReboundSettings.groupTools~=false end
 local function profile()
+ if ReboundBars then return end
  local E=ElvUI and ElvUI[1]
  if not (E and E.initialized and E.data) then return end
  local name,db=E.data:GetCurrentProfile(),E.data.profile
@@ -258,6 +405,7 @@ local function playerSpec()
  if index then return GetSpecializationInfo(index) end
 end
 local function role()
+ if G.preview and G.preview.role then return G.preview.role end
  local _,_,_,_,r=playerSpec()
  return r or 'DAMAGER'
 end
@@ -799,18 +947,42 @@ local function resetAlpha()
  end
 end
 local columns={'kick','defensive','external','dispel','cc','raid'}
-local function collect(holder,rows)
+local function nativeGroup()
+ local hud=ReboundHUD and ReboundHUD.frames
+ if not hud or ReboundHUD.draft or not enabled() then return end
+ local holder=hud[IsInRaid() and 'raid' or 'party']
+ if holder and holder:IsVisible() then return holder end
+end
+local function collect(holder,rows,native)
  if not holder or not holder:IsVisible() then return end
  for _,header in ipairs(holder.groups or {holder}) do
   if header:IsVisible() then
-   for _,f in ipairs({header:GetChildren()}) do
-    if f.Health and f.unit and f:IsVisible() and f:GetRight() then
-     local m=members[UnitGUID(f.unit)]
+   for _,f in ipairs(native and holder.units or {header:GetChildren()}) do
+    local token=native and f.token or (f.Health and f.unit)
+    if token and f:IsVisible() and f:GetRight() then
+     local m=members[UnitGUID(token)]
      if m then
       local scale=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
       local _,y=f:GetCenter()
       local right=f:GetRight()*scale
       rows[#rows+1]={m=m,x=right,y=y*scale,top=f:GetTop()*scale,left=f:GetLeft()*scale}
+      local style=native and ReboundPreferences and ReboundPreferences.current
+      if style and style.groupEffects and UnitDebuff then
+       local best,stacks
+       for i=1,40 do
+        local name,_,icon,count,kind,_,_,_,_,_,_,_,boss=UnitDebuff(token,i)
+        if not name then break end
+        if boss or (not best and kind and kind~="") then best,stacks=icon,count end
+        if boss then break end
+       end
+       if best then
+        local size=math.min(style.effectSize,f:GetHeight()*scale-2)
+        local x=IsInRaid() and right-size-1 or right+3
+        local effect=label(x,y*scale,size,size,best)
+        effect.icon:SetDesaturated(false);effect.icon:SetAlpha(1)
+        effect.text:SetText(stacks and stacks>1 and stacks or "")
+       end
+      end
       if holder==ElvUF_Raid40 and f:GetTop()-y<=13.5 then
        raidText(f.Name);raidText(f.Health.value)
       end
@@ -860,7 +1032,14 @@ local function shownInHud(id)
 end
 local function drawParty(rows,now)
  local visibleCategories=role()=='HEALER' and {'kick','defensive','dispel'} or {'kick','defensive'}
- local size=layout:Size('partyCD')
+ local style=ReboundPreferences and ReboundPreferences.current
+ if style and style.party then
+  visibleCategories={}
+  for category in style.order:gmatch('%a+') do
+   if style[category] then visibleCategories[#visibleCategories+1]=category end
+  end
+ end
+ local size=style and style.party and style.iconSize or layout:Size('partyCD')
  local stride=size+2
  for _,row in ipairs(rows) do
   local m=row.m
@@ -898,18 +1077,13 @@ local function drawParty(rows,now)
   end
  end
 end
-local function drawRaid(rows,now,x,top,party)
- local size=layout:Size('raidCD')
- local width=82
- if party then
-  local w,k
-  x,top,w,k=layout:GroupPosition()
-  size=math.floor(21*k)
+local function drawRaid(rows,now,party)
+ local x,top,w,k=layout:GroupPosition(party and 'groupCD' or 'raidList')
+ local size=math.floor(21*k)
+ local width=w-size-2
   local caption=G.preview and 'TEST   Battle rez 1/3    Lust lock 1:40' or G:Shared(now)
   label(x,top-size/2,w,size).text:SetText(caption)
   top=top-size-3
-  width=w-size-2
- end
  local list={}
  local rank={raid=1,external=2}
  for _,row in ipairs(rows) do
@@ -939,7 +1113,7 @@ local function drawRaid(rows,now,x,top,party)
   local f=label(x+size+2,y,width,size)
   local spell=GetSpellInfo(entry.id) or ''
   f.text:SetWordWrap(false)
-  f.text:SetText(party and (entry.m.name..'  /  '..spell) or entry.m.name)
+  f.text:SetText(entry.m.name..'  /  '..spell)
  end
  if #list>7 then label(x,top-7*(size+2)-8,size+84,16).text:SetText('+'..(#list-7)..' more') end
 end
@@ -1061,6 +1235,72 @@ local function groupMover(name)
     f:GetLeft() and f:GetBottom() and not (E.DisabledMovers and E.DisabledMovers[name]) then
   return f,E
  end
+end
+-- Only expose active movers from a Rebound-owned ElvUI profile.
+function G:MapFrames(add)
+ local function include(name,label,style)
+  local f,E=groupMover(name)
+  if f and f.GetWidth and (f:GetWidth() or 0)>1 and (f:GetHeight() or 0)>1 then
+   local scale=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
+   local x,y=f:GetCenter()
+   if x and y then
+    add(name,{label='ElvUI '..label,elv=f,style=style,profile=E.db},
+     {x=x*scale-UIParent:GetWidth()/2,y=y*scale-UIParent:GetHeight()/2,
+      w=f:GetWidth()*scale,h=f:GetHeight()*scale,enabled=true,locked=true})
+   end
+  end
+ end
+ local db=profile()
+ if not db then return end
+ local units=db.unitframe and db.unitframe.units or {}
+ for _,key in ipairs({'player','target',5,20,40}) do
+  local def=frameTypes[key]
+  if units[def.key] and units[def.key].enable~=false then
+   include('ElvUF_'..def.name..'Mover',def.name,def.key)
+  end
+ end
+ for _,name in ipairs({'Pet','Focus','TargetTarget'}) do
+  local cfg=units[name:lower()]
+  if cfg and cfg.enable~=false then include('ElvUF_'..name..'Mover',name) end
+ end
+ for i=1,6 do
+  local config=db.actionbar and db.actionbar['bar'..i]
+  if config and config.enabled then include('ElvAB_'..i,'Bar '..i) end
+ end
+ if db.auras and db.auras.enable then
+  include('BuffsMover','Buffs')
+  include('DebuffsMover','Debuffs')
+ end
+end
+function G:MoveMapped(name,meta,c,check)
+ local f,E=groupMover(name)
+ if f~=meta.elv or not E or E.db~=meta.profile or InCombatLockdown() then return false end
+ local point,anchor,relative,x,y=f:GetPoint()
+ if not point or not anchor or not anchor:GetName() then return false end
+ if check then
+  local saved=E.db.movers and E.db.movers[name]
+  local styles=E.db.reboundFrameStyle
+  local style=styles and styles[meta.style]
+  local moved=style and style.moved
+  return function()
+   f:ClearAllPoints()
+   f:SetPoint(point,anchor,relative,x,y)
+   if E.db.movers then E.db.movers[name]=saved end
+   if style then style.moved=moved
+   elseif meta.style and E.db.reboundFrameStyle then E.db.reboundFrameStyle[meta.style]=nil end
+  end
+ end
+ local ratio=UIParent:GetEffectiveScale()/f:GetEffectiveScale()
+ local cx,cy=f:GetCenter()
+ f:ClearAllPoints()
+ f:SetPoint(point,anchor,relative,x+(c.x+UIParent:GetWidth()/2)*ratio-cx,y+(c.y+UIParent:GetHeight()/2)*ratio-cy)
+ E:SaveMoverPosition(name)
+ if not meta.style then return true end
+ E.db.reboundFrameStyle=E.db.reboundFrameStyle or {}
+ local styles=E.db.reboundFrameStyle
+ styles[meta.style]=styles[meta.style] or {}
+ styles[meta.style].moved=true
+ return true
 end
 local pendingResize
 function G:AdjustFrame(field,delta)
@@ -1219,8 +1459,11 @@ local function previewRows(demo,db)
  local large=demo.count==40
  local key=raid and 'raidDebuff' or 'partyDebuff'
  local visible=layout:Enabled(key)
+ local style=ReboundPreferences and ReboundPreferences.current
+ if style and ReboundBars then visible=style.groupEffects end
  local size=layout:Size(key,large and 16 or raid and role()=='HEALER' and 20 or 18)
  local def=frameTypes[demo.count]
+ if style and style.groupEffects then size=style.effectSize end
  local w,h=cfg.width or def.width,cfg.height or def.height
  local percent=opacity(db,def.key)
  local gap=(large or not raid and db and db.reboundHudRevision==2) and 2 or 4
@@ -1288,7 +1531,7 @@ local function previewRows(demo,db)
  end
  return rows
 end
-function G:PreviewGroup(count)
+function G:PreviewGroup(count,previewRole)
  if layout.group then
   if layout.drag==layout.group then layout.group:StopMovingOrSizing();layout.drag=nil end
   layout.group:Hide()
@@ -1302,13 +1545,14 @@ function G:PreviewGroup(count)
   if single and not layout.open then return end
   self.previewFrames=self.previewFrames or {}
   self.unitPreviewFrames=self.unitPreviewFrames or {}
-  self.preview={count=count,started=GetTime(),single=single,frames=single and self.unitPreviewFrames or self.previewFrames}
+  self.preview={count=count,role=previewRole,started=GetTime(),single=single,frames=single and self.unitPreviewFrames or self.previewFrames}
  end
  self:Draw()
 end
 function G:Draw()
  used=0
  local applied=enabled() and profile()
+ if not ReboundBars then
  mainFrame(ElvUF_Player,'player',applied)
  mainFrame(ElvUF_Target,'target',applied)
  petText(ElvUF_Pet,applied)
@@ -1316,30 +1560,26 @@ function G:Draw()
   soften(ElvUF_Focus)
   soften(ElvUF_Pet);soften(ElvUF_TargetTarget)
  elseif next(alpha) then resetAlpha() end
- if self.preview or (applied and self.mode and self.mode~='Solo') then
+ end
+ local native=nativeGroup()
+ local raidLive=enabled() and self.mode~='Solo' and IsInRaid() and layout:Enabled('raidList')
+ if self.preview or ((applied or native or raidLive) and self.mode and self.mode~='Solo') then
   local rows={}
   if self.preview and self.preview.single then previewUnit(self.preview,applied)
   elseif self.preview then rows=previewRows(self.preview,applied)
+  elseif raidLive and not native then
+   for _,m in pairs(members) do rows[#rows+1]={m=m} end
+  elseif native then collect(native,rows,true)
   else collect(ElvUF_Party,rows);collect(ElvUF_Raid,rows);collect(ElvUF_Raid40,rows) end
   if #rows>0 then
-   local right,left,top=0,UIParent:GetWidth(),0
-   for _,r in ipairs(rows) do
-    right=math.max(right,r.x);left=math.min(left,r.left);top=math.max(top,r.top)
-   end
    local now=GetTime()
-   local raid=(not self.preview and self.mode=='Raid') or #rows>5
-   if raid and layout:Enabled('raidCD') then
-    local width=layout:Size('raidCD')+84
-    local x=left-width-4
-    if x<0 then x=right+4 end
-    if x+width<=UIParent:GetWidth() then drawRaid(rows,now,x,top) end
-   elseif not raid then
+   local raid=(not self.preview and (self.mode=='Raid' or IsInRaid())) or #rows>5
+   if raid then
+    if layout:Enabled('raidList') then drawRaid(rows,now,false) end
+   else
     if layout:Enabled('partyCD') then drawParty(rows,now) end
-    if layout:Enabled('groupCD') then drawRaid(rows,now,nil,nil,true) end
+    if layout:Enabled('groupCD') then drawRaid(rows,now,true) end
    end
-   local sx=math.max(4,math.min(left,UIParent:GetWidth()-240))
-   local caption=self.preview and ('TEST  /  '..(raid and 'RAID' or 'PARTY')..'  /  '..#rows..' players') or self:Shared(now)
-   if raid or self.preview then label(sx,math.min(top+14,UIParent:GetHeight()-12),236,20).text:SetText(caption) end
   end
  end
  for i=used+1,#pool do if pool[i]:IsShown() then pool[i]:Hide() end end
@@ -1424,7 +1664,7 @@ local function partyExample(parent)
  return f
 end
 function G:UpdatePanel()
- local hint=profile() and 'Rebound profile' or 'Switch to the Rebound profile in ElvUI to see the frames.'
+ local hint='Use Edit Mode for unit frames. Raid cooldowns are a separate optional panel.'
  self.status:SetText((enabled() and 'ON' or 'OFF')..'    /    '..(self.mode or 'Solo')..'    /    '..role()..'    /    '..hint)
  if enabled() and self.mode=='Solo' and not ReboundGroupRun then
   self.now:SetText('');self.sample:Show()
@@ -1445,7 +1685,7 @@ function G:Show()
   end
   line('GameFontHighlightLarge',22,26):SetText('REBOUND / UNIT FRAMES & GROUP TOOLS')
   self.status=line('GameFontNormal',60,44)
-  line('GameFontHighlight',106,90):SetText('Party: interrupts, defenses and healer dispels. Group cooldowns: raid saves, externals, battle rez and personal lust lock.\nOK = off cooldown. ~ = estimated from a group cast. ? = unconfirmed. Lust lock is your exhaustion timer. Battle rez uses shared client charges when available.')
+  line('GameFontHighlight',106,90):SetText('Raid list is off by default. Use /rb raidcd to enable and position it. Party: interrupts, defenses and healer dispels. Group cooldowns: raid saves, externals, battle rez and personal lust lock.\nOK = off cooldown. ~ = estimated from a group cast. ? = unconfirmed. Lust lock is your exhaustion timer. Battle rez uses shared client charges when available.')
   self.now=line('GameFontHighlightSmall',202,118)
   self.sample=partyExample(f)
   self.previous=line('GameFontHighlightSmall',368,118)
@@ -1474,7 +1714,7 @@ for _,name in ipairs({'PLAYER_ENTERING_WORLD','GROUP_ROSTER_UPDATE','PLAYER_SPEC
  'UI_SCALE_CHANGED','DISPLAY_SIZE_CHANGED','PLAYER_REGEN_ENABLED','UNIT_PET','INSPECT_READY','PLAYER_TARGET_CHANGED','PLAYER_TALENT_UPDATE'}) do events:RegisterEvent(name) end
 events:SetScript('OnEvent',function(_,event,...)
  if event=='PLAYER_TARGET_CHANGED' then
-  classIcon(ElvUF_Target,'target',iconProfile())
+  if not ReboundBars then classIcon(ElvUF_Target,'target',iconProfile()) end
   return
  end
  if event=='COMBAT_LOG_EVENT_UNFILTERED' then
@@ -1526,7 +1766,8 @@ events:SetScript('OnUpdate',function(_,dt)
   else events:UnregisterEvent('COMBAT_LOG_EVENT_UNFILTERED') end
   active=listen
  end
- if changed or (db and (enabled() or db.reboundPve)) or used>0 or next(alpha) then G:Draw() end
+ if changed or (db and (enabled() or db.reboundPve)) or used>0 or next(alpha) or
+  (G.mode and G.mode~='Solo' and (nativeGroup() or (IsInRaid() and layout:Enabled('raidList')))) then G:Draw() end
  if check>=2 then
   check=0
   if G.frame and G.frame:IsShown() then

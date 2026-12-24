@@ -151,10 +151,11 @@ function api:AdviceKey(spell)
  if direct then return direct end
  for bar=1,6 do
   for i=1,12 do
-   local buttonName='ElvUI_Bar'..bar..'Button'..i
+   local buttonName=ReboundBars and ReboundBars:Button(bar,i) and ReboundBars:Button(bar,i):GetName() or 'ElvUI_Bar'..bar..'Button'..i
    local button=_G[buttonName]
    local kind,id
-   if button and button.GetAction then kind,id=button:GetAction()
+   if ReboundBars then kind,id='action',ReboundBars:Slot(bar,i)
+   elseif button and button.GetAction then kind,id=button:GetAction()
    else
     local page=bar==1 and GetActionBarPage and GetActionBarPage() or pages[bar]
     kind,id='action',(page-1)*12+i
@@ -307,6 +308,8 @@ local function action(slot)
   return row
 end
 local function resolve(command)
+  local i=ReboundBars and ReboundBars:Index(command)
+  if i then return action(12+i) end
   local kind,value=command:match('^(%u+) (.+)$')
   if kind=='SPELL' then return {kind='spell',id=findSpell(value),name=value}
   elseif kind=='ITEM' then
@@ -529,6 +532,7 @@ function api:RepairCompactAuras(db)
   return changed
 end
 local function repairStoredCompact()
+  if ReboundBars then return end
   api:RepairCompactAuras(ElvDB and ElvDB.profiles and ElvDB.profiles[compactName])
 end
 repairStoredCompact()
@@ -544,6 +548,7 @@ local function hasLayout(E)
   return E.data:GetCurrentProfile()=='Rebound' or isCompact(E)
 end
 local function captureProfile()
+  if ReboundBars then return ReboundBars:Capture() end
   local E=engine()
   local current=E.data:GetCurrentProfile()
   local source=E.data.profiles and E.data.profiles.Rebound
@@ -561,6 +566,7 @@ local function replace(target,source)
   end
 end
 local function restoreProfile(snapshot)
+  if ReboundBars then return ReboundBars:Restore(snapshot) end
   if not snapshot then return end -- legacy backups only recorded the profile name
   local E=engine()
   local target=E.data.profiles and E.data.profiles[snapshot.current==compactName and compactName or 'Rebound']
@@ -590,7 +596,7 @@ function api:ClearPreparationDrivers()
 end
 function api:RestoreSnapshot(backup)
   -- Resolve ElvUI before touching slots/keys; keep the caller's backup on any error.
-  engine()
+  if not ReboundBars then engine() end
   restoreBackup(backup)
   restoreProfile(backup.profile)
   if backup.labels~=nil and ReboundBindingLabels then ReboundBindingLabels:SetEnabled(backup.labels) end
@@ -703,7 +709,7 @@ function api:Plan(rows)
       bar,button=destination(row.key)
       if plan.roleLayout then plan.roleSlots[row.key]={bar=bar,button=button,role=row.role} end
     end
-    row.bar=bar; row.slot=(pages[bar]-1)*12+button; row.command=commands[bar]..button
+    row.bar=bar; row.slot=(pages[bar]-1)*12+button; row.command=ReboundBars and ReboundBars:Command(bar,button) or commands[bar]..button
     plan.bars[bar]=math.max(plan.bars[bar] or 0,button)
     if not row.clickOnly then plan.backup.keys[row.key]=GetBindingAction(row.key) or ''
     elseif not plan.workspace and GetBindingKey(row.command) then error('Bar 6 button '..button..' already has a key. Unbind it before importing a click-only action.') end
@@ -884,6 +890,7 @@ local function hasClassResourceAura()
   return false
 end
 function api:RefreshResources()
+  if ReboundBars then return end
   if InCombatLockdown() or not ElvUI or not ElvUI[1] then return end
   if WeakAuras and WeakAuras.IsOptionsOpen and WeakAuras.IsOptionsOpen() then return end
   local E=ElvUI[1]
@@ -1262,6 +1269,7 @@ function api:CompactGeometry(db,height)
   end
 end
 function api:SelectCompact(restore)
+  if ReboundBars then return ReboundBars:Set(not restore) end
   if InCombatLockdown() then error('Leave combat before switching profiles.') end
   local E=engine();local data=E.data;local old=data:GetCurrentProfile()
   local exists=false
@@ -1290,6 +1298,7 @@ function api:SelectCompact(restore)
   self:Refresh()
 end
 local function profile(plan,preservePresentation)
+  if ReboundBars then return ReboundBars:Set(true) end
   local E=engine()
   local previous=E.data:GetCurrentProfile()
   if isCompact(E) then
@@ -1489,7 +1498,7 @@ function api:ImportRows(imported,cleared)
   return rows
 end
 function api:Preview(imported,cleared)
-  engine()
+  if not ReboundBars then engine() end
   local plan=self:Plan(imported and self:ImportRows(imported,cleared) or nil)
   local account,character=GetNumMacros()
   local lines={'NATIVE LAYOUT PREVIEW — no bindings, bars or macros changed.',
@@ -1497,7 +1506,7 @@ function api:Preview(imported,cleared)
     plan.workspace and 'Combat actions: central bars. Mounts, professions and Utility: side bars. Pet and stance actions retain their own bars.' or plan.roleLayout and 'Key layout: Normal, Shift, Alt, Ctrl; fixed physical columns. Utility stays in its corner; preparation buttons hide in combat. Talent alternatives share one conditional macro; passive choices do not cast.' or 'Legacy keyboard layout.',
     plan.workspace and 'Talent spells may become conditional macros IN THEIR CURRENT SLOT. Personal macros and duplicates are retained. No changes when nothing is missing.' or 'Only assigned rows are shown (32px buttons). Obsolete unbound primary slots are backed up and cleared; Bar 6 utilities are retained.',
     plan.workspace and 'If a direct spell or item fails verification in an empty slot, Rebound may create a fallback macro.' or '',
-    plan.workspace and 'Existing bar positions, unit frames and visibility settings are retained. Hidden existing actions are reported, not moved.' or 'Party/raid frames move to the left; player/target frames sit above the learning bars. Restore returns their previous positions.',
+    plan.workspace and 'Existing bar positions, unit frames and visibility settings are retained. Hidden existing actions are reported, not moved.' or 'Unit frames keep their positions. Action bars are shown after applying.',
     'Targeting: '..((not ReboundSettings or ReboundSettings.nativeMouseover~=false) and 'classified spells use mouseover' or 'original spell targeting'),
     'New macros: '..#plan.macros..'. Used account: '..account..'/'..(MAX_ACCOUNT_MACROS or 120)..'; character: '..character..'/'..(MAX_CHARACTER_MACROS or 18)..'.',
     'Generated macros remain after restore. Custom macros are never rewritten. F8 visibility changes wait until combat ends.'}
@@ -1528,7 +1537,7 @@ function api:ValidatePreview(review,imported,cleared)
 end
 function api:Setup(onPrepared,review)
   if ReboundLoadouts and ReboundLoadouts:IsBusy() then error('Wait for the current set switch.') end
-  engine()
+  if not ReboundBars then engine() end
   if review then self:ValidatePreview(review) end
   if state().recovery then error('An incomplete recovery is pending. Use Restore native layout before setting up again.') end
   local plan=self:Plan()
@@ -1654,7 +1663,7 @@ function api:Setup(onPrepared,review)
   if ReboundSettings then ReboundSettings.showBindingLabels=false end
   if ReboundBindingLabels then ReboundBindingLabels:SetEnabled(false) end
   self:Refresh()
-  print('Rebound: native ElvUI bars ready. GCD, cooldowns, charges and clicks are handled by ElvUI. Toggle: '..(GetBindingKey('REBOUND_TOGGLE_GUIDE') or '/rbguide'))
+  print('Rebound: action bars ready. Toggle with '..(GetBindingKey('REBOUND_TOGGLE_GUIDE') or '/rbguide'))
 end
 -- Only classify exact generated spell macros; arbitrary burst/pet macros may
 -- still do useful work when their displayed spell is unavailable.
@@ -1712,6 +1721,7 @@ function api:RefreshAdaptiveMacros()
 end
 local markers={}
 function api:RefreshAvailability()
+  if ReboundBars then return end
   local E=ElvUI and ElvUI[1]
   local active=state().native and E and E.data and hasLayout(E)
   for bar=1,6 do
@@ -1760,6 +1770,7 @@ function api:KeyColumns()
  return columns,cells
 end
 function api:RefreshEmptyHotkeys()
+  if ReboundBars then return end
  local saved=state();local E=ElvUI and ElvUI[1]
  if not saved.native or not E or not E.data or not hasLayout(E) then return end
  for bar=2,5 do if (saved.nativeBars or {})[bar] then
@@ -1811,6 +1822,7 @@ function api:CompactKeyColumns()
 end
 function api:Refresh()
   self:RefreshAdaptiveMacros()
+  if ReboundBars then return end
   local saved=state()
   self:RefreshAvailability()
   self:RefreshEmptyHotkeys()
@@ -1832,7 +1844,12 @@ function api:Refresh()
     end
   end
 end
+local function runBarToggle()
+  if InCombatLockdown() then print('Rebound: leave combat to toggle bars.');return end
+  ReboundBars:Set(not state().standalone)
+end
 function api:Toggle()
+  if ReboundBars then return runBarToggle() end
   if not state().native then print('Rebound: use /rb > Learning UI to place actions on native ElvUI bars.'); return end
   state().visible=not state().visible
   if InCombatLockdown() then print('Rebound: bar visibility change queued until combat ends.') end
@@ -1848,7 +1865,7 @@ function api:Restore()
   local previousProfile,previousF8=saved.previousProfile,saved.previousF8
   self:RestoreSnapshot(backup)
   if not backup.profile then -- migrate old recoverable snapshots without discarding them
-    if previousProfile then engine().data:SetProfile(previousProfile);self:SyncElvAuras() end
+    if previousProfile and not ReboundBars then engine().data:SetProfile(previousProfile);self:SyncElvAuras() end
     if previousF8 and GetBindingAction('F8')=='REBOUND_TOGGLE_GUIDE' then
       if not SetBinding('F8',previousF8~='' and previousF8 or nil) then error('Could not restore F8.') end
       if SaveBindings(backup.set)==false then error('Could not save restored bindings.') end
@@ -1857,7 +1874,7 @@ function api:Restore()
   if recovering then saved.recovery=nil
   else saved.native=false; saved.nativeBackup=nil; saved.managedSlots=nil; saved.previousF8=nil end
   self:RefreshAvailability()
-  print('Rebound: previous slots, bindings and ElvUI profile restored. Generated macros retained.')
+  print('Rebound: previous slots and bindings restored. Generated macros retained.')
 end
 local function run(fn) local ok,err=pcall(fn,api); if not ok then print('Rebound: '..tostring(err)) end end
 SLASH_REBOUNDUI1='/reboundui'
@@ -1873,6 +1890,7 @@ SlashCmdList.REBOUNDGUIDE=function() api:Toggle() end
 local auraPending=false
 local auraDatabase
 function api:SyncElvAuras()
+  if ReboundBars then return end
   if InCombatLockdown() then auraPending=true;return end
   local E=ElvUI and ElvUI[1]
   local options=E and E.private and E.private.auras
@@ -1946,6 +1964,7 @@ events:RegisterEvent('UPDATE_BINDINGS');events:RegisterEvent('PLAYER_ENTERING_WO
 for _,event in ipairs({'SPELLS_CHANGED','LEARNED_SPELL_IN_TAB','PLAYER_LEVEL_UP','PLAYER_SPECIALIZATION_CHANGED','ACTIONBAR_SLOT_CHANGED','UPDATE_MACROS'}) do events:RegisterEvent(event) end
 events:SetScript('OnEvent',function(_,event)
   if event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' then ReboundPlater:UpgradeVisibility() end
+  if ReboundBars then api:Refresh();return end
   if (event=='PLAYER_ENTERING_WORLD' or event=='PLAYER_REGEN_ENABLED' or event=='UI_SCALE_CHANGED' or event=='DISPLAY_SIZE_CHANGED') and not InCombatLockdown() then
     local E=ElvUI and ElvUI[1]
     installPalette(E)
@@ -1981,6 +2000,7 @@ local resourceElapsed,hotkeyElapsed=0,0
 -- Fade only our compact action bars. Keep state drivers and button bindings intact.
 local faded={}
 function api:PveProfile()
+  if ReboundBars then return end
   local E=ElvUI and ElvUI[1]
   local db=E and E.data and E.data.profile
   if db and db.reboundHudRevision==2 and db.reboundPve and isCompact(E) then return db end
@@ -2029,7 +2049,7 @@ function api:UpdateHudBars(db)
     end
   end
 end
-local fadeElapsed=0
+local fadeElapsed,previewOpen=0,false
 events:SetScript('OnUpdate',function(_,elapsed)
   fadeElapsed=fadeElapsed+elapsed
   if fadeElapsed>=.1 then fadeElapsed=0;api:UpdateHudBars(api:PveProfile()) end
@@ -2037,11 +2057,18 @@ events:SetScript('OnUpdate',function(_,elapsed)
   if hotkeyElapsed>=.25 then
     hotkeyElapsed=0;api:RefreshEmptyHotkeys()
     if ReboundAuras and ReboundAuras.LegacyTick then ReboundAuras:LegacyTick() end
+    -- The WA options editor can rebuild the group's grow function when
+    -- selecting or editing displays. Rebind it promptly, including on close.
+    if ReboundBars and ReboundAuraTemplates and ReboundAuraTemplates.SyncHud then
+      local open=WeakAuras and WeakAuras.IsOptionsOpen and WeakAuras.IsOptionsOpen()
+      if open or previewOpen then ReboundAuraTemplates:SyncHud(nil) end
+      previewOpen=open
+    end
   end
   if auraPending and not InCombatLockdown() and ElvUI and ElvUI[1].initialized then api:SyncElvAuras() end
   resourceElapsed=resourceElapsed+elapsed
   if resourceElapsed>=2 then resourceElapsed=0; api:RefreshResources()
-    if ReboundAuraTemplates and ReboundAuraTemplates.SyncHud then
+    if not previewOpen and ReboundAuraTemplates and ReboundAuraTemplates.SyncHud then
       ReboundAuraTemplates:SyncHud(api:PveProfile())
     end end
 end)

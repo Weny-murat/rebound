@@ -3,7 +3,14 @@
 Agents continuing this project: read [SHARED_MEMORY.md](SHARED_MEMORY.md) first
 and update it with verified progress before handing work to another environment.
 
-A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI; Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.62.0** also provides an experimental in-game planner: `/rb` → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
+A browser-based Flutter workspace for planning and practicing World of Warcraft **Legion 7.3.5 PvE** keybindings. English UI with Turkish Q and English Q keyboards. No desktop application is required. **Rebound Bridge 0.66.0** also provides an experimental in-game planner via `/rb` → Actions & tools → Add missing → Apply additions → Bind on bars. The web remains available while remaining editor features are ported.
+
+Restart the Legion client after installing 0.66.0 so all three new Lua files load.
+**/rb → Settings** offers a 15-second preview for display, chat, borders and combat
+indicators. Use `/rb profiles` to share or restore a layout without importing
+bindings, action slots or macros. UI scale and glow are client-wide and opt-in.
+
+Use **`/rb edit`** outside combat to preview standalone unit frames and a class resource bar. Choose **Compact PvE** for a starting layout or **Enable in game** for individual items, then **Apply & close**. Each character and specialization has its own layout. Matching Blizzard frames are hidden by default. Choose **Blizzard: keep** in Unlock UI → Items to show both. See the [Turkish guide](docs/USER_GUIDE.tr.md#edit-mode).
 
 ## Use
 
@@ -11,9 +18,9 @@ A browser-based Flutter workspace for planning and practicing World of Warcraft 
 2. Open **Talents**, **Keyboard settings** or **Macros** when needed; edit bindings in the main keyboard workspace.
 3. Drafts save in this browser per spec and mode. Use **Profile & downloads → Download JSON** for a portable backup; **Import JSON** restores it.
 4. Choose **New install** for [Bridge + WeakAuras 2.16.3](assets/downloads/Rebound-Legion.zip) or **Update** for [Bridge only](assets/downloads/ReboundBridge.zip) with existing WA. Extract the folders into WoW `Interface/AddOns`. Never downgrade a schema 86 profile.
-5. **Copy to WoW**, then `/rb` → **Import / settings** → paste into Import text → Preview → Apply (saves and switches).
+5. **Copy to WoW**, then `/rb` → **Actions & tools → Import / tools** → paste into Import text → Preview → Apply (saves and switches).
 
-For character-specific racial/profession/pet actions, use **/rb → Import / settings → Settings & recovery → Character spells**,
+For character-specific racial/profession/pet actions, use **/rb → Actions & tools → Import / tools → Settings & recovery → Character spells**,
 copy the text into the web **Character spells** dialog, review, then **Add optional**.
 Existing keys and locks are preserved. Player spells can be bound or placed on
 Bar 6; pet actions use reviewed custom macros and require the matching active pet.
@@ -47,8 +54,18 @@ Dated observations are in the [trial log](docs/LOCAL_TRIAL.tr.md).
 bars 1–6 and direct spell, item and macro bindings represented on those bars.
 Plain number-row keys (1 through 0, minus and equals) keep their bindings.
 Unused ones return to bar 1. Modified keys such as Shift+1 can still be cleared.
-On login or reload, Rebound repairs its legacy vehicle-only main bar and
-separates overlapping default rows without rebinding keys.
+Use **Enable bars** for Blizzard action buttons and the secure Utility bar.
+Use **/rb → Unlock UI** to drag a bar. Right-click it for scale, columns
+and button count. **12 buttons / 4 columns** gives three rows of four.
+The stock Rebound WA group now aligns automatically before the first save.
+**Align WA** repeats this for unlocked icons. Matching power and channel bars
+are hidden in play and in the WeakAuras preview. Target frames show up to eight debuffs, prioritizing yours
+and your pet's. Cast and channel fills advance on every rendered frame.
+Move the two BigWigs timer stacks independently with `/rb bw`. Positions
+apply at runtime per character and spec. The BigWigs profile stays intact.
+Right-click timed buffs or internal cooldowns to set their origin and growth.
+Choose **Lock & save** to keep changes or **Cancel** to discard them.
+**Restore bars** returns the buttons to their previous parents and anchors.
 It fills gaps while keeping movement keys and existing button positions.
 Review the key list and binding scope first. Account bindings affect all characters.
 Use **Bind on bars** to rebind. **Undo reset** restores the layout and keys from
@@ -66,7 +83,7 @@ Utility uses bar 6 and any existing Utility overflow. Bar 1 is not repurposed.
 If the appropriate area is full, Preview stops without changing the layout.
 Hidden or misplaced existing actions are reported rather than silently moved.
 
-**Bind on bars** opens ElvUI's `/kb`. Trinket slots 13/14 have persistent use
+**Bind on bars** opens Rebound's hover binding mode. Save to commit or press Esc to cancel. Trinket slots 13/14 have persistent use
 macros; changing equipment requires no macro edit. **Mounts / Utility → Macro
 draft** offers Belt (6), Cloak (15) and an optional **Trinket burst** template.
 The latter attempts slots 13 then 14; item shared cooldowns still apply. A chosen
@@ -118,7 +135,7 @@ See the [36-spec spell coverage audit](docs/catalog-coverage-audit.md): travel, 
 
 Catalogs cover 12 classes/36 specs, selected talents, artifact actions reserved before learning, editable movement, excluded keys, recommendations, custom macros and speed/accuracy practice. Recommendations are heuristics, not encounter simulation. Browser/OS shortcuts can intercept key combinations.
 
-The addon owns in-game bindings, native-bar placement, macro creation, saved sets and recovery. Game combat and talent restrictions still apply. Same-spec saved sets are supported; gear switching is not. Automated tests do not certify every spell/server/ElvUI version; real Legion client acceptance remains required.
+The addon owns in-game bindings, native-bar placement, macro creation, saved sets and recovery. Game combat and talent restrictions still apply. Same-spec saved sets are supported; gear switching is not. Automated tests do not certify every spell or server build; real Legion client acceptance remains required.
 
 Profiles stay in browser local storage; the app has no account or profile-upload backend. Clearing site data removes drafts. JSON downloads back up the active draft only. The web app does not scan game files or install addons automatically. The retired desktop implementation is available in Git history.
 
@@ -185,33 +202,29 @@ Choose an action and a free button in either order. Changes take effect immediat
 
 ### Group tools
 
-The Rebound profile enables ElvUI's own buff and debuff bars and hides
-Blizzard's duplicate icons. Switching profiles restores the previous character
-settings. Accept ElvUI's reload prompt if shown. This requires no WeakAuras import.
+Bridge 0.65 runs without ElvUI. Disable other action bar replacements before testing.
+Use `/rb cast`, `/rb buffs` and `/rb icd` to place the independent cast, buff
+and estimated internal cooldown panels. `/rb matte` opens BigWigs settings.
+Choose **Bars → Style → Rebound Matte** to try the optional style.
+
 The full package pins the Legion 2.16.3 port by Dutchbag and includes the original WA license. Run `python tools/check_addon_install.py "<Legion>/Interface/AddOns"` on both PCs to check the ZIP, installed Bridge and five WA modules against the 2.16.3 reference. This does not inspect saved groups or imply that another build is incompatible.
 Check the installed spec group in `/rb` under WeakAuras. Current templates are
 Destruction v23 and all other specs v16. Combined effect icons
 show remaining cooldown even for short spells. Selected short timers and charge trackers bypass the 45s standalone filter.
 
-The Rebound ElvUI profile uses a shared unit frame preset. Frame sizes and
-anchors adapt to the logical ElvUI viewport using 1920 × 1080 as a reference.
-Party and raid headers default to 90% opacity with no per-member range fade.
-Explicit Rebound edits on each computer stay local. The preset never changes
-global UI scale. The test command draws sample bars and cannot verify live
-ElvUI visibility, threat or range events.
+Use `/rb move`, `/rb unlock` or **/rb → Unlock UI** outside combat. See Rebound frames, encounter tools, action bars and the current spec's aura slots together. Drag the aligned row as a unit. Shift-drag ungrouped icons by category. **Separate** resolves overlaps in the selected party or raid scene where space permits. Locked items stay fixed. Use **Undo** or **Lock & save**. Live aura positioning requires the stock Rebound WA group. The preview works without WA. Use `/rb raidcd` to enable and position the detached raid list. It starts disabled.
 
-Use /rb move or Boss mods > Move / Size outside combat. Drag timers and dungeon advice separately and scroll to scale. Each row has visibility, size and reset controls. Select Player, Target, Party, Raid or Raid 40 and drag the outline to move the corresponding ElvUI frame. Adjust Width, Height and Opacity (20-100%) for the selected frame. A sample target appears when no target is selected. Reset restores just those three values. Frame dimensions, opacity and positions are shared by the Rebound profile. Cooldowns and debuffs follow the frames. Icon sizes and visibility are saved per character and specialization.
+Each multi-action row inherits its own Legion action page. The default main page shows 72 distinct slots across the six bars. Paging the main row hides the corresponding fixed row. Pet actions retain their own bindings and can be positioned under **/rb → Pet actions**. The standalone resource bar suppresses the matching Rebound WA display and the matching player power strip at runtime.
 
 Party cooldown icons sit to the left of each health bar with interrupts closest to the bar. Debuffs sit on the right. The default 40-player raid layout uses four columns of ten.
 
 Use /rb test pt, /rb test raid or /rb test raid40 to add 5, 20 or 40 sample units to the alerts demo. Switch directly or use /rb test to stop. These non-interactive previews reuse the cooldown display without changing live ElvUI headers or reports.
 
-The Rebound profile places class icons or NPC levels inside the player and target frames and softens bright health colors. Compact boss timers sit right of center. Dungeon alerts show remaining time above the character. Default action rows use 29-pixel buttons. Expired rows collapse and new entries join below the remaining ones.
+The Rebound profile places class icons or NPC levels inside the player and target frames and softens bright health colors. Compact boss timers sit right of center. Timed buffs and internal cooldowns default to the left of the minimap. Separate reserves space for the stock minimap and quest tracker. Default action rows use 29-pixel buttons. Expired rows collapse and new entries join below the remaining ones.
 
 Dungeon alerts cover visible hostile trash casts and channels on all
-party-instance difficulties, including solo. One card shows the highest-priority
-local response and its active shortcut when known. Enemy nameplate badges
-identify concurrent casts. Only critical live recommendations trigger audio.
+party-instance difficulties, including solo. Enemy nameplate badges identify concurrent
+casts and highlight the highest-priority local response. Only critical live recommendations trigger audio.
 The Legion DBM and LittleWigs lists include interrupts, movement warnings
 and a small set of targeted damage spells eligible for defensive advice.
 The [Legion MDT snapshot](https://github.com/Nnoggie/MythicDungeonTools/tree/b49fde222f325f6c421c585c39985b920383ef68/Legion)
@@ -222,8 +235,7 @@ No automatic casting or group messages. Live testing is pending.
 
 **Group tools** shows
 a sample party while solo. Its timers never enter the dungeon report.
-The Rebound ElvUI profile adds class-colored group health bars, role-based aura
-priorities and party cooldown columns. Raid groups get a compact cooldown list.
+Rebound provides class-colored group health bars and party cooldown columns. Raid cooldowns are optional and independent of raid frames.
 Party icons track individual cooldowns including Anti-Magic Shell and Dark Pact.
 Your own spells use client cooldowns and charges. Other members use class defaults,
 available inspection data and observed casts. Rebound never requests an inspection.

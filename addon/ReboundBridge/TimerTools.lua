@@ -61,6 +61,22 @@ local function earlier(a,b)
  return a.due<b.due
 end
 local queue={}
+-- Only suppress the same spell around the same deadline. Never modify
+-- BigWigs, its queues, or a deliberate override in the Rebound editor.
+local function alreadyTimed(entry,now)
+ local spell=tonumber(entry.spell)
+ if not ReboundBars or entry.override or not spell then return false end
+ for _,name in ipairs({'BigWigsAnchor','BigWigsEmphasizeAnchor'}) do
+  local anchor=_G[name]
+  if anchor and anchor.bars then
+   for bar in pairs(anchor.bars) do
+    if type(bar)=='table' and bar.Get and bar.IsVisible and bar.remaining and bar:IsVisible() and
+      tonumber(bar:Get('bigwigs:option'))==spell
+      and math.abs(entry.due-now-bar.remaining)<1.5 then return true end
+   end
+  end
+ end
+end
 -- Use screen coordinates so changing target never hides a running timer.
 local function anchorTimer(b,index,near,right,bottom,top)
  local id=right and (near and -index or index+10) or index
@@ -85,21 +101,21 @@ hud:SetScript('OnUpdate',function(_,dt)
  end
  if T.demo then
   local step=math.min(#T.examples,1+math.floor((now-T.demoStart)/4))
-  ReboundGroupTools.Stops:Render(T.sample,T.examples[step],now)
+  ReboundGroupTools.Stops:Alert(T.examples[step],now)
  end
  if not T.demo and not B.encounter and not T.visible then return end
  local list,shown={},{}
  for _,t in pairs(T.demo or B.active) do
-  if t.due>now and (T.demo or t.override or B:Data().mirror) then list[#list+1]=t;shown[t.spell]=true end
+  if t.due>now and (T.demo or t.override or B:Data().mirror) and (T.demo or not alreadyTimed(t,now)) then list[#list+1]=t;shown[t.spell]=true end
  end
  if not T.demo and B.encounter then
   for spell,t in pairs(B.native) do
-   if not shown[spell] and t.due>now and (t.estimate or not B.connected or not B.dbmSeen) then list[#list+1]=t end
+   if not shown[spell] and t.due>now and (t.estimate or not B.connected or not B.dbmSeen) and not alreadyTimed(t,now) then list[#list+1]=t end
   end
  end
  table.sort(list,earlier)
  local compact=ReboundGuide and ReboundGuide.PveProfile and ReboundGuide:PveProfile()
- if compact then
+ if compact or ReboundBars then
   local unique,last={},{}
   for _,entry in ipairs(list) do
    local prev=last[entry.spell]
@@ -149,7 +165,7 @@ hud:SetScript('OnUpdate',function(_,dt)
 end)
 function T:EndTest()
  queue={}
- self.demo=nil;self.sample:Hide()
+ self.demo=nil
  if self.groupSize then
   self.groupSize=nil
   ReboundGroupTools:PreviewGroup(nil)
@@ -176,19 +192,13 @@ function T:Test(direct,groupSize)
   local duration=i*4
   self.demo[i]={duration=duration,due=now+duration,label='Sample / '..(GetSpellInfo(id) or id),spell=id}
  end
- local function example(i,id,action,ability,key)
-  return {sample=true,action=action,ability=ability,sampleKey=key,id=id,name=GetSpellInfo(id),
-   guid='demo'..i,start=now,duration=4,finish=now+4*i}
+ self.examples={}
+ for i,action in ipairs({'INTERRUPT','STUN','MOVE','DEFENSIVE','CC'}) do
+  self.examples[i]={sample=true,action=action,guid='demo'..i,start=now}
  end
- self.examples={example(1,192563,'INTERRUPT',116705,'E'),
-  example(2,199726,'STUN',119381,'S-F'),
-  example(3,183088,'MOVE'),
-  example(4,214003,'DEFENSIVE',104773,'Q'),
-  example(5,225573,'CC',115078,'M4')}
- self.sample=self.sample or ReboundGroupTools.Stops:Preview()
  self.groupSize=groupSize
  if groupSize then ReboundGroupTools:PreviewGroup(groupSize) end
- ReboundGroupTools.Stops:Render(self.sample,self.examples[1],now)
+ ReboundGroupTools.Stops:Alert(self.examples[1],now)
 end
 local function records(self)
  if self.auto then return ReboundServer:Record() end
@@ -257,7 +267,10 @@ function T:Show()
   self.frame=f;f:SetSize(766,556);f:SetPoint('CENTER');f:SetFrameStrata('DIALOG')
   f:SetClampedToScreen(true);f:EnableMouse(true);ReboundUI:Panel(f)
   text(f,20,12,236,26,'GameFontHighlightLarge'):SetText('REBOUND  /  BOSS MODS')
-  button(f,'Move / Size',260,8,144,function()ReboundLayout:Toggle()end)
+  button(f,'Move / Size',260,8,144,function()
+   if ReboundHUD and ReboundHUD.InitMap then f:Hide();ReboundHUD:Open(true)
+   else ReboundLayout:Toggle() end
+  end)
   self.audio=button(f,'',414,8,144,function()
    local db=B:Data();db.sound=db.sound==false;self:Refresh()
   end)

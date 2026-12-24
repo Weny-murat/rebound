@@ -1,4 +1,4 @@
--- Bar-first workspace. ElvUI owns key capture; Rebound only reads live bindings.
+-- Slot planning and explicit key capture use the active action bar provider.
 ReboundNativeWorkspace={}
 local ui=ReboundNativeWorkspace
 local guide=ReboundGuide
@@ -21,6 +21,7 @@ function guide:LiveBindingMap()
  return map
 end
 local function isBarCommand(command)
+ if ReboundBars and ReboundBars:Index(command) then return true end
  for _,prefix in ipairs(commands)do local n=tonumber(command:match('^'..prefix..'(%d+)$'));if n and n>=1 and n<=12 then return true end end
  return false
 end
@@ -151,6 +152,7 @@ function guide:WorkspaceEquipment()
 end
 -- Live Utility edits never spill into another button or apply unrelated drafts.
 function guide:UtilityBound(i)
+ if ReboundBars and GetBindingKey(ReboundBars:Command(6,i)) then return true end
  local cmd=commands[6]..i
  local click='CLICK ElvUI_Bar6Button'..i..':'
  if GetBindingKey(cmd) then return true end
@@ -228,6 +230,7 @@ function guide:WorkspaceRows()
  -- A bound empty button is the player's reservation, not free space.
  for key,command in pairs(self:LiveBindingMap())do
   for bar,prefix in ipairs(commands)do
+   if bar==6 and ReboundBars and ReboundBars:Index(command) and (not self.freshKeys or protectedKeys[key]) then reserved[12+ReboundBars:Index(command)]=true end
    local button=tonumber(command:match('^'..prefix..'(%d+)$'))
    if button and (not self.freshKeys or protectedKeys[key]) then reserved[(pages[bar]-1)*12+button]=true end
   end
@@ -238,11 +241,15 @@ function guide:WorkspaceRows()
  for _,row in ipairs(candidates)do
   local identity=self:WorkspaceActionKey(row)
   if not present[identity] then
-   local bars=row.workspaceUtility and (overflow and {6,5} or {6}) or grid or (overflow and {2,3,4} or {2,3,4,5})
+   local combatBars=ReboundBars and (overflow and {1,2,3,4} or {1,2,3,4,5}) or (overflow and {2,3,4} or {2,3,4,5})
+   local bars=row.workspaceUtility and (overflow and {6,5} or {6}) or grid or combatBars
    local destination,index
    for _,bar in ipairs(bars)do
     for button=1,12 do local slot=(pages[bar]-1)*12+button
-     if not occupied[slot] and not reserved[slot] then destination,index=bar,button;break end
+     if not occupied[slot] and not reserved[slot] and
+      (not ReboundBars or not ReboundBars.Included or ReboundBars:Included(bar,button)) then
+      destination,index=bar,button;break
+     end
     end
     if destination then break end
    end
@@ -321,6 +328,7 @@ function guide:MainRowOnTop(db)
  return changed
 end
 function guide:RepairWorkspaceBar()
+ if ReboundBars then return end
  local E=ElvUI and ElvUI[1]
  if InCombatLockdown() or not E or not E.initialized or not E.data then return end
  local migrated=migrateMainBar(E)
@@ -339,6 +347,7 @@ migration:SetScript('OnEvent',function()
 end)
 -- Reveal new destinations without changing personal paging or movers.
 function guide:WorkspacePresentation(plan)
+ if ReboundBars then return ReboundBars:Set(true) end
  local E=ElvUI[1];local db=E.data.profile
  local migrated=not plan.utilityOnly and migrateMainBar(E)
  for bar,count in pairs(plan.bars)do
@@ -391,13 +400,14 @@ function guide:WorkspaceCoverage()
  end
  for _,row in ipairs(ReboundSpellbook.CollectFlyouts and ReboundSpellbook:CollectFlyouts() or {})do expect(row,true) end
  local locations,bound={},{}
- local E=ElvUI and ElvUI[1];local config=E and E.data and E.data.profile and E.data.profile.actionbar
+ local E=not ReboundBars and ElvUI and ElvUI[1];local config=E and E.data and E.data.profile and E.data.profile.actionbar
  for bar=1,6 do for index=1,12 do
   local row=self:ReadWorkspaceAction((pages[bar]-1)*12+index)
   if row.kind then
    local identity=identityOf(row);local c=config and config['bar'..bar]
    local button=_G['ElvUI_Bar'..bar..'Button'..index];local panel=_G['ElvUI_Bar'..bar]
    local visible,reason=nil,'Visibility not available'
+   if ReboundBars then button=ReboundBars:Button(bar,index);panel=button and button:GetParent() end
    if c and (c.enabled==false or type(c.buttons)=='number' and index>c.buttons) then visible=false;reason='Disabled / outside visible button count'
    elseif button and type(button.IsShown)=='function' then
     visible=button:IsShown()==true;reason=visible and 'Visible' or 'Hidden button'
@@ -494,6 +504,7 @@ function ui:Apply(review)
 end
 function ui:Bind()
  if InCombatLockdown() then error('Leave combat before binding.') end
+ if ReboundBars then return ReboundBars:Bind() end
  local E=ElvUI and ElvUI[1];local AB=E and E:GetModule('ActionBars',true)
  if not AB or not AB.ActivateBindMode then error('ElvUI keybind mode is unavailable. Enable ElvUI action bars.') end
  if ElvUI_KeyBinder and ElvUI_KeyBinder.active then error('Finish the current ElvUI keybind session first.') end
@@ -524,6 +535,14 @@ function ui:RestoreSaved(undo)
 end
 local frame,status,preview,scroll,apply,coverage
 local review;local restoring=false
+local function menuState()
+ if not ui.cancelPreview then return end
+ local db=ReboundPlannerDB or {}
+ local index=scope()
+ ui.cancelPreview:SetShown(not not (review or restoring or scroll:IsShown()))
+ ui.undoReset:SetShown(not not (db.beforeFresh and db.beforeFresh[index]))
+ ui.restoreSaved:SetShown(not not (db.nativeSnapshots and db.nativeSnapshots[index]))
+end
 function ui:OpenTool(command)
  -- Legion moves registered handlers into SlashCmdList's __index proxy after
  -- the first chat command. pairs() alone cannot see already registered tools.
@@ -566,10 +585,11 @@ end
 function ui:Refresh()
  if not frame then return end
  if self.busy then self.refreshPending=true;return end
+ menuState()
  self.coverage=guide:WorkspaceCoverage();if coverage then coverage:SetText(self.coverage.text) end
 end
-function ui:Show()
- if ElvUI_KeyBinder and ElvUI_KeyBinder.active then error('Save or cancel in ElvUI keybind mode before reopening Rebound.') end
+function ui:ShowTools()
+ if ReboundBars and ReboundBars.binding then error('Save or cancel binding mode before reopening Rebound.') end
  if InCombatLockdown() then error('Open Rebound outside combat.') end
  if ReboundBridgeFrame then ReboundBridgeFrame:Hide() end
  if ReboundPlannerFrame then ReboundPlannerFrame:Hide() end
@@ -582,14 +602,14 @@ function ui:Show()
   status=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight');status:SetPoint('TOPLEFT',20,-58);status:SetSize(900,48);status:SetJustifyH('LEFT')
   local function button(text,x,y,w,fn)
    local b=ReboundUI:NewButton(frame);b:SetFrameLevel(frame:GetFrameLevel()+(y<=-250 and 10 or 50));b:SetPoint('TOPLEFT',x,y);b:SetSize(w,32);b:SetText(text);ReboundUI:MenuIcon(b,text)
-   b:SetScript('OnClick',function()local ok,err=pcall(fn);if not ok then self:ShowError(err) end end);return b
+   b:SetScript('OnClick',function()local ok,err=pcall(fn);if not ok then self:ShowError(err) end;menuState() end);return b
   end
   local close=ReboundUI:NewButton(frame);close:SetFrameLevel(frame:GetFrameLevel()+50);close:SetPoint('TOPRIGHT',-5,-5);ReboundUI:Close(close,frame)
   apply=button('Add missing',20,-114,170,function()
    if restoring then self:RestoreSaved(restoring=='undo');restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh();status:SetText('Saved layout restored.');return end
    if review then
     self:Apply(review);review=nil;scroll:Hide();apply:SetText('Add missing');self:Refresh()
-    status:SetText('Bars ready. Bind on bars opens ElvUI /kb. Save in ElvUI when finished.')
+    status:SetText('Bars ready. Choose Bind on bars, hover a button and press a key. Save to apply.')
     return
    end
    review=nil;local prepared=self:Preview();preview:SetText(prepared.text);scroll:SetVerticalScroll(0);scroll:Show();review=prepared;apply:SetText('Apply additions');status:SetText('Review placement below. Only missing actions are added to empty unbound slots. Existing actions, keys and layout stay unchanged.')
@@ -602,7 +622,7 @@ function ui:Show()
    local affected=GetCurrentBindingSet()==1 and 'ACCOUNT-WIDE / all characters' or 'This character / all specs'
    status:SetText(affected..' - Clear '..prepared.resetCount..' shortcuts. Keep movement and plain 1-0, - and =. Restore unused number keys to bar 1. Review below before applying.')
   end)
-  button('Undo reset',384,-162,170,function()
+  self.undoReset=button('Undo reset',384,-162,170,function()
    restoring='undo';review=nil;scroll:Hide();apply:SetText('Confirm undo')
    status:SetText('Restore bars, keys and layout from before the last reset? Later edits will be replaced. Click Confirm undo at the top left.')
   end)
@@ -612,16 +632,11 @@ function ui:Show()
    ReboundPlanner:ShowUtility(function()self:Show()end)
   end)
   button('Save layout',566,-114,170,function()self:Save();status:SetText('Current bars, unbound actions, keys and layout saved for this spec / binding set.')end)
-  button('Settings',748,-114,170,function()frame:Hide();ReboundBridgeFrame:Show()end)
+  button('Import / tools',748,-114,170,function()frame:Hide();ReboundBridgeFrame:Show()end)
+  button('Back',748,-12,144,function()frame:Hide();self:Show()end)
   button('WeakAuras',20,-162,170,function()frame:Hide();ReboundAuras:ShowUI()end)
-  button('PvE HUD',536,-12,160,function()
-   guide:SelectCompact(false);frame:Hide()
-  end)
-  button('Undo HUD',708,-12,160,function()
-   guide:SelectCompact(true);frame:Hide()
-  end)
-  button('Restore saved',566,-162,170,function()restoring=true;review=nil;scroll:Hide();apply:SetText('Restore saved');status:SetText('Restore this spec / binding set snapshot? Click Restore saved at the top left to confirm.')end)
-  button('Cancel preview',748,-162,170,function()restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');status:SetText('Preview cancelled. No changes made.')end)
+  self.restoreSaved=button('Restore saved',566,-162,170,function()restoring=true;review=nil;scroll:Hide();apply:SetText('Restore saved');status:SetText('Restore this spec / binding set snapshot? Click Restore saved at the top left to confirm.')end)
+  self.cancelPreview=button('Cancel preview',748,-162,170,function()restoring=false;review=nil;scroll:Hide();apply:SetText('Add missing');status:SetText('Preview cancelled. No changes made.')end)
   local function description(text,x,y,width,height)
    local label=frame:CreateFontString(nil,'OVERLAY','GameFontHighlight')
    label:SetPoint('TOPLEFT',x,y);label:SetSize(width,height);label:SetJustifyH('LEFT');label:SetJustifyV('TOP');label:SetText(text)
@@ -629,25 +644,14 @@ function ui:Show()
   description('CURRENT CHARACTER / ACTION COVERAGE',20,-216,570,24)
   local audit=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');audit:SetPoint('TOPLEFT',20,-250);audit:SetSize(560,330)
   coverage=readOnlyText(audit,540)
-  description('RAID & COMBAT TOOLS',630,-216,270,24)
+  description('COMBAT TOOLS',630,-216,268,24)
   button('Group tools',630,-250,268,function()ReboundGroupTools:Show();frame:Hide()end)
-  description('Unit frames, solo party preview, cooldowns, dungeon reports and ExRT.',630,-288,268,40)
-  button('Details',630,-338,268,function()self:OpenTool('/details')end)
-  description('Damage, healing and combat breakdowns.',630,-376,268,40)
-  button('Boss mods',630,-426,268,function()ReboundTimerTools:Show();frame:Hide()end)
-  description('Test bars, review timer logs, tune local predictions and open DBM.',630,-464,268,40)
-  button('Learning mode',630,-526,268,function()
-   status:SetText(guide:HudOption('reboundLearning') and 'Learning mode on. Action bars stay bright.' or 'Learning mode off. Bars fade in combat.')
-  end)
-  button('Class icons',630,-568,130,function()
-   status:SetText(guide:HudOption('reboundIcons') and 'Class icons on.' or 'Class icons off.')
-  end)
-  button('Spare bar',768,-568,130,function()
-   status:SetText(guide:HudOption('reboundShowSpare') and 'Spare bar shown on the left.' or 'Spare bar hidden. Actions and bindings retained.')
-  end)
+  button('Details',630,-292,268,function()self:OpenTool('/details')end)
+  button('Boss mods',630,-334,268,function()ReboundTimerTools:Show();frame:Hide()end)
+  button('BigWigs style',630,-376,268,function()ReboundMatte:Open()end)
   scroll=CreateFrame('ScrollFrame',nil,frame,'UIPanelScrollFrameTemplate');scroll:SetPoint('TOPLEFT',20,-212);scroll:SetSize(878,380);scroll:SetFrameLevel(frame:GetFrameLevel()+30);ReboundUI:Panel(scroll);scroll:SetBackdropColor(.035,.05,.065,1)
   preview=readOnlyText(scroll,860);scroll:Hide()
-  local hint=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('BOTTOMLEFT',20,20);hint:SetSize(900,35);hint:SetJustifyH('LEFT');hint:SetText('Choose a mode, review changes, then apply at the top left. Use Bind on bars to assign keys in ElvUI, then Save layout.')
+  local hint=frame:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall');hint:SetPoint('BOTTOMLEFT',20,20);hint:SetSize(900,35);hint:SetJustifyH('LEFT');hint:SetText('Choose Back to unlock and arrange frames. Restoring a saved layout replaces later edits.')
   frame:RegisterEvent('UPDATE_BINDINGS');frame:RegisterEvent('ACTIONBAR_SLOT_CHANGED');frame:RegisterEvent('SPELLS_CHANGED');frame:RegisterEvent('PLAYER_SPECIALIZATION_CHANGED')
   frame:SetScript('OnEvent',function()self.refreshPending=true end)
   local elapsedSinceRefresh=0
@@ -661,10 +665,54 @@ function ui:Show()
  end
  review=nil;restoring=false;scroll:Hide();apply:SetText('Add missing')
  if GetScreenWidth then frame:SetScale(math.min(1,(GetScreenWidth()-40)/940,(GetScreenHeight()-40)/660)) end
- status:SetText('Add missing keeps your keys. Start fresh clears action shortcuts for rebinding. Both fill gaps and keep existing buttons in place.')
+ status:SetText('Add missing keeps existing actions and keys. Start fresh previews an action key reset.')
  self:Refresh();frame:Show()
 end
--- The public entry point is the native workflow; the old draft editor remains internal.
+-- Keep planning, imports and recovery off the everyday layout menu.
+function ui:Show()
+ if not ReboundBars or not ReboundHUD or not ReboundHUD.Unlock then return self:ShowTools() end
+ if InCombatLockdown() or ReboundBars.binding then return end
+ if frame then frame:Hide() end
+ if ReboundBridgeFrame then ReboundBridgeFrame:Hide() end
+ if ReboundHUD.draft then ReboundHUD:Unlock();return end
+ local p=ReboundQuickMenu
+ if not p then
+  p=CreateFrame('Frame','ReboundQuickMenu',UIParent)
+  p:SetSize(318,260);p:SetPoint('CENTER');p:SetFrameStrata('DIALOG')
+  p:EnableMouse(true);p:SetClampedToScreen(true);p:SetMovable(true);p:RegisterForDrag('LeftButton')
+  p:SetScript('OnDragStart',function()p:StartMoving()end)
+  p:SetScript('OnDragStop',function()p:StopMovingOrSizing()end)
+  ReboundUI:Panel(p)
+  local title=p:CreateFontString(nil,'OVERLAY','GameFontNormalLarge')
+  title:SetPoint('TOPLEFT',16,-14);title:SetText('REBOUND')
+  local close=ReboundUI:NewButton(p);close:SetPoint('TOPRIGHT',-6,-7);ReboundUI:Close(close,p)
+  local function choice(key,label,x,y,w,fn)
+   local b=ReboundUI:NewButton(p)
+   b:SetPoint('TOPLEFT',x,-y);b:SetSize(w,32);b:SetText(label)
+   b:SetScript('OnClick',function()
+    if InCombatLockdown() then return end
+    p:Hide()
+    local ok,err=pcall(fn)
+    if not ok then print('Rebound: '..tostring(err));p:Show() end
+   end)
+   p[key]=b
+  end
+  choice('unlock','Unlock UI',14,46,290,function()ReboundHUD:Unlock()end)
+  p.unlock:SetBackdropColor(.06,.32,.31,1)
+  local hint=p:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
+  hint:SetPoint('TOP',0,-85);hint:SetText('Drag to move. Right-click for settings.')
+  choice('bars','Enable bars',14,114,142,function()guide:SelectCompact(ReboundBars.running==true);self:Show()end)
+  choice('bind','Bind on bars',162,114,142,function()ReboundBars:Bind()end)
+  choice('compact','Compact PvE',14,154,142,function()ReboundHUD:Unlock('compact')end)
+  choice('auras','WeakAuras',162,154,142,function()ReboundAuras:ShowUI()end)
+  choice('settings','Settings',14,205,142,function()ReboundPreferences:Open()end)
+  choice('tools','Actions & tools',162,205,142,function()self:ShowTools()end)
+  p:RegisterEvent('PLAYER_REGEN_DISABLED')
+  p:SetScript('OnEvent',function()p:Hide()end)
+ end
+ p.bars:SetText(ReboundBars.running and 'Restore bars' or 'Enable bars')
+ p:Show()
+end
 function ReboundPlanner:Show()ui:Show()end
 
 
@@ -765,7 +813,7 @@ if GetActionTexture and GetActionCooldown and GetActionCharges and IsUsableActio
  watcher:SetScript('OnUpdate',function(_,dt)
   elapsed=elapsed+dt;if elapsed<.1 then return end
   rescan=rescan+elapsed;elapsed=0
-  local E=ElvUI and ElvUI[1];local db=E and E.data and E.data.profile
+  local E=not ReboundBars and ElvUI and ElvUI[1];local db=E and E.data and E.data.profile
   if not db or db.reboundCompact~=1 or db.reboundPve or not db.reboundHudBars or E.data:GetCurrentProfile()~='Rebound Compact'
     or (C_PetBattles and C_PetBattles.IsInBattle()) or UnitHasVehicleUI('player')
     or (HasOverrideActionBar and HasOverrideActionBar()) or (HasPossessBar and HasPossessBar()) then

@@ -1,3 +1,161 @@
+## 0.66.0 ile ilk deneme
+
+1. 0.66.0 üç yeni Lua dosyası kullanır. Kurulumdan sonra oyunu tamamen kapatıp aç.
+   Karakter seçiminde ReboundBridge ve WeakAuras'ı etkinleştir. Bu düzeni
+   denerken ElvUI ve NDui kapalı olsun. Başka bir arayüz eklentisi aynı
+   Blizzard düğmelerini yönetirse barlar yer değiştirebilir.
+2. `/rb` → **Enable bars** mevcut tuş ve slotlarını kullanır. **Restore bars**
+   Blizzard düğmelerini önceki yerlerine döndürür. Bu işlem bir tuş veya
+   büyü yerleşimi yedeğini geri yüklemez. Ana alan 8 × 3, ek alan 12 × 2,
+   yan alan 3 × 4 ve Utility 4 × 3'tür. `/rb` → **Unlock UI** ile kilidi aç.
+   Çubuğu sürükleyerek taşı. Sağ tıkla **Scale**, **Columns** ve **Buttons**
+   ayarlarını aç. **12 buttons / 4 columns** seçeneği 4 sütun ve 3 satır
+   oluşturur. Görünmeyen düğmelerin büyüleri ve tuşları korunur. **Reset grid**
+   varsayılan sayıyı ve ölçeği geri getirir. **Gap** ile düğme aralığını,
+   **Hide bar** ile görünürlüğü değiştir. Gizli çubuk düzenleme sırasında
+   tekrar görünür. Duruşları olan sınıflarda **Stances** ayrı taşınır.
+   **Lock & save** ile kaydet.
+3. **Actions & tools → Add missing** ile eksikleri önce incele. **Apply additions** yalnızca
+   önizlediğin işlemleri uygular ve barları açar. Mevcut tuşlarını korumak
+   istiyorsan **Start fresh** kullanma. `/rb bind` veya **Bind on bars** ile
+   imleci düğmenin üstüne getirip tuşa bas. Dolu bir tuş için ikinci kez
+   basarak değişikliği onayla. Sağ tık seçilen düğmenin atamalarını temizler.
+   **Save** geçerli karakter veya hesap tuş setine yazar. Esc veya **Cancel**
+   taslağı siler. Savaş başladığında kaydedilmemiş tuş değişiklikleri atılır.
+4. `/rb edit` → **Compact PvE** ile çerçeve, kaynak, dört cast bar, buff ve
+   iç bekleme süresi alanlarını hazırla. **Unlock UI** → **Separate** ile
+   çakışmaları incele. **Blizzard: replace** varsayılandır. Etkin Rebound
+   çerçevelerine karşılık gelen Blizzard çerçeveleri gizlenir. İkisini birlikte
+   görmek için **Blizzard: keep** seç. 0.65.0 kayıtlarında açıkça seçilmiş
+   keep ile eski varsayılan ayırt edilemediğinden ilk güncellemede replace kullanılır.
+   Aksiyon barları açıkken eski taş zemin ve kartallar gizlenir. Çantalar ve
+   menü sağ altta, deneyim göstergesi ana sıranın altında kalır. **Restore bars**
+   bu değişiklikleri geri alır. El ile taşınmış yan barın konumu korunur.
+   **Apply & close** ile kaydet. Birlikte kullanılan diğer UI eklentilerinin
+   konum ve profil ayarları değiştirilmez.
+
+Ana sayfada altı aksiyon sırası toplam 72 ayrı slot kullanır. Ana sırayı
+2–6. sayfalardan birine geçirince o sayfanın diğer görünümü gizlenir.
+Normal sayfaya dönünce tekrar görünür. Güncelleme önceden boşaltılan
+slotları doldurmaz. Farklı slotlara elle yerleştirdiğin aynı büyüyü silmez.
+
+**/rb → Unlock UI** veya `/rb petbar` ile pet komutlarını taşı,
+tekerlekle boyutlandır. Komutlar pet can çerçevesinden ve pet cast
+çubuğundan bağımsızdır. **Restore bars** ile Blizzard konumlarına döner.
+
+Ortadaki **Resource** açıkken eşleşen Rebound WA çubuğu ve Player'ın aynı
+kaynağı gösteren ince şeridi gizlenir. Örneğin Hunter Focus tek yerde kalır.
+Farklı bir kaynağı gösteren şerit ve pet'in kendi kaynağı korunur.
+Merkezdeki çubuk kapanınca Player şeridi aynı kaynağı gösteriyorsa
+WA kopyası gizli kalır. İkisini de kapatırsan WA göstergesi geri gelir.
+Player cast açıkken eşleşen kanal takibi de tek yerde görünür. Kişisel
+WA grupları değişmez. `/wa` önizlemesinde de standart Rebound grubunun
+tek sıra düzeni korunur. Rebound zaten gösteriyorsa ikinci kaynak ve kanal
+göstergeleri gizlenir. Eski Destruction simgelerindeki **No pet**, **Mana**
+ve **Empty** yazıları gizlenir. Uyarı simgeleri, süreler ve yükler korunur.
+Önizlemedeki örnek sayaçlar gerçek bekleme süresi değildir.
+
+Hedef çerçevesinin üstünde genişliğe göre en fazla sekiz debuff görünür.
+Önce senin ve petinin etkileri, ardından diğer etkiler gelir. Sağ üst sayı
+yükü, alttaki sayı kalan süreyi gösterir. Hedef değişince eski sıra temizlenir.
+Oyuncu, hedef, focus ve pet cast çubukları her karede ilerler. Kanal
+çubukları geri sayar.
+
+### Ayarlar ve geri alma
+
+Savaş dışında **/rb → Settings** aç. Görsel modüller varsayılan olarak kapalıdır.
+Seçimlerini birden fazla sekmede hazırlayabilirsin. **Preview for 15 s**
+ile dene. **Keep changes** kaydeder. **Cancel** veya sürenin dolması önceki
+görünümü geri getirir. Savaş başlarsa korumalı ayarlar savaş çıkışında
+geri alınır. Ayarlar penceresini üst kenarından sürükleyebilirsin.
+
+| Sayfa | Kullanım |
+|---|---|
+| **Display** | UI ölçeği ve tam ekran parlaması istemci genelindedir. Ölçek yalnızca elle değişince kaydedilir. Gamma, kamera ve combat text aynı kalır. |
+| **Chat** · `/rb chat` | **Style main chat** ile ana sohbetin zeminini, metin boyutunu, konum kilidini ve sınıf renklerini dene. Zemin %45, fareyle üzerine gelince en az %70. Kanal adına karşılık gelen düğmeyle açıp kapat, − ve + ile sırala. |
+| **Skins** · `/rb skins` | Tooltip, mini harita, çantalar, oyun menüleri ve desteklenen eklenti pencereleri için ayrı mat kenarlıklar. BigWigs çubuklarının tam stili için `/rb matte`. |
+| **Combat** · `/rb plates` | Plater, NDui veya ElvUI etkinse ikinci plaka çizilmez. Diğer durumlarda hedef altın, tehdit kırmızı, kesilebilir büyü turkuazdır. Ölçüler vurgunun boyutudur. Grup göstergelerinin sırasını, boyutunu ve görünürlüğünü ayarla. **Sample role** ve **Sample group** ile 5, 20 veya 40 kişilik önizleme seç. |
+| **Profiles** · `/rb profiles` | **Save shared** ile geçerli düzeni hesaba kopyala. Başka karakterde **Preview shared** aç. **Preview previous** son kayıttan önceki düzene döndürür. Önce **Section to load** ile yalnız istediğin bölümü seçebilirsin. |
+
+Sohbet düğmeleri yalnızca yazı kutusunu açar. **Copy** son 150 satırı düz
+metin olarak, **Links** bağlantı bilgisiyle açar. Ctrl+A ve Ctrl+C ile kopyala.
+Sohbet kanalları ve sekmeleri yeniden kurulmaz.
+
+Görsel ayarlarda alttaki düğme bu karakterin uzmanlığı ile hesap varsayılanı
+arasında seçim yapar. Hesap varsayılanını yeniden devralmak için **Display →
+Use account settings** kullan. Bir sekmedeki **Restore previous** son değişikliğini
+önizlemeye alır. **Profiles** içindeki **Export** ve **Import** yalnızca
+`RB1/` ile başlayan yerleşim metnini taşır. Tuş, makro, beceri ve WA
+tetikleyicilerini içermez. Farklı uzmanlığa geçerken WA simgeleri o uzmanlığa
+ait kalır. Son kontrolü **Unlock UI** içinde yap ve **Lock & save** ile kaydet.
+
+Desteklenen sabit vuruşlu kanallarda ince bölmeler görünür. Değişken
+kanallarda vuruş sayısı tahmin edilmez. BigWigs'te aynı büyü ve yaklaşık
+aynı bitiş zamanı varsa Rebound otomatik tahmini tekrarlamaz. Elle eklenen
+sayaçlar korunur.
+
+### Yeni karakterde hızlı düzen
+
+**/rb → Compact PvE** ile yeni bir düzeni önizle. **Unlock UI** veya
+`/rb move` ile sonradan düzenle. **Items** ayrıntılı listeyi açar.
+`/rb bars` doğrudan ana çubuğun ayarlarını açar. Yedekler, eksik beceriler
+ve aktarım için **Actions & tools** veya `/rb tools` kullan.
+
+Standart Rebound WA simgeleri oyunda otomatik olarak tek sıraya hizalanır.
+Eski düzensiz yerleşimlerde kilitsiz simgeler ve konumsuz şablon kilitleri
+yeni sıraya katılır. Konumu kilitlenmiş simgeler ve önceden kaydedilmiş
+hizalı düzen korunur. **Cancel** editör taslağını atar. **Lock & save**
+kaydeder. **Align WA** hizalamayı tekrarlar.
+Sırayı sürükle veya bir simgeye sağ tıklayarak **Icon size** ve **Spacing**
+ayarlarını değiştir. Kişisel gruplar etkilenmez. Standart Rebound grubu
+zaten kuruluysa tekrar içe aktarman gerekmez.
+
+**/rb → Unlock UI** içinde **BigWigs** ve **BigWigs emphasized** alanlarını
+ayrı ayrı sürükle. `/rb bw` normal sayaçları seçerek açar. **Reset position**
+seçili grubun Rebound konumunu kaldırır. **Lock & save** ile karakter ve
+uzmanlık için kaydet. BigWigs profilini değiştirmez. Vurgulu sayaçların
+ayrı görünmesi için BigWigs'te ayrı konumlandırmanın açık olması gerekir.
+
+**Timed buffs** ve **Internal CDs** mini haritanın solunda başlar.
+Kilit açıkken sağ tıkla veya `/rb buffs` ve `/rb icd` kullan. **Start** ile dört
+köşeden birini seç. **Grow** ile önce satır veya sütun doldurmayı seç.
+Sağ üstten sola dizmek için **Top right** ve **Left**, önce aşağı dizmek
+için **Top right** ve **Down** kullan. Buff alanı 10 × 2, ICD alanı
+dikeyde 1 × 6 ve yatayda 2 × 3'tür. Yatay ICD daha geniş yer kaplar.
+Süresi en önce bitecek etki ilk sıradadır. Yönler ayrı kaydedilir.
+Kilit açık olmalıdır.
+
+BigWigs'in normal sayaçları varsayılan konumdaysa, Rebound çerçeveleri veya
+oyuncu cast çubuğu açıkken merkezin sol üstüne alınır. BigWigs profili
+değişmez. Editörde iki BigWigs alanı için altışar satır ve varsa daha fazla
+aktif satır hesaba katılır. Görünen Details ve Skada pencereleri sabittir.
+Elle yerleştirilmemiş yan barlar bu pencerelerle kesişirse yer olduğu sürece
+yukarı alınır. Pencereleri sonradan değiştirdiysen **Unlock UI → Items** içinde
+**Overlaps** ve **Separate** ile düzeni yeniden kontrol et.
+
+**Player cast** kaynak çubuğunun, **Target cast** ise hedefin hedefinin
+altındadır. Elle kaydedilen konumlar korunur. `/rb move` → **Separate**
+varsayılan mini harita ve görev listesi için sağ üstte yer ayırır.
+Bu alanlar Blizzard'ın varsayılan yerleşimine göre hesaplanır.
+**Dungeon advice** kartı kaldırıldı. İsim plakası işaretleri ve kritik
+uyarı sesleri devam eder.
+
+| Komut | İşlev |
+|---|---|
+| `/rb raidcd` | Raid cooldown listesi varsayılan olarak kapalıdır. **Enable in game** ile açıp ayrı taşı. Raid çerçevesine bağlanmaz. |
+| `/rb cast` | Player, Target, Focus ve Pet cast alanları. Kanal süresi geriye akar. Kesilemeyen büyüler mat kahverengi gösterilir. |
+| `/rb buffs` | Süresi en fazla 180 saniye olan 20 oyuncu buff'ını bitiş sırasıyla gösterir. |
+| `/rb icd` | Tetiklenmesi gözlenen etkilerin iç bekleme sürelerini en fazla altı ayrı satırda gösterir. |
+| `/rb icd 208052 30` | Karaktere gelen 208052 etkisinin tahmini iç bekleme süresini 30 saniye yapar. Sıfır kapatır, `reset` varsayılana döner. |
+| `/rb matte` | BigWigs seçeneklerini açar. **Bars → Style → Rebound Matte** seç. Geri dönmek için önceki stili seç. Ses ayarı değişmez. |
+
+ICD için başlangıç tahminleri 240447 için 20 sn, 207472 ve 208052 için
+30 sn. Bu süreler yerel NDui 2.16.0 yapılandırmasındaki referans değerlerdir.
+Sunucuda ölçülmedi. Oyuncuya gelen aura uygulaması veya yenilenmesi sayacı
+başlatır. Aktif sayaç bitmeden yeniden başlamaz. WeakAuras spec kurallarını
+çalıştırmaya devam eder. Aynı etki iki yerde görünürse **Timed buffs** alanını
+bağımsız kapatabilirsin. Yeni takipçiler ek ses çalmaz.
+
 ## İki bilgisayarda sürüm kontrolü
 
 Git yalnızca proje dosyalarını taşır. Her bilgisayarda oyun klasöründeki
@@ -25,7 +183,7 @@ beş WA modülünü iş PC'sindeki 2.16.3 referansıyla karşılaştırır.
 Farklı sonuç tek başına uyumsuzluk demek değildir. Eski sürümü yeni WA kayıtlarının
 üzerine kurma. Araç WTF'ye bakmaz ve karakterin grubunu değiştirmez.
 
-0.62.0 paketinde Destruction v23, diğer bütün spec'ler v16.
+0.66.0 paketinde Destruction v23, diğer bütün spec'ler v16.
 Öncelikli etkiler son 3 saniyede renk değiştirir. Kaynak çubuklarında mana
 %20 ve altında, Stagger %40 ve üzerinde, diğer kaynaklar %90 ve üzerinde
 kehribar olur. Bunlar görsel eşiklerdir. [Spec tablosu](WEAKAURAS_ALL_SPECS.tr.md)
@@ -48,7 +206,7 @@ ikon ve ses gelir. Sacrifice son iki dakikada geri sayar. Yeni ses dosyasını h
 Destruction aktifken `/rb → WeakAuras → Update WA package`
 ile güncel paketi onayla (schema86).
 
-## 0.61.6 PvE HUD
+## 0.61.6 PvE HUD (eski ElvUI düzeni)
 
 Destruction savaşta Immolate, Empowered Life Tap ve Eradication bitmeden 5 saniye önce uyarır. Sesler için [ayrıntılı tabloya](WEAKAURAS_DESTRUCTION.tr.md#destruction-v21-sesleri) bak.
 
@@ -75,7 +233,10 @@ Destruction v21 eksiklerinde altın çerçeve görünür.
 son otomatik ses isteğini gösterir. Oyundaki Master ses düzeyi geçerlidir.
 
 
-Savaş dışında `/rb → PvE HUD` ile Rebound Compact profilini uygula.
+### Eski ElvUI profilinin davranışı
+
+Aşağıdaki PvE HUD ve ElvUI seçenekleri eski profillere aittir.
+Güncel sürümde ana menüden **Compact PvE** kullan.
 Bu işlem mevcut Compact profilindeki yerleşimi yeniden düzenler. Tuşlar ve
 bar içerikleri korunur. **Undo HUD** önceki ElvUI profiline döner.
 
@@ -98,17 +259,12 @@ kapatabilirsin. **Add missing** gizli bara yeni beceri yerleştirmez.
   sağında 10 saniyeden uzun sayaçlar alt, yaklaşanlar üst sırada durur.
   Hedefi bırakınca sayaçlar çalışmaya devam eder. Alan yetmezse veya
   sayaçları elle taşıdıysan bağımsız sayaç alanı kullanılır.
-- Seçili düşmana yönelik INTERRUPT, STUN ve CC önerileri hedefin yanında
-  ikon ve tuş olarak görünür. Diğer düşmanlarda tam kart ve isim plakası
-  işareti kullanılır. MOVE ve DEFENSIVE tam kartta kalır. `/rb move`
-  ile Dungeon advice alanını taşımak tam kartın konumunu değiştirir.
 - Parti satırlarında kesme ve savunma becerileri, healer için ayrıca dispel
   gösterilir. Kendi görünür WA savunma ikonun tekrarlanmaz. Sol üstteki
   **Group cooldowns** parti savunmalarını, başkasına atılan korumaları,
   savaş diriltme haklarını ve kişisel Bloodlust kilidini gösterir.
   `/rb move` ile taşı, ölçekle veya kapat. Raid listesi ayrı kalır.
-- Bir düşmanı seçip savaş dışında `/rb test pt` yaz. İlk örnek hedef
-  yanındaki ikonu, ikincisi başka bir düşmandan gelen uyarıyı gösterir.
+- Savaş dışında `/rb test pt` ile örnek parti ve sayaçları gör.
 - Sağ alt alan Details için ayrılmıştır. Mevcut Details pencereleri otomatik taşınmaz.
 
 ## Güncel WeakAuras kurulumu ve güncellemesi
@@ -196,7 +352,7 @@ tehdit ve grup değişikliklerini canlandırmaz.
 ## 0.54.0 — Parti takibi
 
 0.53.0 üzerine kurulumda `/reload` yeterli. ElvUI'da Rebound profilini,
-`/rb move` içinde Party cooldowns seçeneğini ve çerçevenin solundaki alanı kontrol et.
+`/rb legacy` içinde Party cooldowns seçeneğini ve çerçevenin solundaki alanı kontrol et.
 Kendi göstergelerin için ElvUI parti çerçevesinde oyuncu satırı görünür olmalı.
 
 ## 0.53.0 — Utility ve ana bar
@@ -210,14 +366,75 @@ Rebound ile eklenmiş ve değiştirilmemiş eylemleri bardan kaldırır.
 Binekler savaş dışında görünür. Standart Rebound düzeninde 1–2–3 ile
 başlayan Bar 1, ortadaki aksiyon sıralarının en üstünde yer alır.
 
-## Yerleşim ve görünürlük
+## Edit Mode
 
-Savaş dışında `/rb move` veya **/rb → Boss mods → Move / Size** ile düzenle.
+Savaş dışında `/rb edit` veya **/rb → Unlock UI → Items → Frame settings** aç.
+Yeni çerçeveler ve bağımsız kaynak çubuğu ElvUI ve WeakAuras olmadan da çalışır.
+İlk açılışta örnek değerler görürsün. Önizleme sırasında oyun alanına tıklama
+kapalıdır. Paneli üst kısmından sürükleyebilirsin.
 
-- Boss timers ve Dungeon advice alanlarını sürükle. Tekerlekle %65–150 arasında
+1. Yalnızca kaynak çubuğu için **Resource → Enable in game → Centre** seç.
+   **Width** ve **Height** ile ölçüleri değiştir. Örneğin 320 × 24 ile başla.
+   Tam orta nişangâhı örtüyorsa Y değerini azalt. **Lock** ile sabitle.
+2. Hazır bir düzen için **Compact PvE** seç. Kilitli öğeleri korur. Diğerlerinin
+   konumunu koruyarak Player ve Target için 200 × 40, Focus için 160 × 32,
+   Pet ve Target of target için 110 × 26, Resource için 240 × 16 uygular.
+   Boss, Party ve Raid ayrı açılır. Sekmedeki **+** öğenin etkin olduğunu gösterir.
+3. **Apply & close** taslağı o karakter ve spec için kaydeder. Yalnızca
+   **In game: ON** olanlar oyunda görünür. **Cancel** veya Esc taslağı atar.
+   Savaş veya karşılaşma başladığında ya da spec değiştiğinde editör kaydetmeden kapanır.
+
+- Sürükleyerek taşı. **Grid: 8** sürüklemeyi sekiz birimlik adımlara hizalar.
+  Oklar ince ayar yapar. Tekerlek genişliği, Ctrl + tekerlek yüksekliği değiştirir.
+  Shift adımı beş katına çıkarır. **Lock all** tüm öğeleri kilitler.
+  **Undo** son işlemi geri alır. **Reset item** seçilen öğeyi sıfırlayıp kapatır.
+- **Auto** uygun spec için sınıf kaynağını seçer. Destruction için kesirli
+  Soul Shard, Windwalker için Chi ve Death Knight için altı rün gösterir.
+  **Primary** ana kaynağı seçer. **Mana** modunda mana yoksa çubuk gizlenir.
+  **Gold at %** eşiğini sıfıra indirerek altın rengi kapatabilirsin.
+- Çerçevelerde portreyi, dokuyu, kenarlığı, arka planı, rengi ve yazıyı
+  değiştirebilirsin. **Value** can, yüzde, eksik can veya güç gösterir.
+  **Copy style** Player ve Target arasında görünümü ve boyutu kopyalar.
+  Oyunda sol tık hedef seçer, sağ tık focus yapar.
+- Kaynak çubuğu eşleşen Rebound WeakAuras göstergesini geçici olarak
+  gizleyebilir. Auranın kayıtlı içeriğini değiştirmez.
+
+## Tüm taşıma noktaları
+
+Savaş dışında `/rb move`, `/rb unlock`, **/rb → Unlock UI → Items** veya
+**Boss mods → Move / Size** ile ortak görünümü aç. **Frame settings** ile
+ayarlar arasında geçerken aynı taslak korunur. Paneli üst kısmından sürükleyebilirsin.
+
+1. **Auras** listesi o spec'in etkin olmayan etkilerini de içerir. Simgenin
+   üzerine gelerek adını, türünü ve varsa büyü kimliğini gör. Satıra tıklayınca
+   ilgili kutu öne gelir. Sekmeler yalnız listeyi filtreler.
+2. Hizalanmış simgeleri sıra olarak sürükle. Sıra dışındaki simgelerde Shift ile aynı türü birlikte taşı.
+   **Reset aura position** seçilen simgeyi şablondaki yerine döndürür.
+   **Tools** altında boss sayaçları, buff, ICD ve grup cooldown alanları var.
+   Tekerlekle boyutlarını değiştirebilirsin.
+3. **Party / Raid / Raid 40** ile aynı anda gösterilecek grubu seç.
+   Kırmızı çerçeveler ve **!** çakışmayı, sarı yıldız kilidi gösterir.
+   **Overlaps** ile çakışmaları gez. Sabit kalmasını istediğin öğeleri kilitle.
+   **Separate** seçili görünümde boş yer arar. Kilitli öğeleri
+   taşımaz. Yer kalmazsa veya iki kilitli öğe çakışırsa uyarı ekranda kalır.
+4. **Undo** tek işlemi geri alır. **Cancel** taslağı atar.
+   **Apply & close** kaydeder. Değişiklikler karakter ve spec bazında saklanır.
+
+**Template only** o gösterge için şablon önizlemesidir. Oyunda buff takibi
+ve kaydettiğin simge konumu için WeakAuras'ta ilgili Rebound spec grubu
+kurulu ve varsayılan grup bağlantısı korunmuş olmalı. Kişisel WA grupları
+ve NDui AuraWatch bu ekrandan yönetilmez. Çakışma denetimi ekrandaki
+Rebound önizleme kutularını kapsar.
+
+## Eski yerleşim ve görünürlük ayarları (0.64 ve öncesi)
+
+ElvUI boyut ve opaklık ayarları ile çerçeveye bağlı grup ikonları için
+`/rb legacy` kullan. Bu ekran anında kaydeder.
+
+- Boss timers alanını sürükle. Tekerlekle %65–150 arasında
   boyutlandır. X ve Y değerleri alanın üst ortasını ekranın sol altına göre gösterir.
 - Her satırda **On / Off** görünürlüğü, **− / +** boyutu değiştirir.
-  Kapatılan boss ve zindan uyarıları ses de çalmaz. **Reset** yalnız o satırı sıfırlar.
+  Boss sayaçlarını kapatınca sayaç sesi de kapanır. **Reset** yalnız o satırı sıfırlar.
 - **Player** veya **Target** seçip turkuaz çerçeveyi sürükle. Hedefin yoksa
   örnek bir Target çubuğu görünür. Standart castbar genişliği çerçeveyi izler.
 - **Party**, **Raid** veya **Raid 40** seçip turkuaz çerçeveli örnek grubu
@@ -231,18 +448,17 @@ Savaş dışında `/rb move` veya **/rb → Boss mods → Move / Size** ile düz
   seçilen çerçevenin boyutunu ve opaklığını sıfırlar. Konum değişmez.
   Bu ayarlar da ElvUI Rebound profilini kullanan karakterler arasında ortaktır.
 - İkon boyutları ve görünürlük karakter ve spec başına kaydolur. **Done**, tekrar
-  `/rb move` veya savaş başlangıcı düzenlemeyi kapatır.
+  `/rb legacy` veya savaş başlangıcı düzenlemeyi kapatır.
 
 Rebound profilinde standart parti
 çerçeveleri merkeze yaklaştı. Soldaki 22 px CD ikonlarından can çubuğuna
 en yakını kesme becerisi. Debuff'lar sağda. Elle taşıdığın parti çerçevesinin
 solunda ikonlar için boşluk bırak. Raid 40 dört sütunda onar kişi gösterir.
 
-Varsayılan 231×22 boss sayaçları merkezin sağında, 220×42 zindan kartı
-sol üstünde başlar. Kalan süre sağda görünür. İnce çizgi kalan süreyle kısalır.
+Varsayılan 231×22 boss sayaçları merkezin sağında başlar. Kalan süre sağda görünür. İnce çizgi kalan süreyle kısalır.
 Boşalan satırlar kapanır,
 görünmeye devam edenlerin sırası korunur ve yeniler alta eklenir.
-En yakın dört boss sayacı ve tek bir zindan önerisi gösterilir.
+En yakın dört boss sayacı gösterilir.
 
 ElvUI **Rebound** profili ve grup araçları açıkken sınıf ikonu çerçevenin
 içinde oyuncuda solda, oyuncu hedeflerinde sağda görünür. NPC hedeflerinde
@@ -257,8 +473,8 @@ satırlarında 29 birimlik ikonlar kullanılır. Elle taşınmış barlar ve
 Utility konumu korunur. Tuşları yeniden atamak gerekmez.
 
 Savaş dışında `/rb test` yaz veya **/rb → Boss mods → Test bars** seç.
-20 saniye boyunca üç sayaç ve sırayla INTERRUPT, STUN, MOVE, DEFENSIVE
-ve CC örnekleri görünür. Örnek tuşlar sabittir. Tekrar `/rb test` yazınca veya savaş başlayınca örnekler
+20 saniyelik denemede üç sayaç görünür. Ses açıksa INTERRUPT, STUN, MOVE,
+DEFENSIVE ve CC uyarılarını sırayla duyarsın. Tekrar `/rb test` yazınca veya savaş başlayınca örnekler
 kapanır. Deneme verileri geçmişe eklenmez.
 
 Grup olmadan da **/rb → Boss mods** altındaki grup düğmelerini kullanabilirsin.
@@ -276,7 +492,7 @@ gerçek grup çerçevelerini değiştirmez. Özel büyüme yönleri ve filtreler
 bu örneklerden farklı görünebilir.
 
 **Sound on/off** kişisel sesleri açar veya kapatır. Oyunun efekt kanalı
-(SFX) kullanılır. Öncelikli uyarı kartında **Interrupt**, daha önce başarılı
+(SFX) kullanılır. Öncelikli kesme uyarısında **Interrupt**, daha önce başarılı
 olmuş stun için **Stun**, hasarla bozulabilen CC için **Control**, genel
 tehlike için **Watch out** duyulur. Görünen boss sayacının bitmesine iki
 saniye kala kısa bir ton çalar. Yakın sesler üst üste binmemesi için sınırlanır.
@@ -287,9 +503,9 @@ Yeni kayıtlar karaktere özel `ReboundObservations` içinde tutulur.
 
 - Normal zindandan M+ seviyesine kadar isim plakaları, hedef, focus, fare altı
   ve parti üyelerinin hedefleri taranır. En yüksek öncelikli uygulanabilir
-  hamle merkezde görünür. Eşit öncelikte önce bitecek cast seçilir.
+  hamle ilgili düşmanın isim plakasında vurgulanır. Eşit öncelikte önce bitecek cast seçilir.
   Eşzamanlı cast'ler için düşman isim plakalarını açık tut.
-  Yalnızca combat log'dan görülen cast'ler merkezde öneri oluşturmaz.
+  Yalnızca combat log'dan görülen cast'ler öneri oluşturmaz.
 - Bir bağışıklık o hedefte ilgili beceriyi 18 saniye devreden çıkarır.
   İki farklı örnekte bağışıklık görülürse aynı yaratık türünde o beceri
   önerilmez. Başarı görülünce tekrar değerlendirilir. Hasarla bozulabilen
@@ -332,17 +548,9 @@ kaynağını da devre dışı bırakabilir.
 ## Mythic+ ve grup araçları
 
 **/rb → Group tools** varsayılan olarak açıktır. MDT, WA veya özel ElvUI profili gerekmez.
-Kartta önerilen becerinin ikonu, bulunabilen aktif kısayol, düşman büyüsü,
-varsa hedef işareti ve kalan süre görünür. Canlı zindan önerilerinde yalnızca
-kritik uyarılar seslidir. `/rb move` ile Dungeon advice alanını taşıyabilir,
-ölçekleyebilir veya kart ve isim plakası işaretlerini birlikte kapatabilirsin.
-
-| Başlık ve çerçeve rengi | Şekil | Hamle |
-|---|---|---|
-| Yeşil | Kare | INTERRUPT |
-| Sarı | İki dik çizgi | STUN veya CC |
-| Mavi | Kalkan | DEFENSIVE |
-| Kırmızı | Ok | MOVE (ok güvenli yönü göstermez) |
+Düşman isim plakalarını aç. Yeşil kesme, sarı stun veya CC, mavi savunma,
+kırmızı hareket uyarısını gösterir. Canlı zindanda yalnızca kritik
+öneriler seslidir.
 
 - **INTERRUPT** kesilebilir bir büyü için hazır kesme becerini gösterir.
 - **STUN** ve **CC** için o yaratık türünde başarılı uygulama kaydı gerekir.
@@ -351,7 +559,7 @@ kritik uyarılar seslidir. `/rb move` ile Dungeon advice alanını taşıyabilir
   yaratığın mevcut hedefi sensen ve uygun bir savunma hazırsa gösterilir.
   Yaratığın seçili hedefi her zaman büyünün gerçek hedefi olmayabilir.
 - **MOVE** konum tehlikesi bildirir. Güvenli yön hesaplanmaz.
-- Büyük, renkli işaret karttaki düşmanı gösterir. Küçük gri işaret,
+- Büyük, renkli işaret öncelikli düşmanı gösterir. Küçük gri işaret,
   bir karşı hamle önerilmeden düşman büyüsünü gösterir.
 - Kesme gerçekleştiğinde veya izlenen hedefe stun uygulandığında yalnızca kendi sohbet ekranında bilgi görürsün.
   Otomatik tuşlama ve gruba mesaj gönderimi yoktur. Grup araçlarını kapatınca uyarılar da kapanır.
@@ -432,7 +640,7 @@ karşılığı olan doğrudan spell, item ve makro atamalarını temizleyebilirs
 Mevcut düğmeler yerinde kalır. Eklenti eksik aksiyonları boş düğmelere ekler.
 Hareket tuşları korunur. Önizlemede silinecek tuşları ve kapsamı kontrol et.
 **Account-wide** tüm karakterleri, **Character-specific** o karakterin tüm
-spec’lerini etkiler. Ardından **Bind on bars** ile tuşlarını ata ve ElvUI'da kaydet.
+spec’lerini etkiler. Ardından **Bind on bars** ile tuşlarını ata ve **Save** ile kaydet.
 
 **Undo reset → Confirm undo** aynı spec ve tuş setinde son sıfırlama öncesi
 barları, düzeni ve tuşları geri yükler. Sonraki değişikliklerin üzerine yazar.
@@ -440,7 +648,7 @@ barları, düzeni ve tuşları geri yükler. Sonraki değişikliklerin üzerine 
 
 ### Atamalarını korumak için
 
-`/rb → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
+`/rb → Actions & tools → Add missing → Apply additions`. Mevcut dolu slot, key, kişisel macro,
 tekrar yerleştirilmiş spell ve bar konumu korunur. Tuş bağlı boş buton da
 oyuncuya ayrılmıştır. Yeni eylem uygun bölümdeki tuşsuz boş slota girer; yer
 kalmazsa yazmadan durur. Gizli/yanlış yerdeki mevcut eylem otomatik taşınmaz.

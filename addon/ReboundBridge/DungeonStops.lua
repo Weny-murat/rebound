@@ -45,7 +45,6 @@ function S:Sync(run,members,owners,instance,difficulty)
  if self.run~=run then
   self.recent,self.immune,self.sent={},{},{}
   self.casts,self.history,self.stopped={},{},{}
-  if self.frame then self.frame:Hide() end
   self:ClearPlates()
   if run then
    self.db=R:Scope(instance,difficulty)
@@ -165,51 +164,7 @@ function S:Log(_,event,_,src,source,_,_,dest,target,_,_,id,name,_,extra)
  print('|cff65e6caRebound|r  '..m.name..action..'  /  '..(target or '?')..'  /  '..(GetSpellInfo(stop or id) or name or id))
 end
 
--- A second cue for players who cannot distinguish the hues at a glance.
--- Rectangles in a 14 x 12 box: stop, pause, shield and chevron.
-local pause={{1,0,4,12},{9,0,4,12}}
-local symbols={
- INTERRUPT={{1,0,12,12}},STUN=pause,CC=pause,
- DEFENSIVE={{0,0,14,7},{2,7,10,3},{5,10,4,2}},
- MOVE={{0,0,6,2},{3,2,6,2},{6,4,7,4},{3,8,6,2},{0,10,6,2}}
-}
-local function display()
- local f=CreateFrame('Frame',nil,UIParent)
- f:SetSize(220,42);f:EnableMouse(false)
- ReboundLayout:Attach(f,'advice')
- f.edge=f:CreateTexture(nil,'BACKGROUND');f.edge:SetAllPoints()
- local bg=f:CreateTexture(nil,'BORDER')
- bg:SetPoint('TOPLEFT',2,-2);bg:SetPoint('BOTTOMRIGHT',-2,2)
- bg:SetColorTexture(.018,.025,.038,1)
- f.band=f:CreateTexture(nil,'ARTWORK')
- f.band:SetPoint('TOPLEFT',41,-2);f.band:SetSize(129,18)
- f.symbol={}
- for i=1,5 do
-  local part=f:CreateTexture(nil,'OVERLAY')
-  part:SetColorTexture(.025,.035,.055,1)
-  f.symbol[i]=part
- end
- f.icon=f:CreateTexture(nil,'ARTWORK')
- f.icon:SetSize(36,36);f.icon:SetPoint('LEFT',3,0);f.icon:SetTexCoord(.07,.93,.07,.93)
- f.key=f:CreateFontString(nil,'OVERLAY','NumberFontNormalSmall')
- f.key:SetPoint('BOTTOMRIGHT',f.icon,'BOTTOMRIGHT',0,1)
- f.key:SetSize(37,15);f.key:SetJustifyH('RIGHT');f.key:SetWordWrap(false)
- f.title=f:CreateFontString(nil,'OVERLAY','GameFontHighlight')
- f.title:SetPoint('TOPLEFT',65,-3);f.title:SetSize(103,16)
- f.title:SetTextColor(.025,.035,.055)
- if f.title.SetShadowOffset then f.title:SetShadowOffset(0,0) end
- f.clock=f:CreateFontString(nil,'OVERLAY','GameFontHighlight')
- f.clock:SetPoint('TOPRIGHT',-5,-3);f.clock:SetSize(40,16);f.clock:SetJustifyH('RIGHT')
- f.hint=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
- f.hint:SetPoint('BOTTOMLEFT',45,6);f.hint:SetSize(170,14)
- for _,line in ipairs({f.title,f.hint}) do line:SetJustifyH('LEFT');line:SetWordWrap(false) end
- f.progress=f:CreateTexture(nil,'ARTWORK');f.progress:SetPoint('BOTTOMLEFT',45,3);f.progress:SetHeight(3)
- return f
-end
 local units={'target','focus','mouseover','party1target','party2target','party3target','party4target'}
-function S:Preview()
- return display()
-end
 for i=1,40 do units[#units+1]='nameplate'..i end
 local function higher(a,b)
  if a.priority~=b.priority then return a.priority>b.priority end
@@ -233,70 +188,7 @@ local colors={INTERRUPT={.44,.62,.53},STUN={.71,.60,.40},CC={.71,.60,.40},
  DEFENSIVE={.46,.59,.70},MOVE={.75,.49,.46}}
 local sounds={INTERRUPT='Interrupt',STUN='Stun',CC='Control',DEFENSIVE='Watch',MOVE='Watch'}
 
--- One surface per cast. Only actionable stops belong next to the target.
-local function positionAdvice(f,c)
- local layout=ReboundLayout
- local mode,x,y='free'
- local stop=c.action=='INTERRUPT' or c.action=='STUN' or c.action=='CC'
- if not layout.open then
-  local left,bottom,right=layout:TargetBounds()
-  if stop and right and ((c.sample and c.action=='INTERRUPT') or c.guid==UnitGUID('target')) then
-   mode,x,y='target',right+6,bottom-4
-  elseif not layout:Moved('advice') and ReboundGuide and ReboundGuide.PveProfile and ReboundGuide:PveProfile() then
-   mode,x,y='pack',UIParent:GetWidth()/2,UIParent:GetHeight()/2+124
-  end
- end
- local k=layout:Size('advice')/100
- if mode=='target' and (x+42*k>UIParent:GetWidth() or y<42*k) then
-  mode,x,y='pack',UIParent:GetWidth()/2,UIParent:GetHeight()/2+124
- end
- if mode~=f.mode then
-  local small=mode=='target'
-  f:SetSize(small and 42 or 220,42)
-  for _,element in ipairs({f.title,f.hint,f.clock,f.band}) do
-   if small then element:Hide() else element:Show() end
-  end
-  f.progress:ClearAllPoints()
-  f.progress:SetPoint('BOTTOMLEFT',small and 3 or 45,small and 1 or 3)
-  f.mode=mode;f.lastAction=nil
-  if mode=='free' then layout:Attach(f,'advice') end
- end
- if mode~='free' then
-  f:ClearAllPoints()
-  f:SetPoint(mode=='target' and 'TOPLEFT' or 'TOP',UIParent,'BOTTOMLEFT',x/k,y/k)
- end
-end
-function S:Render(f,c,now)
- if not ReboundLayout:Enabled('advice') then f:Hide();return end
- positionAdvice(f,c)
- local left=c.finish-now
- local color=colors[c.action]
- f.clock:SetText(('%.1f'):format(left))
- f.progress:SetWidth(math.max(1,(f.mode=='target' and 36 or 170)*math.min(1,left/c.duration)))
- if f.lastAction~=c.action then
-  f.lastAction=c.action
-  f.edge:SetColorTexture(unpack(color))
-  f.band:SetColorTexture(unpack(color))
-  f.progress:SetColorTexture(unpack(color))
-  f.title:SetText(c.action)
-  for i,part in ipairs(f.symbol) do
-   local box=f.mode~='target' and symbols[c.action][i]
-   if box then
-    part:ClearAllPoints();part:SetPoint('TOPLEFT',46+box[1],-5-box[2])
-    part:SetSize(box[3],box[4]);part:Show()
-   else part:Hide() end
-  end
- end
- f.icon:SetTexture(c.ability and GetSpellTexture(c.ability) or c.icon or GetSpellTexture(c.id))
- if c.sample then f.key:SetText(c.sampleKey or '')
- elseif f.lastAbility~=c.ability or now>=(f.keyDue or 0) then
-  f.lastAbility,f.keyDue=c.ability,now+.4
-  f.key:SetText(c.ability and ReboundGuide and ReboundGuide:AdviceKey(c.ability) or '')
- end
- local mark=c.unit and GetRaidTargetIndex(c.unit)
- local tag=mark and ('|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_'..mark..':14|t ') or ''
- f.hint:SetText((c.sample and 'TEST  ' or tag)..(c.name or '?'))
- f:Show()
+function S:Alert(c,now)
  if (c.sample or critical[c.id]) and ReboundTimerTools then
   ReboundTimerTools:Cue(sounds[c.action],c.guid..'/'..tostring(c.start),now)
  end
@@ -392,8 +284,5 @@ function S:Tick(dt)
   if not f.active and f.guid then f:Hide();f.guid=nil end
   f.active=nil
  end
- if primary then
-  self.frame=self.frame or display()
-  self:Render(self.frame,primary,now)
- elseif self.frame then self.frame:Hide() end
+ if primary then self:Alert(primary,now) end
 end
